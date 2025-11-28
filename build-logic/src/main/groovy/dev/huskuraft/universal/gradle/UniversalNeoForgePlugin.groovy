@@ -10,8 +10,8 @@ class UniversalNeoForgePlugin implements Plugin<Project> {
         project.pluginManager.apply('net.neoforged.gradle.userdev')
 
         project.dependencies {
-            compileOnly "net.neoforged:neoforge:${project.neo_version}"
-            compileOnly('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } }
+            implementation "net.neoforged:neoforge:${project.neo_version}"
+            implementation('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } }
         }
 
         project.accessTransformers {

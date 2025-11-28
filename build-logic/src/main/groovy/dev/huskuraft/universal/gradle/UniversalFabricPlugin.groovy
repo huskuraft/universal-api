@@ -24,8 +24,8 @@ class UniversalFabricPlugin implements Plugin<Project> {
             minecraft "com.mojang:minecraft:${project.minecraft_version}"
             mappings project.loom.officialMojangMappings() // reserved for fabric loom
 
-            modCompileOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-            modCompileOnly "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+            modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+            modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
 
             modCompileOnly "org.quiltmc:quilt-loader:${project.quilt_loader_version}"
         }
