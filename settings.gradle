@@ -18,6 +18,10 @@ pluginManagement {
             name = 'Sponge Snapshots'
             url = uri('https://repo.spongepowered.org/repository/maven-public/')
         }
+        maven {
+            name = 'Huskuraft'
+            url = 'https://repo.huskuraft.dev/releases'
+        }
     }
 }
 
