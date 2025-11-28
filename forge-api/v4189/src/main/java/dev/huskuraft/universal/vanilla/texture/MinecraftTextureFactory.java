@@ -14,14 +14,14 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 
 @AutoService(TextureFactory.class)
 public final class MinecraftTextureFactory implements TextureFactory {
 
     @Override
     public Texture getBlockAtlasTexture() {
-        return new SimpleTexture(new MinecraftResourceLocation(InventoryMenu.BLOCK_ATLAS));
+        return new SimpleTexture(new MinecraftResourceLocation(TextureAtlas.LOCATION_BLOCKS));
     }
 
     @Override
