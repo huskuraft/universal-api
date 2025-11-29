@@ -14,7 +14,7 @@ dependencies {
 
 | Minecraft <br/>`version` | Minecraft Compatibility  | Fabric <br/> `fabric-api` | Quilt <br/> `quilt-api` | Forge <br/> `forge-api` | NeoForge <br/> `neoforge-api` |
 |--------------------------|--------------------------|:-------------------------:|:-----------------------:|:-----------------------:|:-----------------------------:|
-| `1.21.3`                 | `1.21.3` `1.21.2`        |          &check;          |         &check;         |         &check;         |            &check;            |
+| `1.21.3`                 | `1.21.3` `1.21.2`        |          &check;          |         &check;         |                         |            &check;            |
 | `1.21.1`                 | `1.21.1` `1.21`          |          &check;          |         &check;         |         &check;         |            &check;            |
 | `1.20.6`                 | `1.20.6` `1.20.5`        |          &check;          |         &check;         |         &check;         |            &check;            |
 | `1.20.4`                 | `1.20.4` `1.20.3`        |          &check;          |         &check;         |         &check;         |                               |
