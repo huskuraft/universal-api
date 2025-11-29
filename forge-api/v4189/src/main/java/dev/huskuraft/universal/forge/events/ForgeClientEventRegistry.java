@@ -20,19 +20,19 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 //import net.minecraftforge.client.event.RegisterShadersEvent;
 //import net.minecraftforge.client.event.RenderLevelStageEvent;
-//import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-//import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @AutoService(ClientEventRegistry.class)
 public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     public ForgeClientEventRegistry() {
-//        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onClientSetup);
-//        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onRegisterKeyMappings);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onClientSetup);
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onRegisterKeyMappings);
 //        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onReloadShader);
 
         MinecraftForge.EVENT_BUS.register(this);
@@ -61,10 +61,10 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.START); //  switch (event.phase) {
-//            case START -> ClientTick.Phase.START;
-//            case END -> ClientTick.Phase.END;
-//        });
+        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), switch (event.phase) {
+            case START -> ClientTick.Phase.START;
+            case END -> ClientTick.Phase.END;
+        });
     }
 
 //    @SubscribeEvent

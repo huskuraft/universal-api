@@ -60,10 +60,10 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.START); //  switch (event.phase) {
-//            case START -> ClientTick.Phase.START;
-//            case END -> ClientTick.Phase.END;
-//        });
+        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), switch (event.phase) {
+            case START -> ClientTick.Phase.START;
+            case END -> ClientTick.Phase.END;
+        });
     }
 
     @SubscribeEvent
