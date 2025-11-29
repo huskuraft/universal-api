@@ -24,6 +24,6 @@ public record MinecraftTag(net.minecraft.nbt.Tag refs) implements Tag {
 
     @Override
     public String getAsString() {
-        return refs.getAsString();
+        return refs.asString().get();
     }
 }
