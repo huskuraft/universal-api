@@ -2,11 +2,16 @@ package dev.huskuraft.universal.api.renderer.programs;
 
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.platform.PlatformReference;
+import dev.huskuraft.universal.api.renderer.BlendFunction;
+import dev.huskuraft.universal.api.renderer.DepthTestFunction;
+import dev.huskuraft.universal.api.renderer.LayeringType;
+import dev.huskuraft.universal.api.renderer.LogicOp;
+import dev.huskuraft.universal.api.renderer.OutputTarget;
 import dev.huskuraft.universal.api.renderer.RenderLayers;
 import dev.huskuraft.universal.api.renderer.RenderStateFactory;
 import dev.huskuraft.universal.api.renderer.Shader;
 
-public interface RenderState extends PlatformReference {
+public interface RenderState {
 
     static CompositeBuilder builder() {
         return new CompositeBuilder.Default();
@@ -59,20 +64,6 @@ public interface RenderState extends PlatformReference {
             private LineState lineState = RenderLayers.DEFAULT_WIDTH; // RenderStateShard.DEFAULT_LINE;
             private ColorLogicState colorLogicState = RenderLayers.NO_COLOR_LOGIC; // RenderStateShard.NO_COLOR_LOGIC;
 
-
-//                this.textureState = RenderStateShard.NO_TEXTURE;
-//                this.shaderState = RenderStateShard.NO_SHADER;
-//                this.transparencyState = RenderStateShard.NO_TRANSPARENCY;
-//                this.depthTestState = RenderStateShard.LEQUAL_DEPTH_TEST;
-//                this.cullState = RenderStateShard.CULL;
-//                this.lightmapState = RenderStateShard.NO_LIGHTMAP;
-//                this.overlayState = RenderStateShard.NO_OVERLAY;
-//                this.layeringState = RenderStateShard.NO_LAYERING;
-//                this.outputState = RenderStateShard.MAIN_TARGET;
-//                this.texturingState = RenderStateShard.DEFAULT_TEXTURING;
-//                this.writeMaskState = RenderStateShard.COLOR_DEPTH_WRITE;
-//                this.lineState = RenderStateShard.DEFAULT_LINE;
-//                this.colorLogicState = RenderStateShard.NO_COLOR_LOGIC;
 
             @Override
             public CompositeBuilder setTextureState(TextureState state) {
@@ -154,141 +145,108 @@ public interface RenderState extends PlatformReference {
 
             @Override
             public CompositeRenderState create(boolean affectOutline) {
-                return RenderStateFactory.getInstance().createCompositeState(textureState, shaderState, transparencyState, depthTestState, cullState, lightmapState, overlayState, layeringState, outputState, texturingState, writeMaskState, lineState, colorLogicState, affectOutline);
+                return new CompositeRenderState(textureState, shaderState, transparencyState, depthTestState, cullState, lightmapState, overlayState, layeringState, outputState, texturingState, writeMaskState, lineState, colorLogicState, affectOutline);
             }
         }
     }
 
-    interface TextureState extends RenderState {
+    record TextureState(String name, ResourceLocation location, boolean blur, boolean mipmap) implements RenderState {
 
-        record Texture(
-                ResourceLocation location,
-                boolean blur,
-                boolean mipmap
-        ) {
-        }
 
-        static TextureState create(String name, ResourceLocation location, boolean blur, boolean mipmap) {
-            return RenderStateFactory.getInstance().createTextureState(name, location == null ? null : new Texture(location, blur, mipmap));
+        public static TextureState create(String name, ResourceLocation location, boolean blur, boolean mipmap) {
+            return new TextureState(name, location, blur, mipmap);
         }
     }
 
-    interface TransparencyState extends RenderState {
+    record TransparencyState(String name, BlendFunction type) implements RenderState {
 
-        static TransparencyState create(String name, Type type) {
-            return RenderStateFactory.getInstance().createTransparencyState(name, type);
-        }
-
-        enum Type {
-            NO,
-            ADDITIVE,
-            LIGHTNING,
-            GLINT,
-            CRUMBLING,
-            TRANSLUCENT,
+        public static TransparencyState create(String name, BlendFunction type) {
+            return new TransparencyState(name, type);
         }
     }
 
-    interface ShaderState extends RenderState {
+    record ShaderState(String name, Shader shader) implements RenderState {
 
-        static ShaderState create(String name, Shader shader) {
-            return RenderStateFactory.getInstance().createShaderState(name, shader);
+        public static ShaderState create(String name, Shader shader) {
+            return new ShaderState(name, shader);
         }
 
     }
 
-    interface DepthTestState extends RenderState {
+    record DepthTestState(String name, DepthTestFunction function) implements RenderState {
 
-        static DepthTestState create(String name, int function) {
-            return RenderStateFactory.getInstance().createDepthTestState(name, function);
+        public static DepthTestState create(String name, DepthTestFunction function) {
+            return new DepthTestState(name, function);
         }
     }
 
-    interface CullState extends RenderState {
+    record CullState(String name, boolean cull) implements RenderState {
 
-        static CullState create(String name, boolean cull) {
-            return RenderStateFactory.getInstance().createCullState(name, cull);
+        public static CullState create(String name, boolean cull) {
+            return new CullState(name, cull);
         }
     }
 
-    interface LightmapState extends RenderState {
+    record LightmapState(String name, boolean lightmap) implements RenderState {
 
-        static LightmapState create(String name, boolean lightmap) {
-            return RenderStateFactory.getInstance().createLightmapState(name, lightmap);
+        public static LightmapState create(String name, boolean lightmap) {
+            return new LightmapState(name, lightmap);
         }
     }
 
-    interface OverlayState extends RenderState {
+    record OverlayState(String name, boolean overlay) implements RenderState {
 
-        static OverlayState create(String name, boolean overlay) {
-            return RenderStateFactory.getInstance().createOverlayState(name, overlay);
+        public static OverlayState create(String name, boolean overlay) {
+            return new OverlayState(name, overlay);
         }
     }
 
-    interface LayeringState extends RenderState {
-        enum Type {
-            NO,
-            POLYGON_OFFSET,
-            VIEW_OFFSET_Z
-        }
+    record LayeringState(String name, LayeringType type) implements RenderState {
 
-        static LayeringState create(String name, Type type) {
-            return RenderStateFactory.getInstance().createLayeringState(name, type);
+        public static LayeringState create(String name, LayeringType type) {
+            return new LayeringState(name, type);
         }
     }
 
-    interface OutputState extends RenderState {
-        enum Target {
-            NO,
-            OUTLINE,
-            TRANSLUCENT,
-            PARTICLES,
-            WEATHER,
-            CLOUDS,
-            ITEM_ENTITY,
-        }
+    record OutputState(String name, OutputTarget target) implements RenderState {
 
-        static OutputState create(String name, Target target) {
-            return RenderStateFactory.getInstance().createOutputState(name, target);
+        public static OutputState create(String name, OutputTarget target) {
+            return new OutputState(name, target);
         }
     }
 
-    interface TexturingState extends RenderState {
+    record TexturingState(String name, Runnable setupState, Runnable clearState) implements RenderState {
 
-        static TexturingState create(String name, Runnable setupState, Runnable clearState) {
-            return RenderStateFactory.getInstance().createTexturingState(name, setupState, clearState);
+        public static TexturingState create(String name, Runnable setupState, Runnable clearState) {
+            return new TexturingState(name, setupState, clearState);
         }
     }
 
-    interface OffsetTexturingState extends TexturingState {
+    record OffsetTexturingState(String name, float offsetX, float offsetY) implements RenderState {
 
-        static OffsetTexturingState create(String name, float offsetX, float offsetY) {
-            return RenderStateFactory.getInstance().createOffsetTexturingState(name, offsetX, offsetY);
+        public static OffsetTexturingState create(String name, float offsetX, float offsetY) {
+            return new OffsetTexturingState(name, offsetX, offsetY);
         }
     }
 
-    interface WriteMaskState extends RenderState {
+    record WriteMaskState(String name, boolean writeColor, boolean writeDepth) implements RenderState {
 
-        static WriteMaskState create(String name, boolean writeColor, boolean writeDepth) {
-            return RenderStateFactory.getInstance().createWriteMaskState(name, writeColor, writeDepth);
+        public static WriteMaskState create(String name, boolean writeColor, boolean writeDepth) {
+            return new WriteMaskState(name, writeColor, writeDepth);
         }
     }
 
-    interface LineState extends RenderState {
+    record LineState(String name, Double width) implements RenderState {
 
-        static LineState create(String name, Double width) {
-            return RenderStateFactory.getInstance().createLineState(name, width);
+        public static LineState create(String name, Double width) {
+            return new LineState(name, width);
         }
     }
 
-    interface ColorLogicState extends RenderState {
-        enum Op {
-            NO_LOGIC,
-            OR_REVERSE_LOGIC;
-        }
+    record ColorLogicState(String name, LogicOp op) implements RenderState {
 
-        static ColorLogicState create(String name, Op op) {
-            return RenderStateFactory.getInstance().createColorLogicState(name, op);
+        public static ColorLogicState create(String name, LogicOp op) {
+            return new ColorLogicState(name, op);
         }
     }
 
