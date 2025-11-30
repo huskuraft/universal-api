@@ -7,19 +7,19 @@ import dev.huskuraft.universal.api.renderer.VertexFormat;
 import dev.huskuraft.universal.vanilla.core.MinecraftResourceLocation;
 
 public record MinecraftShader(
-        net.minecraft.client.renderer.ShaderProgram refs
+        com.mojang.blaze3d.pipeline.RenderPipeline refs
 ) implements Shader {
 
     @Override
     public ResourceLocation getResource() {
-        return MinecraftResourceLocation.ofNullable(refs.configId());
+        return MinecraftResourceLocation.ofNullable(refs.getLocation());
     }
 
     public VertexFormat getVertexFormat() {
-        return () -> refs.vertexFormat();
+        return () -> refs.getVertexFormat();
     }
 
     public Uniform getUniform(String param) {
-        return new MinecraftUniform(net.minecraft.client.Minecraft.getInstance().getShaderManager().getProgram(refs).getUniform(param));
+        return new MinecraftUniform(((com.mojang.blaze3d.opengl.GlRenderPipeline) com.mojang.blaze3d.systems.RenderSystem.getDevice().precompilePipeline(refs)).program().getUniform(param));
     }
 }

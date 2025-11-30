@@ -55,7 +55,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
     }
 
     public void onReloadShader(RegisterShadersEvent event) {
-        getRegisterShaderEvent().invoker().onRegisterShader((resource, format, consumer) -> {
+        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
             var minecraftShader = new ShaderProgram(ResourceLocation.withDefaultNamespace("core/" + resource.getPath()), format.reference(), ShaderDefines.EMPTY);
             event.registerShader(minecraftShader);
             consumer.accept(new MinecraftShader(minecraftShader));

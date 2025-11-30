@@ -37,7 +37,7 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((provider, sink) -> {
-            getRegisterShaderEvent().invoker().onRegisterShader((resource, format, consumer) -> sink.register(new ShaderProgram(ResourceLocation.withDefaultNamespace("core/" + resource.getPath()), format.reference(), ShaderDefines.EMPTY), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(com.mojang.blaze3d.pipeline.RenderPipeline.builder().withLocation(shader.getResource().<ResourceLocation>reference()).withVertexShader("core/" + shader.getResource().getPath()).withFragmentShader("core/" + shader.getResource().getPath()).withVertexFormat(shader.getVertexFormat().reference(), shader.getVertexFormatMode().reference()).build(), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {

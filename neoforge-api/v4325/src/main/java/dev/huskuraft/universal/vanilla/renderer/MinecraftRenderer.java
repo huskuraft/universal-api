@@ -71,9 +71,9 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void flush() {
-        RenderSystem.disableDepthTest();
+//        RenderSystem.disableDepthTest();
         minecraftBufferSource.endBatch();
-        RenderSystem.enableDepthTest();
+//        RenderSystem.enableDepthTest();
     }
 
     @Override
@@ -117,14 +117,14 @@ public class MinecraftRenderer extends Renderer {
 
         minecraftBlockRenderer.getModelRenderer().tesselateBlock(
                 minecraftWorld,
-                minecraftBlockRenderer.getBlockModel(minecraftBlockState),
+                minecraftBlockRenderer.getBlockModel(minecraftBlockState).collectParts(RAND),
                 minecraftBlockState,
                 minecraftBlockPosition,
                 minecraftMatrixStack,
                 minecraftBufferSource.getBuffer(minecraftRenderLayer),
                 false,
-                RAND,
-                minecraftBlockState.getSeed(minecraftBlockPosition),
+//                RAND,
+//                minecraftBlockState.getSeed(minecraftBlockPosition),
                 OverlayTexture.NO_OVERLAY);
     }
 

@@ -15,7 +15,7 @@ import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderDefines;
-import net.minecraft.client.renderer.ShaderProgram;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -23,7 +23,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -54,10 +54,10 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
         });
     }
 
-    public void onReloadShader(RegisterShadersEvent event) {
-        getRegisterShaderEvent().invoker().onRegisterShader((resource, format, consumer) -> {
-            var minecraftShader = new ShaderProgram(ResourceLocation.withDefaultNamespace("core/" + resource.getPath()), format.reference(), ShaderDefines.EMPTY);
-            event.registerShader(minecraftShader);
+    public void onReloadShader(RegisterRenderPipelinesEvent event) {
+        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
+            var minecraftShader = RenderPipeline.builder().withLocation(shader.getResource().<ResourceLocation>reference()).withVertexShader("core/" + shader.getResource().getPath()).withFragmentShader("core/" + shader.getResource().getPath()).withVertexFormat(shader.getVertexFormat().reference(), shader.getVertexFormatMode().reference()).build();
+            event.registerPipeline(minecraftShader);
             consumer.accept(new MinecraftShader(minecraftShader));
         });
     }

@@ -50,8 +50,8 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     @SubscribeEvent
     public void onReloadShader(RegisterShadersEvent event) {
-        getRegisterShaderEvent().invoker().onRegisterShader((resource, format, consumer) -> {
-            var minecraftShader = new ShaderInstance(event.getResourceManager(), resource.getPath(), format.reference());
+        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
+            var minecraftShader = new ShaderInstance(event.getResourceManager(), shader.getResource().getPath(), shader.getVertexFormat().reference());
             event.registerShader(minecraftShader, shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance)));
         });
     }
