@@ -1,8 +1,31 @@
 package dev.huskuraft.universal.api.renderer;
 
-import dev.huskuraft.universal.api.platform.PlatformReference;
+public enum VertexFormat {
+    BLIT_SCREEN,
+    BLOCK,
+    NEW_ENTITY,
+    PARTICLE,
+    POSITION,
+    POSITION_COLOR,
+    POSITION_COLOR_NORMAL,
+    POSITION_COLOR_LIGHTMAP,
+    POSITION_TEX,
+//    POSITION_COLOR_TEX,
+    POSITION_TEX_COLOR,
+    POSITION_COLOR_TEX_LIGHTMAP,
+    POSITION_TEX_LIGHTMAP_COLOR,
+    POSITION_TEX_COLOR_NORMAL,
+    ;
 
-public interface VertexFormat extends PlatformReference {
-    interface Mode extends PlatformReference {
+    public enum Mode {
+        LINES,
+        LINE_STRIP,
+        DEBUG_LINES,
+        DEBUG_LINE_STRIP,
+        TRIANGLES,
+        TRIANGLE_STRIP,
+        TRIANGLE_FAN,
+        QUADS,
+        ;
     }
 }

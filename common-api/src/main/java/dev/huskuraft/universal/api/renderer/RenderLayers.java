@@ -16,13 +16,12 @@ public abstract class RenderLayers {
     protected static final RenderState.TransparencyState ADDITIVE_TRANSPARENCY = RenderState.TransparencyState.create("additive_transparency", BlendFunction.ADDITIVE);
     protected static final RenderState.TransparencyState LIGHTNING_TRANSPARENCY = RenderState.TransparencyState.create("lightning_transparency", BlendFunction.LIGHTNING);
     protected static final RenderState.TransparencyState GLINT_TRANSPARENCY = RenderState.TransparencyState.create("glint_transparency", BlendFunction.GLINT);
-    protected static final RenderState.TransparencyState CRUMBLING_TRANSPARENCY = RenderState.TransparencyState.create("crumbling_transparency", BlendFunction.CRUMBLING);
     protected static final RenderState.TransparencyState TRANSLUCENT_TRANSPARENCY = RenderState.TransparencyState.create("translucent_transparency", BlendFunction.TRANSLUCENT);
 
     protected static final RenderState.ShaderState NO_SHADER_STATE = RenderState.ShaderState.create("none", null);
 //    protected static final RenderState.ShaderState POSITION_COLOR_LIGHTMAP_SHADER_STATE = RenderState.ShaderState.create("position_color_lightmap", Shaders.POSITION_COLOR_LIGHTMAP);
 //    protected static final RenderState.ShaderState POSITION_SHADER_STATE = RenderState.ShaderState.create("position", Shaders.POSITION);
-    protected static final RenderState.ShaderState POSITION_COLOR_TEX_SHADER_STATE = RenderState.ShaderState.create("position_color_tex", Shaders.POSITION_COLOR_TEX);
+//    protected static final RenderState.ShaderState POSITION_COLOR_TEX_SHADER_STATE = RenderState.ShaderState.create("position_color_tex", Shaders.POSITION_COLOR_TEX);
     protected static final RenderState.ShaderState POSITION_TEX_SHADER_STATE = RenderState.ShaderState.create("position_tex", Shaders.POSITION_TEX);
     protected static final RenderState.ShaderState POSITION_COLOR_TEX_LIGHTMAP_SHADER_STATE = RenderState.ShaderState.create("position_color_tex_lightmap", Shaders.POSITION_COLOR_TEX_LIGHTMAP);
     protected static final RenderState.ShaderState POSITION_COLOR_SHADER_STATE = RenderState.ShaderState.create("position_color", Shaders.POSITION_COLOR);
@@ -33,7 +32,7 @@ public abstract class RenderLayers {
 //    protected static final RenderState.ShaderState TRANSLUCENT_MOVING_BLOCK_SHADER_STATE = RenderState.ShaderState.create("translucent_moving_block", Shaders.TRANSLUCENT_MOVING_BLOCK);
 //    protected static final RenderState.ShaderState ARMOR_CUTOUT_NO_CULL_SHADER_STATE = RenderState.ShaderState.create("armor_cutout_no_cull", Shaders.ARMOR_CUTOUT_NO_CULL);
     protected static final RenderState.ShaderState ENTITY_SOLID_SHADER_STATE = RenderState.ShaderState.create("entity_solid", Shaders.ENTITY_SOLID);
-    protected static final RenderState.ShaderState ENTITY_CUTOUT_SHADER_STATE = RenderState.ShaderState.create("entity_cutout", Shaders.ENTITY_CUTOUT);
+//    protected static final RenderState.ShaderState ENTITY_CUTOUT_SHADER_STATE = RenderState.ShaderState.create("entity_cutout", Shaders.ENTITY_CUTOUT);
 //    protected static final RenderState.ShaderState ENTITY_CUTOUT_NO_CULL_SHADER_STATE = RenderState.ShaderState.create("entity_cutout_no_cull", Shaders.ENTITY_CUTOUT_NO_CULL);
 //    protected static final RenderState.ShaderState ENTITY_CUTOUT_NO_CULL_Z_OFFSET_SHADER_STATE = RenderState.ShaderState.create("entity_cutout_no_cull_z_offset", Shaders.ENTITY_CUTOUT_NO_CULL_Z_OFFSET);
 //    protected static final RenderState.ShaderState ITEM_ENTITY_TRANSLUCENT_CULL_SHADER_STATE = RenderState.ShaderState.create("item_entity_translucent_cull", Shaders.ITEM_ENTITY_TRANSLUCENT_CULL);
@@ -70,7 +69,7 @@ public abstract class RenderLayers {
     public static final RenderState.ShaderState GUI_SHADER_STATE = RenderState.ShaderState.create("gui", Shaders.GUI);
     public static final RenderState.ShaderState GUI_OVERLAY_SHADER_STATE = RenderState.ShaderState.create("gui_overlay", Shaders.GUI_OVERLAY);
     public static final RenderState.ShaderState GUI_TEXT_HIGHLIGHT_SHADER_STATE = RenderState.ShaderState.create("gui_text_highlight", Shaders.GUI_TEXT_HIGHLIGHT);
-    public static final RenderState.ShaderState GUI_GHOST_RECIPE_OVERLAY_SHADER_STATE = RenderState.ShaderState.create("gui_ghost_recipe_overlay", Shaders.GUI_GHOST_RECIPE_OVERLAY);
+//    public static final RenderState.ShaderState GUI_GHOST_RECIPE_OVERLAY_SHADER_STATE = RenderState.ShaderState.create("gui_ghost_recipe_overlay", Shaders.GUI_GHOST_RECIPE_OVERLAY);
 
     protected static final RenderState.DepthTestState NEVER_DEPTH_TEST = RenderState.DepthTestState.create("never", DepthTestFunction.GL_NEVER);
     protected static final RenderState.DepthTestState LESS_DEPTH_TEST = RenderState.DepthTestState.create("less", DepthTestFunction.GL_LESS);
@@ -91,7 +90,7 @@ public abstract class RenderLayers {
     protected static final RenderState.OverlayState NO_OVERLAY = RenderState.OverlayState.create("no_overlay", false);
 
     protected static final RenderState.LayeringState NO_LAYERING = RenderState.LayeringState.create("none", LayeringType.NO);
-    protected static final RenderState.LayeringState POLYGON_OFFSET_LAYERING = RenderState.LayeringState.create("polygon_offset", LayeringType.POLYGON_OFFSET);
+//    protected static final RenderState.LayeringState POLYGON_OFFSET_LAYERING = RenderState.LayeringState.create("polygon_offset", LayeringType.POLYGON_OFFSET);
     protected static final RenderState.LayeringState VIEW_OFFSET_Z_LAYERING = RenderState.LayeringState.create("view_offset_z", LayeringType.VIEW_OFFSET_Z);
 
     protected static final RenderState.OutputState NO_TARGET = RenderState.OutputState.create("no_target", OutputTarget.NO);
@@ -116,17 +115,17 @@ public abstract class RenderLayers {
     protected static final RenderState.ColorLogicState NO_COLOR_LOGIC = RenderState.ColorLogicState.create("none", LogicOp.NO_LOGIC);
     protected static final RenderState.ColorLogicState OR_REVERSE_COLOR_LOGIC = RenderState.ColorLogicState.create("or_reverse", LogicOp.OR_REVERSE_LOGIC);
 
-    public static final RenderLayer GUI = RenderLayer.createComposite("gui", VertexFormats.POSITION_COLOR, VertexFormats.Modes.QUADS, 256, RenderState.builder().setShaderState(GUI_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
-    public static final RenderLayer GUI_OVERLAY = RenderLayer.createComposite("gui_text_highlight", VertexFormats.POSITION_COLOR, VertexFormats.Modes.QUADS, 256, RenderState.builder().setShaderState(GUI_TEXT_HIGHLIGHT_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(NEVER_DEPTH_TEST).setColorLogicState(OR_REVERSE_COLOR_LOGIC).create(false));
-    public static final RenderLayer GUI_TEXT_HIGHLIGHT = RenderLayer.createComposite("gui_overlay", VertexFormats.POSITION_COLOR, VertexFormats.Modes.QUADS, 256, RenderState.builder().setShaderState(GUI_OVERLAY_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(NEVER_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).create(false));
-//    public static final RenderLayer CUSTOM = RenderLayer.createComposite("custom", VertexFormats.BLOCK, VertexFormats.Modes.TRIANGLES, 0, true, true, RenderState.builder().setDepthTestState(EQUAL_DEPTH_TEST).create(false));
+    public static final RenderLayer GUI = RenderLayer.createComposite("gui", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
+    public static final RenderLayer GUI_OVERLAY = RenderLayer.createComposite("gui_text_highlight", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_TEXT_HIGHLIGHT_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(NEVER_DEPTH_TEST).setColorLogicState(OR_REVERSE_COLOR_LOGIC).create(false));
+    public static final RenderLayer GUI_TEXT_HIGHLIGHT = RenderLayer.createComposite("gui_overlay", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_OVERLAY_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(NEVER_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).create(false));
+//    public static final RenderLayer CUSTOM = RenderLayer.createComposite("custom", VertexFormat.BLOCK, VertexFormat.Modes.TRIANGLES, 0, true, true, RenderState.builder().setDepthTestState(EQUAL_DEPTH_TEST).create(false));
 
     public static RenderLayer texture(ResourceLocation location, boolean blur, boolean mipmap) {
-        return RenderLayer.createComposite("texture", VertexFormats.POSITION_TEX, VertexFormats.Modes.QUADS, 256, RenderState.builder().setTextureState(RenderState.TextureState.create("texture", location, blur, mipmap)).setShaderState(POSITION_TEX_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
+        return RenderLayer.createComposite("texture", VertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 256, RenderState.builder().setTextureState(RenderState.TextureState.create("texture", location, blur, mipmap)).setShaderState(POSITION_TEX_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
     }
 
-    public static RenderLayer colorTexture(ResourceLocation location, boolean blur, boolean mipmap) {
-        return RenderLayer.createComposite("color_texture", VertexFormats.POSITION_COLOR_TEX, VertexFormats.Modes.QUADS, 256, RenderState.builder().setTextureState(RenderState.TextureState.create("color_texture", location, blur, mipmap)).setShaderState(POSITION_COLOR_TEX_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
-    }
+//    public static RenderLayer colorTexture(ResourceLocation location, boolean blur, boolean mipmap) {
+//        return RenderLayer.createComposite("color_texture", VertexFormat.POSITION_COLOR_TEX, VertexFormat.Mode.QUADS, 256, RenderState.builder().setTextureState(RenderState.TextureState.create("color_texture", location, blur, mipmap)).setShaderState(POSITION_COLOR_TEX_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
+//    }
 
 }

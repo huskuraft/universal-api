@@ -5,7 +5,7 @@ public enum BlendFunction {
     ADDITIVE,
     LIGHTNING,
     GLINT,
-    CRUMBLING,
+    OVERLAY,
     TRANSLUCENT;
 }
 

@@ -1,6 +1,7 @@
 package dev.huskuraft.universal.api.renderer;
 
 import java.io.IOException;
+import java.util.List;
 
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.events.render.RegisterShader;
@@ -9,7 +10,15 @@ import dev.huskuraft.universal.api.renderer.programs.RenderState;
 
 public interface Shader extends PlatformReference {
 
+    static Builder builder() {
+        return new LazyShader.Builder();
+    }
+
     ResourceLocation getResource();
+
+    ResourceLocation getVertexShader();
+
+    ResourceLocation getFragmentShader();
 
     VertexFormat getVertexFormat();
 
@@ -22,10 +31,6 @@ public interface Shader extends PlatformReference {
     }
 
     ResourceLocation getLocation();
-
-    ResourceLocation getVertexShader();
-
-    ResourceLocation getFragmentShader();
 
     DepthTestFunction getDepthTestFunction();
 
@@ -47,6 +52,10 @@ public interface Shader extends PlatformReference {
 
     float getDepthBiasConstant();
 
+    List<String> getSamplers();
+
+    List<LazyShader.UniformDescription> getUniforms();
+
     default void register(RegisterShader.ShadersSink sink) {
         try {
             sink.register(this,  shader -> {
@@ -62,9 +71,9 @@ public interface Shader extends PlatformReference {
 
         Builder withLocation(ResourceLocation resourceLocation);
 
-        Builder withFragmentShader(ResourceLocation resourceLocation);
-
         Builder withVertexShader(ResourceLocation resourceLocation);
+
+        Builder withFragmentShader(ResourceLocation resourceLocation);
 
         Builder withShaderDefine(String string);
 

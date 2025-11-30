@@ -11,5 +11,5 @@ public interface RenderStateFactory {
     }
 
     RenderLayer createCompositeRenderLayer(String name, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, int bufferSize, boolean affectsCrumbling, boolean sortOnUpload, CompositeRenderState state);
-//
+
 }

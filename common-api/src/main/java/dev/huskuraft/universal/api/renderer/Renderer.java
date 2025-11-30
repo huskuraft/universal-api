@@ -356,14 +356,14 @@ public abstract class Renderer {
         buffer.vertex(pose, x2, y1, blitOffset).uv(maxU, minV).endVertex();
     }
 
-    private void renderTexture(ResourceLocation location, int x1, int x2, int y1, int y2, int blitOffset, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha) {
-        var buffer = vertexBuffer(RenderLayers.colorTexture(location, false, false));
-        var pose = lastMatrixPose();
-        buffer.vertex(pose, x1, y1, blitOffset).color(red, green, blue, alpha).uv(minU, minV).endVertex();
-        buffer.vertex(pose, x1, y2, blitOffset).color(red, green, blue, alpha).uv(minU, maxV).endVertex();
-        buffer.vertex(pose, x2, y2, blitOffset).color(red, green, blue, alpha).uv(maxU, maxV).endVertex();
-        buffer.vertex(pose, x2, y1, blitOffset).color(red, green, blue, alpha).uv(maxU, minV).endVertex();
-    }
+//    private void renderTexture(ResourceLocation location, int x1, int x2, int y1, int y2, int blitOffset, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha) {
+//        var buffer = vertexBuffer(RenderLayers.colorTexture(location, false, false));
+//        var pose = lastMatrixPose();
+//        buffer.vertex(pose, x1, y1, blitOffset).color(red, green, blue, alpha).uv(minU, minV).endVertex();
+//        buffer.vertex(pose, x1, y2, blitOffset).color(red, green, blue, alpha).uv(minU, maxV).endVertex();
+//        buffer.vertex(pose, x2, y2, blitOffset).color(red, green, blue, alpha).uv(maxU, maxV).endVertex();
+//        buffer.vertex(pose, x2, y1, blitOffset).color(red, green, blue, alpha).uv(maxU, minV).endVertex();
+//    }
 
     public void renderPanelBackgroundTexture(int x, int y, float uOffset, float vOffset, int uWidth, int vHeight) {
 
