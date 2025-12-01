@@ -54,7 +54,9 @@ public interface Shader extends PlatformReference {
 
     List<String> getSamplers();
 
-    List<LazyShader.UniformDescription> getUniforms();
+    List<UniformDescription> getUniforms();
+
+    ShaderDefines getShaderDefines();
 
     default void register(RegisterShader.ShadersSink sink) {
         try {

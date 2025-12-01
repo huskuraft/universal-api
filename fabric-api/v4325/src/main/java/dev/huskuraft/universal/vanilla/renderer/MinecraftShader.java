@@ -11,7 +11,9 @@ import dev.huskuraft.universal.api.renderer.LazyShader;
 import dev.huskuraft.universal.api.renderer.LogicOp;
 import dev.huskuraft.universal.api.renderer.PolygonMode;
 import dev.huskuraft.universal.api.renderer.Shader;
+import dev.huskuraft.universal.api.renderer.ShaderDefines;
 import dev.huskuraft.universal.api.renderer.Uniform;
+import dev.huskuraft.universal.api.renderer.UniformDescription;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
 import dev.huskuraft.universal.vanilla.core.MinecraftResourceLocation;
 
@@ -101,8 +103,13 @@ public record MinecraftShader(
     }
 
     @Override
-    public List<LazyShader.UniformDescription> getUniforms() {
+    public List<UniformDescription> getUniforms() {
         return List.of();
+    }
+
+    @Override
+    public ShaderDefines getShaderDefines() {
+        return null;
     }
 
     public Uniform getUniform(String param) {

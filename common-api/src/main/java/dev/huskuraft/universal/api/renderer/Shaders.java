@@ -116,6 +116,9 @@ public class Shaders {
                     .withShaderDefine("ALPHA_CUTOUT", 0.1F)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withCull(true)
+                    .withColorWrite(true)
+                    .withDepthWrite(false)
+                    .withDepthTestFunction(DepthTestFunction.GL_LEQUAL)
 
                     .withVertexFormat(VertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
                     .withLocation(ResourceLocation.vanilla("entity_translucent"))
@@ -166,7 +169,7 @@ public class Shaders {
                     .withCull(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.LINES)
-                    .withLocation(ResourceLocation.vanilla("rendertype_lines"))
+                    .withLocation(ResourceLocation.vanilla("lines"))
                     .withVertexShader(ResourceLocation.vanilla("core/rendertype_lines"))
                     .withFragmentShader(ResourceLocation.vanilla("core/rendertype_lines"))
                     .build();
@@ -198,7 +201,7 @@ public class Shaders {
                     .withDepthWrite(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("gui"))
+                    .withLocation(ResourceLocation.vanilla("gui_overlay"))
                     .withVertexShader(ResourceLocation.vanilla("core/gui"))
                     .withFragmentShader(ResourceLocation.vanilla("core/gui"))
                     .build();

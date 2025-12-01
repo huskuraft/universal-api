@@ -3,8 +3,12 @@ package dev.huskuraft.universal.api.renderer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.events.render.RegisterShader;
@@ -29,12 +33,13 @@ public class LazyShader implements Shader {
     private final float depthBiasConstant;
     private final List<String> samplers;
     private final List<UniformDescription> uniforms;
+    private final ShaderDefines shaderDefines;
     private Shader reference;
 
     private LazyShader(ResourceLocation location, ResourceLocation vertexShader, ResourceLocation fragmentShader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, BlendFunction transparencyState,
                        DepthTestFunction depthTestFunction, PolygonMode polygonMode,
                        Boolean cull, BlendFunction blendFunction, Boolean writeColor, Boolean writeAlpha, Boolean writeDepth,
-                       LogicOp colorLogic, float depthBiasScaleFactor, float depthBiasConstant, List<String> samplers, List<UniformDescription> uniforms) {
+                       LogicOp colorLogic, float depthBiasScaleFactor, float depthBiasConstant, List<String> samplers, List<UniformDescription> uniforms, ShaderDefines shaderDefines) {
         this.location = location;
         this.vertexShader = vertexShader;
         this.fragmentShader = fragmentShader;
@@ -53,6 +58,7 @@ public class LazyShader implements Shader {
         this.depthBiasConstant = depthBiasConstant;
         this.samplers = samplers != null ? List.copyOf(samplers) : List.of();
         this.uniforms = uniforms != null ? List.copyOf(uniforms) : List.of();
+        this.shaderDefines = shaderDefines != null ? shaderDefines : new ShaderDefines(Map.of(), Set.of());
     }
 
     @Override
@@ -169,6 +175,11 @@ public class LazyShader implements Shader {
         return uniforms;
     }
 
+    @Override
+    public ShaderDefines getShaderDefines() {
+        return shaderDefines;
+    }
+
     public static class Builder implements Shader.Builder {
 
         private Optional<ResourceLocation> location = Optional.empty();
@@ -188,6 +199,8 @@ public class LazyShader implements Shader {
         private float depthBiasConstant;
         private Optional<List<String>> samplers = Optional.empty();
         private Optional<List<UniformDescription>> uniforms = Optional.empty();
+        private final Map<String, String> shaderDefineValues = new HashMap<>();
+        private final Set<String> shaderDefineFlags = new HashSet<>();
 
         public Builder() {
         }
@@ -212,19 +225,19 @@ public class LazyShader implements Shader {
 
         @Override
         public Builder withShaderDefine(String string) {
-            // TODO: Implement shader defines
+            this.shaderDefineFlags.add(string);
             return this;
         }
 
         @Override
         public Builder withShaderDefine(String string, int i) {
-            // TODO: Implement shader defines
+            this.shaderDefineValues.put(string, String.valueOf(i));
             return this;
         }
 
         @Override
         public Builder withShaderDefine(String string, float f) {
-            // TODO: Implement shader defines
+            this.shaderDefineValues.put(string, String.valueOf(f));
             return this;
         }
 
@@ -347,15 +360,12 @@ public class LazyShader implements Shader {
                         this.depthBiasScaleFactor,
                         this.depthBiasConstant,
                         this.samplers.map(ArrayList::new).orElse(new ArrayList<>()),
-                        this.uniforms.orElse(Collections.emptyList())
+                        this.uniforms.orElse(Collections.emptyList()),
+                        new ShaderDefines(Map.copyOf(shaderDefineValues), Set.copyOf(shaderDefineFlags))
                 );
             }
         }
 
-    }
-
-
-    public record UniformDescription(String name, UniformType uniformType) {
     }
 
 }

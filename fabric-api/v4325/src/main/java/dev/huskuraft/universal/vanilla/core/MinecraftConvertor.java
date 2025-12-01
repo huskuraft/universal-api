@@ -23,6 +23,8 @@ import dev.huskuraft.universal.api.renderer.LazyShader;
 import dev.huskuraft.universal.api.renderer.LogicOp;
 import dev.huskuraft.universal.api.renderer.PolygonMode;
 import dev.huskuraft.universal.api.renderer.Shader;
+import dev.huskuraft.universal.api.renderer.ShaderDefines;
+import dev.huskuraft.universal.api.renderer.UniformDescription;
 import dev.huskuraft.universal.api.renderer.UniformType;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
 import net.minecraft.core.BlockPos;
@@ -290,13 +292,19 @@ public final class MinecraftConvertor {
         builder.withLocation(shader.getResource().<ResourceLocation>reference());
         builder.withVertexShader(shader.getVertexShader().<ResourceLocation>reference());
         builder.withFragmentShader(shader.getFragmentShader().<ResourceLocation>reference());
-//        builder.withShaderDefine
+
+        for (var entry : shader.getShaderDefines().values().entrySet()) {
+            builder.withShaderDefine(entry.getKey(), Float.parseFloat(entry.getValue()));
+        }
+        for (String flag : shader.getShaderDefines().flags()) {
+            builder.withShaderDefine(flag);
+        }
 
         for (String sampler : shader.getSamplers()) {
             builder.withSampler(sampler);
         }
 
-        for (LazyShader.UniformDescription uniform : shader.getUniforms()) {
+        for (UniformDescription uniform : shader.getUniforms()) {
             builder.withUniform(uniform.name(), toPlatformUniformType(uniform.uniformType()));
         }
         builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
