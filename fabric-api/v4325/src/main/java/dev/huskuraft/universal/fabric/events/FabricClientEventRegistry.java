@@ -6,6 +6,7 @@ import dev.huskuraft.universal.api.core.InteractionType;
 import dev.huskuraft.universal.api.events.impl.ClientEventRegistry;
 import dev.huskuraft.universal.api.events.lifecycle.ClientTick;
 import dev.huskuraft.universal.api.input.InputKey;
+import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.fabric.events.common.ClientRenderEvents;
 import dev.huskuraft.universal.fabric.events.common.ClientShadersEvents;
 import dev.huskuraft.universal.fabric.events.common.InteractionInputEvents;
@@ -37,6 +38,11 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((provider, sink) -> {
+            getRegisterShaderEvent().register(Shaders.POSITION_TEX::register);
+            getRegisterShaderEvent().register(Shaders.POSITION_COLOR::register);
+            getRegisterShaderEvent().register(Shaders.ENTITY_SOLID::register);
+            getRegisterShaderEvent().register(Shaders.ENTITY_TRANSLUCENT::register);
+            getRegisterShaderEvent().register(Shaders.TINTED_OUTLINE::register);
             getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(MinecraftConvertor.toPlatformRenderPipeline(shader), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 

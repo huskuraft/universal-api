@@ -215,7 +215,6 @@ public final class MinecraftConvertor {
             case POSITION_COLOR_NORMAL -> DefaultVertexFormat.POSITION_COLOR_NORMAL;
             case POSITION_COLOR_LIGHTMAP -> DefaultVertexFormat.POSITION_COLOR_LIGHTMAP;
             case POSITION_TEX -> DefaultVertexFormat.POSITION_TEX;
-//            case POSITION_COLOR_TEX -> null;
             case POSITION_TEX_COLOR -> DefaultVertexFormat.POSITION_TEX_COLOR;
             case POSITION_COLOR_TEX_LIGHTMAP -> DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
             case POSITION_TEX_LIGHTMAP_COLOR -> DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;

@@ -19,15 +19,10 @@ public abstract class RenderLayers {
     protected static final RenderState.TransparencyState TRANSLUCENT_TRANSPARENCY = RenderState.TransparencyState.create("translucent_transparency", BlendFunction.TRANSLUCENT);
 
     protected static final RenderState.ShaderState NO_SHADER_STATE = RenderState.ShaderState.create("none", null);
-//    protected static final RenderState.ShaderState POSITION_COLOR_LIGHTMAP_SHADER_STATE = RenderState.ShaderState.create("position_color_lightmap", Shaders.POSITION_COLOR_LIGHTMAP);
-//    protected static final RenderState.ShaderState POSITION_SHADER_STATE = RenderState.ShaderState.create("position", Shaders.POSITION);
-//    protected static final RenderState.ShaderState POSITION_COLOR_TEX_SHADER_STATE = RenderState.ShaderState.create("position_color_tex", Shaders.POSITION_COLOR_TEX);
     protected static final RenderState.ShaderState POSITION_TEX_SHADER_STATE = RenderState.ShaderState.create("position_tex", Shaders.POSITION_TEX);
-    protected static final RenderState.ShaderState POSITION_COLOR_TEX_LIGHTMAP_SHADER_STATE = RenderState.ShaderState.create("position_color_tex_lightmap", Shaders.POSITION_COLOR_TEX_LIGHTMAP);
     protected static final RenderState.ShaderState POSITION_COLOR_SHADER_STATE = RenderState.ShaderState.create("position_color", Shaders.POSITION_COLOR);
     protected static final RenderState.ShaderState SOLID_SHADER_STATE = RenderState.ShaderState.create("solid", Shaders.SOLID);
     protected static final RenderState.ShaderState ENTITY_SOLID_SHADER_STATE = RenderState.ShaderState.create("entity_solid", Shaders.ENTITY_SOLID);
-    protected static final RenderState.ShaderState ENTITY_TRANSLUCENT_CULL_SHADER_STATE = RenderState.ShaderState.create("entity_translucent_cull", Shaders.ENTITY_TRANSLUCENT_CULL);
     protected static final RenderState.ShaderState ENTITY_TRANSLUCENT_SHADER_STATE = RenderState.ShaderState.create("entity_translucent", Shaders.ENTITY_TRANSLUCENT);
     protected static final RenderState.ShaderState LINES_SHADER_STATE = RenderState.ShaderState.create("lines", Shaders.LINES);
     public static final RenderState.ShaderState GUI_SHADER_STATE = RenderState.ShaderState.create("gui", Shaders.GUI);
@@ -61,7 +56,6 @@ public abstract class RenderLayers {
     protected static final RenderState.OutputState TRANSLUCENT_TARGET = RenderState.OutputState.create("translucent_target", OutputTarget.TRANSLUCENT);
     protected static final RenderState.OutputState PARTICLES_TARGET = RenderState.OutputState.create("particles_target", OutputTarget.PARTICLES);
     protected static final RenderState.OutputState WEATHER_TARGET = RenderState.OutputState.create("weather_target", OutputTarget.WEATHER);
-    protected static final RenderState.OutputState CLOUDS_TARGET = RenderState.OutputState.create("clouds_target", OutputTarget.CLOUDS);
     protected static final RenderState.OutputState ITEM_ENTITY_TARGET = RenderState.OutputState.create("item_entity_target", OutputTarget.ITEM_ENTITY);
 
     protected static final RenderState.TexturingState NO_TEXTURING = RenderState.TexturingState.create("none", () -> {

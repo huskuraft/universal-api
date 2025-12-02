@@ -6,7 +6,6 @@ public enum OutputTarget {
     TRANSLUCENT,
     PARTICLES,
     WEATHER,
-    CLOUDS,
     ITEM_ENTITY;
 }
 
