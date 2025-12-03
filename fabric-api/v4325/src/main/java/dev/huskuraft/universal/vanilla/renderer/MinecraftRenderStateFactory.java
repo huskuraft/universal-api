@@ -92,18 +92,18 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
 //        if (shader == Shaders.POSITION_COLOR) {
 //            return RenderPipelines.PANORAMA;
 //        }
-        if (shader == Shaders.SOLID) {
-            return RenderPipelines.SOLID;
-        }
+//        if (shader == Shaders.SOLID) {
+//            return RenderPipelines.SOLID;
+//        }
 //        if (shader == Shaders.ENTITY_SOLID) {
 //            return RenderPipelines.ENTITY_SOLID;
 //        }
 //        if (shader == Shaders.ENTITY_TRANSLUCENT) {
 //            return RenderPipelines.ENTITY_TRANSLUCENT;
 //        }
-        if (shader == Shaders.LINES) {
-            return RenderPipelines.LINES;
-        }
+//        if (shader == Shaders.LINES) {
+//            return RenderPipelines.LINES;
+//        }
         if (shader == Shaders.GUI) {
             return RenderPipelines.GUI;
         }

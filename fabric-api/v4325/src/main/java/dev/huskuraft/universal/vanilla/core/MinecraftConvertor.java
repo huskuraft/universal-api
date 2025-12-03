@@ -1,8 +1,8 @@
 package dev.huskuraft.universal.vanilla.core;
 
-//import com.mojang.blaze3d.pipeline.RenderPipeline;
-//import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-//import com.mojang.math.Quaternion;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+
 import dev.huskuraft.universal.api.core.BlockInteraction;
 import dev.huskuraft.universal.api.core.BlockPosition;
 import dev.huskuraft.universal.api.core.ChunkPosition;
@@ -237,91 +237,91 @@ public final class MinecraftConvertor {
         };
     }
 
-//    public static com.mojang.blaze3d.platform.DepthTestFunction toPlatformDepthTestFunction(DepthTestFunction depthTestFunction) {
-//        return switch(depthTestFunction) {
-//            case GL_NEVER -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
-//            case GL_LESS -> com.mojang.blaze3d.platform.DepthTestFunction.LESS_DEPTH_TEST;
-//            case GL_EQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.EQUAL_DEPTH_TEST;
-//            case GL_LEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST;
-//            case GL_GREATER -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
-//            case GL_NOTEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
-//            case GL_GEQUAL -> null;
-//            case GL_ALWAYS -> null;
-//        };
-//    }
-//
-//    public static com.mojang.blaze3d.platform.PolygonMode toPlatformPolygonMode(PolygonMode polygonMode) {
-//        return switch (polygonMode) {
-//            case FILL -> com.mojang.blaze3d.platform.PolygonMode.FILL;
-//            case WIREFRAME -> com.mojang.blaze3d.platform.PolygonMode.WIREFRAME;
-//        };
-//    }
-//
-//    public static com.mojang.blaze3d.pipeline.BlendFunction toPlatformBlendFunction(BlendFunction blendFunction) {
-//        return switch (blendFunction) {
-//            case NO -> null;
-//            case ADDITIVE -> com.mojang.blaze3d.pipeline.BlendFunction.ADDITIVE;
-//            case LIGHTNING -> com.mojang.blaze3d.pipeline.BlendFunction.LIGHTNING;
-//            case GLINT -> com.mojang.blaze3d.pipeline.BlendFunction.GLINT;
-//            case OVERLAY -> com.mojang.blaze3d.pipeline.BlendFunction.OVERLAY;
-//            case TRANSLUCENT -> com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT;
-//        };
-//    }
-//
-//    public static com.mojang.blaze3d.platform.LogicOp toPlatformLogicOp(LogicOp logicOp) {
-//        return switch (logicOp) {
-//            case NO_LOGIC -> com.mojang.blaze3d.platform.LogicOp.NONE;
-//            case OR_REVERSE_LOGIC -> com.mojang.blaze3d.platform.LogicOp.OR_REVERSE;
-//        };
-//    }
-//
-//    public static com.mojang.blaze3d.shaders.UniformType toPlatformUniformType(UniformType uniformType) {
-//        return switch (uniformType) {
-//            case INT -> com.mojang.blaze3d.shaders.UniformType.INT;
-//            case IVEC3 -> com.mojang.blaze3d.shaders.UniformType.IVEC3;
-//            case FLOAT -> com.mojang.blaze3d.shaders.UniformType.FLOAT;
-//            case VEC2 -> com.mojang.blaze3d.shaders.UniformType.VEC2;
-//            case VEC3 -> com.mojang.blaze3d.shaders.UniformType.VEC3;
-//            case VEC4 -> com.mojang.blaze3d.shaders.UniformType.VEC4;
-//            case MATRIX4X4 -> com.mojang.blaze3d.shaders.UniformType.MATRIX4X4;
-//        };
-//    }
-//
-//    public static RenderPipeline toPlatformRenderPipeline(Shader shader) {
-//        var builder = RenderPipeline.builder();
-//
-//        builder.withLocation(shader.getResource().<ResourceLocation>reference());
-//        builder.withVertexShader(shader.getVertexShader().<ResourceLocation>reference());
-//        builder.withFragmentShader(shader.getFragmentShader().<ResourceLocation>reference());
-//
-//        for (var entry : shader.getShaderDefines().values().entrySet()) {
-//            builder.withShaderDefine(entry.getKey(), Float.parseFloat(entry.getValue()));
-//        }
-//        for (String flag : shader.getShaderDefines().flags()) {
-//            builder.withShaderDefine(flag);
-//        }
-//
-//        for (String sampler : shader.getSamplers()) {
-//            builder.withSampler(sampler);
-//        }
-//
-//        for (UniformDescription uniform : shader.getUniforms()) {
-//            builder.withUniform(uniform.name(), toPlatformUniformType(uniform.uniformType()));
-//        }
-//        builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
-//        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
-//        builder.withCull(shader.getCull());
-//        if (toPlatformBlendFunction(shader.getBlendFunction()) == null) {
-//            builder.withoutBlend();
-//        } else {
-//            builder.withBlend(toPlatformBlendFunction(shader.getBlendFunction()));
-//        }
-//        builder.withColorWrite(shader.getWriteColor(), shader.getWriteAlpha());
-//        builder.withDepthWrite(shader.getWriteDepth());
-//        builder.withColorLogic(toPlatformLogicOp(shader.getColorLogic()));
-//        builder.withVertexFormat(toPlatformVertexFormat(shader.getVertexFormat()), toPlatformVertexFormatMode(shader.getVertexFormatMode()));
-//        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
-//        return builder.build();
-//    }
+    public static com.mojang.blaze3d.platform.DepthTestFunction toPlatformDepthTestFunction(DepthTestFunction depthTestFunction) {
+        return switch(depthTestFunction) {
+            case GL_NEVER -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
+            case GL_LESS -> com.mojang.blaze3d.platform.DepthTestFunction.LESS_DEPTH_TEST;
+            case GL_EQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.EQUAL_DEPTH_TEST;
+            case GL_LEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST;
+            case GL_GREATER -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
+            case GL_NOTEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
+            case GL_GEQUAL -> null;
+            case GL_ALWAYS -> null;
+        };
+    }
+
+    public static com.mojang.blaze3d.platform.PolygonMode toPlatformPolygonMode(PolygonMode polygonMode) {
+        return switch (polygonMode) {
+            case FILL -> com.mojang.blaze3d.platform.PolygonMode.FILL;
+            case WIREFRAME -> com.mojang.blaze3d.platform.PolygonMode.WIREFRAME;
+        };
+    }
+
+    public static com.mojang.blaze3d.pipeline.BlendFunction toPlatformBlendFunction(BlendFunction blendFunction) {
+        return switch (blendFunction) {
+            case NO -> null;
+            case ADDITIVE -> com.mojang.blaze3d.pipeline.BlendFunction.ADDITIVE;
+            case LIGHTNING -> com.mojang.blaze3d.pipeline.BlendFunction.LIGHTNING;
+            case GLINT -> com.mojang.blaze3d.pipeline.BlendFunction.GLINT;
+            case OVERLAY -> com.mojang.blaze3d.pipeline.BlendFunction.OVERLAY;
+            case TRANSLUCENT -> com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT;
+        };
+    }
+
+    public static com.mojang.blaze3d.platform.LogicOp toPlatformLogicOp(LogicOp logicOp) {
+        return switch (logicOp) {
+            case NO_LOGIC -> com.mojang.blaze3d.platform.LogicOp.NONE;
+            case OR_REVERSE_LOGIC -> com.mojang.blaze3d.platform.LogicOp.OR_REVERSE;
+        };
+    }
+
+    public static com.mojang.blaze3d.shaders.UniformType toPlatformUniformType(UniformType uniformType) {
+        return switch (uniformType) {
+            case INT -> com.mojang.blaze3d.shaders.UniformType.INT;
+            case IVEC3 -> com.mojang.blaze3d.shaders.UniformType.IVEC3;
+            case FLOAT -> com.mojang.blaze3d.shaders.UniformType.FLOAT;
+            case VEC2 -> com.mojang.blaze3d.shaders.UniformType.VEC2;
+            case VEC3 -> com.mojang.blaze3d.shaders.UniformType.VEC3;
+            case VEC4 -> com.mojang.blaze3d.shaders.UniformType.VEC4;
+            case MATRIX4X4 -> com.mojang.blaze3d.shaders.UniformType.MATRIX4X4;
+        };
+    }
+
+    public static RenderPipeline toPlatformRenderPipeline(Shader shader) {
+        var builder = RenderPipeline.builder();
+
+        builder.withLocation(shader.getResource().<ResourceLocation>reference());
+        builder.withVertexShader(shader.getVertexShader().<ResourceLocation>reference());
+        builder.withFragmentShader(shader.getFragmentShader().<ResourceLocation>reference());
+
+        for (var entry : shader.getShaderDefines().values().entrySet()) {
+            builder.withShaderDefine(entry.getKey(), Float.parseFloat(entry.getValue()));
+        }
+        for (String flag : shader.getShaderDefines().flags()) {
+            builder.withShaderDefine(flag);
+        }
+
+        for (String sampler : shader.getSamplers()) {
+            builder.withSampler(sampler);
+        }
+
+        for (UniformDescription uniform : shader.getUniforms()) {
+            builder.withUniform(uniform.name(), toPlatformUniformType(uniform.uniformType()));
+        }
+        builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
+        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
+        builder.withCull(shader.getCull());
+        if (toPlatformBlendFunction(shader.getBlendFunction()) == null) {
+            builder.withoutBlend();
+        } else {
+            builder.withBlend(toPlatformBlendFunction(shader.getBlendFunction()));
+        }
+        builder.withColorWrite(shader.getWriteColor(), shader.getWriteAlpha());
+        builder.withDepthWrite(shader.getWriteDepth());
+        builder.withColorLogic(toPlatformLogicOp(shader.getColorLogic()));
+        builder.withVertexFormat(toPlatformVertexFormat(shader.getVertexFormat()), toPlatformVertexFormatMode(shader.getVertexFormatMode()));
+        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        return builder.build();
+    }
 
 }

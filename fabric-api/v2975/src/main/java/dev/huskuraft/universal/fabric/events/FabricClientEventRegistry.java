@@ -6,6 +6,7 @@ import dev.huskuraft.universal.api.core.InteractionType;
 import dev.huskuraft.universal.api.events.impl.ClientEventRegistry;
 import dev.huskuraft.universal.api.events.lifecycle.ClientTick;
 import dev.huskuraft.universal.api.input.InputKey;
+import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.fabric.events.common.ClientRenderEvents;
 import dev.huskuraft.universal.fabric.events.common.ClientShadersEvents;
 import dev.huskuraft.universal.fabric.events.common.InteractionInputEvents;
@@ -36,7 +37,17 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((manager, sink) -> {
-            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderInstance(manager, shader.getResource().getPath(), shader.getVertexFormat().reference()), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+//            getRegisterShaderEvent().register(Shaders.POSITION_TEX::register);
+//            getRegisterShaderEvent().register(Shaders.POSITION_COLOR::register);
+//            getRegisterShaderEvent().register(Shaders.SOLID::register);
+//            getRegisterShaderEvent().register(Shaders.ENTITY_SOLID::register);
+//            getRegisterShaderEvent().register(Shaders.ENTITY_TRANSLUCENT::register);
+//            getRegisterShaderEvent().register(Shaders.LINES::register);
+            getRegisterShaderEvent().register(Shaders.GUI::register);
+            getRegisterShaderEvent().register(Shaders.GUI_OVERLAY::register);
+            getRegisterShaderEvent().register(Shaders.GUI_TEXT_HIGHLIGHT::register);
+            getRegisterShaderEvent().register(Shaders.TINTED_OUTLINE::register);
+            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderInstance(manager, shader.getResource().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {

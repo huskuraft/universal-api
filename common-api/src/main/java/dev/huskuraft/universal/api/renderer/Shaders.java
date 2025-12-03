@@ -12,7 +12,7 @@ public class Shaders {
                     .withSampler("Sampler0")
                     .withVertexFormat(VertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
                     .withBlend(BlendFunction.TRANSLUCENT)
-                    .withLocation(ResourceLocation.vanilla("universal_position_tex"))
+                    .withLocation(ResourceLocation.vanilla("position_tex"))
                     .withVertexShader(ResourceLocation.vanilla("core/position_tex"))
                     .withFragmentShader(ResourceLocation.vanilla("core/position_tex"))
                     .build();
@@ -27,7 +27,7 @@ public class Shaders {
                     .withDepthWrite(false)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("universal_position_color"))
+                    .withLocation(ResourceLocation.vanilla("position_color"))
                     .withVertexShader(ResourceLocation.vanilla("core/position_color"))
                     .withFragmentShader(ResourceLocation.vanilla("core/position_color"))
                     .build();
@@ -47,9 +47,9 @@ public class Shaders {
                     .withSampler("Sampler2")
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
-                    .withLocation(ResourceLocation.vanilla("universal_solid"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_solid"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_solid"))
+                    .withLocation(ResourceLocation.vanilla("solid"))
+                    .withVertexShader(ResourceLocation.vanilla("core/terrain"))
+                    .withFragmentShader(ResourceLocation.vanilla("core/terrain"))
                     .build();
 
     public static final Shader ENTITY_SOLID =
@@ -69,7 +69,7 @@ public class Shaders {
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
                     .withCull(false)
-                    .withLocation(ResourceLocation.vanilla("universal_entity_solid"))
+                    .withLocation(ResourceLocation.vanilla("entity_solid"))
                     .withVertexShader(ResourceLocation.vanilla("core/entity"))
                     .withFragmentShader(ResourceLocation.vanilla("core/entity"))
                     .build();
@@ -96,7 +96,7 @@ public class Shaders {
 
 
                     .withVertexFormat(VertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("universal_entity_translucent"))
+                    .withLocation(ResourceLocation.vanilla("entity_translucent"))
                     .withVertexShader(ResourceLocation.vanilla("core/entity"))
                     .withFragmentShader(ResourceLocation.vanilla("core/entity"))
                     .build();
@@ -119,7 +119,7 @@ public class Shaders {
                     .withCull(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.LINES)
-                    .withLocation(ResourceLocation.vanilla("universal_lines"))
+                    .withLocation(ResourceLocation.vanilla("rendertype_lines"))
                     .withVertexShader(ResourceLocation.vanilla("core/rendertype_lines"))
                     .withFragmentShader(ResourceLocation.vanilla("core/rendertype_lines"))
                     .build();
@@ -134,7 +134,7 @@ public class Shaders {
                     .withBlend(BlendFunction.TRANSLUCENT)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("universal_gui"))
+                    .withLocation(ResourceLocation.vanilla("rendertype_gui"))
                     .withVertexShader(ResourceLocation.vanilla("core/rendertype_gui"))
                     .withFragmentShader(ResourceLocation.vanilla("core/rendertype_gui"))
                     .build();
@@ -151,7 +151,7 @@ public class Shaders {
                     .withDepthWrite(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("universal_gui_overlay"))
+                    .withLocation(ResourceLocation.vanilla("rendertype_gui_overlay"))
                     .withVertexShader(ResourceLocation.vanilla("core/rendertype_gui_overlay"))
                     .withFragmentShader(ResourceLocation.vanilla("core/rendertype_gui_overlay"))
                     .build();
@@ -168,7 +168,7 @@ public class Shaders {
                     .withColorLogic(LogicOp.OR_REVERSE_LOGIC)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("universal_gui_text_highlight"))
+                    .withLocation(ResourceLocation.vanilla("rendertype_gui_text_highlight"))
                     .withVertexShader(ResourceLocation.vanilla("core/rendertype_gui_text_highlight"))
                     .withFragmentShader(ResourceLocation.vanilla("core/rendertype_gui_text_highlight"))
                     .build();
@@ -192,7 +192,7 @@ public class Shaders {
             .withBlend(BlendFunction.TRANSLUCENT)
             .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
             .withCull(false)
-            .withLocation(ResourceLocation.vanilla("universal_tinted_solid"))
+            .withLocation(ResourceLocation.vanilla("rendertype_tinted_solid"))
             .withVertexShader(ResourceLocation.vanilla("core/rendertype_tinted_solid"))
             .withFragmentShader(ResourceLocation.vanilla("core/rendertype_tinted_solid"))
             .build();
@@ -208,6 +208,7 @@ public class Shaders {
                 GUI,
                 GUI_OVERLAY,
                 GUI_TEXT_HIGHLIGHT,
+                TINTED_OUTLINE
         };
     }
 
