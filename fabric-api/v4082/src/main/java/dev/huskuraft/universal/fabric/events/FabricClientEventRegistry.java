@@ -6,6 +6,7 @@ import dev.huskuraft.universal.api.core.InteractionType;
 import dev.huskuraft.universal.api.events.impl.ClientEventRegistry;
 import dev.huskuraft.universal.api.events.lifecycle.ClientTick;
 import dev.huskuraft.universal.api.input.InputKey;
+import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.fabric.events.common.ClientRenderEvents;
 import dev.huskuraft.universal.fabric.events.common.ClientShadersEvents;
 import dev.huskuraft.universal.fabric.events.common.InteractionInputEvents;
@@ -37,7 +38,8 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((provider, sink) -> {
-            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderProgram(ResourceLocation.withDefaultNamespace("core/" + shader.getResource().getPath()), shader.getVertexFormat().reference(), ShaderDefines.EMPTY), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+            getRegisterShaderEvent().register(Shaders.TINTED_OUTLINE::register);
+            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderProgram(shader.getVertexShader().reference(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat()), new ShaderDefines(shader.getShaderDefines().values(), shader.getShaderDefines().flags())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
