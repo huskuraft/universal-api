@@ -69,9 +69,9 @@ public class Shaders {
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
                     .withCull(false)
-                    .withLocation(ResourceLocation.vanilla("entity_solid"))
-                    .withVertexShader(ResourceLocation.vanilla("core/entity"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/entity"))
+                    .withLocation(ResourceLocation.vanilla("rendertype_entity_solid_1"))
+                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_entity_solid_1"))
+                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_entity_solid_1"))
                     .build();
 
 
@@ -97,8 +97,8 @@ public class Shaders {
 
                     .withVertexFormat(VertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
                     .withLocation(ResourceLocation.vanilla("entity_translucent"))
-                    .withVertexShader(ResourceLocation.vanilla("core/entity"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/entity"))
+                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_entity_translucent"))
+                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_entity_translucent"))
                     .build();
 
     public static final Shader LINES =

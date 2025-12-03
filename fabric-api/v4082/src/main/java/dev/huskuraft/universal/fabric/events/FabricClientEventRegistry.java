@@ -41,7 +41,7 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
 //            getRegisterShaderEvent().register(Shaders.POSITION_TEX::register);
 //            getRegisterShaderEvent().register(Shaders.POSITION_COLOR::register);
 //            getRegisterShaderEvent().register(Shaders.SOLID::register);
-//            getRegisterShaderEvent().register(Shaders.ENTITY_SOLID::register);
+            getRegisterShaderEvent().register(Shaders.ENTITY_SOLID::register);
 //            getRegisterShaderEvent().register(Shaders.ENTITY_TRANSLUCENT::register);
 //            getRegisterShaderEvent().register(Shaders.LINES::register);
 //            getRegisterShaderEvent().register(Shaders.GUI::register);

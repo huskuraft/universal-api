@@ -95,9 +95,9 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
         if (shader == Shaders.SOLID) {
             return RenderType.RENDERTYPE_SOLID_SHADER;
         }
-        if (shader == Shaders.ENTITY_SOLID) {
-            return RenderType.RENDERTYPE_ENTITY_SOLID_SHADER;
-        }
+//        if (shader == Shaders.ENTITY_SOLID) {
+//            return RenderType.RENDERTYPE_ENTITY_SOLID_SHADER;
+//        }
         if (shader == Shaders.ENTITY_TRANSLUCENT) {
             return RenderType.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER;
         }
