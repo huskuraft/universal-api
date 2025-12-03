@@ -25,7 +25,7 @@ public record MinecraftShader(
 
     @Override
     public ResourceLocation getResource() {
-        return MinecraftResourceLocation.ofNullable(refs.configId());
+        return null;
     }
 
     @Override
