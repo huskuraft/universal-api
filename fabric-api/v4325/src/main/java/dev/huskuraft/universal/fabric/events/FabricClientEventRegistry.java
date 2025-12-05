@@ -38,16 +38,6 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((provider, sink) -> {
-            getRegisterShaderEvent().register(Shaders.POSITION_TEX::register);
-            getRegisterShaderEvent().register(Shaders.POSITION_COLOR::register);
-            getRegisterShaderEvent().register(Shaders.SOLID::register);
-            getRegisterShaderEvent().register(Shaders.ENTITY_SOLID::register);
-            getRegisterShaderEvent().register(Shaders.ENTITY_TRANSLUCENT::register);
-            getRegisterShaderEvent().register(Shaders.LINES::register);
-//            getRegisterShaderEvent().register(Shaders.GUI::register);
-//            getRegisterShaderEvent().register(Shaders.GUI_OVERLAY::register);
-//            getRegisterShaderEvent().register(Shaders.GUI_TEXT_HIGHLIGHT::register);
-            getRegisterShaderEvent().register(Shaders.TINTED_OUTLINE::register);
             getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(MinecraftConvertor.toPlatformRenderPipeline(shader), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 
