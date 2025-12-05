@@ -12,9 +12,9 @@ public class Shaders {
                     .withSampler("Sampler0")
                     .withVertexFormat(VertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
                     .withBlend(BlendFunction.TRANSLUCENT)
-                    .withLocation(ResourceLocation.vanilla("position_tex"))
-                    .withVertexShader(ResourceLocation.vanilla("core/position_tex"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/position_tex"))
+                    .withLocation(ResourceLocation.universal("position_texture"))
+                    .withVertexShader(ResourceLocation.universal("core/position_texture"))
+                    .withFragmentShader(ResourceLocation.universal("core/position_texture"))
                     .build();
 
     public static final Shader POSITION_COLOR =
@@ -27,9 +27,9 @@ public class Shaders {
                     .withDepthWrite(false)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("position_color"))
-                    .withVertexShader(ResourceLocation.vanilla("core/position_color"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/position_color"))
+                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withVertexShader(ResourceLocation.universal("core/position_color"))
+                    .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
 
     public static final Shader SOLID =
@@ -47,13 +47,12 @@ public class Shaders {
                     .withSampler("Sampler2")
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
-                    .withLocation(ResourceLocation.vanilla("solid"))
-                    .withVertexShader(ResourceLocation.vanilla("core/terrain"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/terrain"))
+                    .withLocation(ResourceLocation.universal("block"))
+                    .withVertexShader(ResourceLocation.universal("core/block"))
+                    .withFragmentShader(ResourceLocation.universal("core/block"))
                     .build();
 
-    public static final Shader ENTITY_SOLID =
-            Shader.builder()
+    public static final Shader ENTITY_SOLID = Shader.builder()
                     .withUniform("ModelViewMat", UniformType.MATRIX4X4)
                     .withUniform("ProjMat", UniformType.MATRIX4X4)
                     .withUniform("ModelOffset", UniformType.VEC3)
@@ -69,14 +68,13 @@ public class Shaders {
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
                     .withCull(false)
-                    .withLocation(ResourceLocation.vanilla("rendertype_entity_solid_1"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_entity_solid_1"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_entity_solid_1"))
+                    .withLocation(ResourceLocation.universal("block"))
+                    .withVertexShader(ResourceLocation.universal("core/block"))
+                    .withFragmentShader(ResourceLocation.universal("core/block"))
                     .build();
 
 
-    public static final Shader ENTITY_TRANSLUCENT =
-            Shader.builder()
+    public static final Shader ENTITY_TRANSLUCENT = Shader.builder()
                     .withUniform("ModelViewMat", UniformType.MATRIX4X4)
                     .withUniform("ProjMat", UniformType.MATRIX4X4)
                     .withUniform("ModelOffset", UniformType.VEC3)
@@ -96,9 +94,9 @@ public class Shaders {
 
 
                     .withVertexFormat(VertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("entity_translucent"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_entity_translucent"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_entity_translucent"))
+                    .withLocation(ResourceLocation.universal("block"))
+                    .withVertexShader(ResourceLocation.universal("core/block"))
+                    .withFragmentShader(ResourceLocation.universal("core/block"))
                     .build();
 
     public static final Shader LINES =
@@ -119,9 +117,9 @@ public class Shaders {
                     .withCull(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.LINES)
-                    .withLocation(ResourceLocation.vanilla("rendertype_lines"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_lines"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_lines"))
+                    .withLocation(ResourceLocation.universal("lines"))
+                    .withVertexShader(ResourceLocation.universal("core/lines"))
+                    .withFragmentShader(ResourceLocation.universal("core/lines"))
                     .build();
 
     public static final Shader GUI =
@@ -134,9 +132,9 @@ public class Shaders {
                     .withBlend(BlendFunction.TRANSLUCENT)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("rendertype_gui"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_gui"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_gui"))
+                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withVertexShader(ResourceLocation.universal("core/position_color"))
+                    .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
 
     public static final Shader GUI_OVERLAY =
@@ -151,9 +149,9 @@ public class Shaders {
                     .withDepthWrite(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("rendertype_gui_overlay"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_gui_overlay"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_gui_overlay"))
+                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withVertexShader(ResourceLocation.universal("core/position_color"))
+                    .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
 
     public static final Shader GUI_TEXT_HIGHLIGHT =
@@ -168,9 +166,9 @@ public class Shaders {
                     .withColorLogic(LogicOp.OR_REVERSE_LOGIC)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.vanilla("rendertype_gui_text_highlight"))
-                    .withVertexShader(ResourceLocation.vanilla("core/rendertype_gui_text_highlight"))
-                    .withFragmentShader(ResourceLocation.vanilla("core/rendertype_gui_text_highlight"))
+                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withVertexShader(ResourceLocation.universal("core/position_color"))
+                    .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
 
 
@@ -192,9 +190,9 @@ public class Shaders {
             .withBlend(BlendFunction.TRANSLUCENT)
             .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
             .withCull(false)
-            .withLocation(ResourceLocation.vanilla("rendertype_tinted_solid"))
-            .withVertexShader(ResourceLocation.vanilla("core/rendertype_tinted_solid"))
-            .withFragmentShader(ResourceLocation.vanilla("core/rendertype_tinted_solid"))
+            .withLocation(ResourceLocation.universal("block_tinted"))
+            .withVertexShader(ResourceLocation.universal("core/block_tinted"))
+            .withFragmentShader(ResourceLocation.universal("core/block_tinted"))
             .build();
 
     public static Shader[] values() {

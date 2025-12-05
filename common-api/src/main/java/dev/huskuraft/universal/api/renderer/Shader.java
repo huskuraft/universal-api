@@ -20,6 +20,19 @@ public interface Shader extends PlatformReference {
 
     ResourceLocation getFragmentShader();
 
+    default ResourceLocation getResourceFilePath() {
+        return ResourceLocation.of(getResource().getNamespace(), "shaders/core/" + getResource().getPath() + ".json");
+    }
+
+    default ResourceLocation getVertexShaderFilePath() {
+        return ResourceLocation.of(getVertexShader().getNamespace(), "shaders/" + getVertexShader().getPath() + ".vsh");
+    }
+
+    default ResourceLocation getFragmentShaderFilePath() {
+        return ResourceLocation.of(getFragmentShader().getNamespace(), "shaders/" + getFragmentShader().getPath() + ".fsh");
+    }
+
+
     VertexFormat getVertexFormat();
 
     default VertexFormat.Mode getVertexFormatMode() {

@@ -21,6 +21,10 @@ public interface ResourceLocation extends PlatformReference {
         return of("minecraft", path);
     }
 
+    static ResourceLocation universal(String path) {
+        return of("universal", path);
+    }
+
     static ResourceLocation of(String namespace, String path) {
         return ContentFactory.getInstance().newResourceLocation(namespace, path);
     }
