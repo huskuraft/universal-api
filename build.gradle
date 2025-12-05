@@ -11,6 +11,8 @@ plugins {
     id 'dev.huskuraft.universal.library' apply false
 }
 
+apply from: 'gradle/patch/patch.gradle'
+
 allprojects {
     repositories {
         maven {
@@ -35,3 +37,4 @@ allprojects {
         }
     }
 }
+

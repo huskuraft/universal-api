@@ -2,38 +2,40 @@ import java.nio.file.Files
 import java.nio.file.Paths
 
 def fabricTargets = [
-    '1-17-1',
-    '1-18-1',
-    '1-18-2',
-    '1-19-2',
-    '1-19-3',
-    '1-19-4',
-    '1-20-1',
-    '1-20-2',
-    '1-20-4',
-    '1-20-6',
-    '1-21-1',
-    '1-21-3'
+    'v2730',
+    'v2865',
+    'v2975',
+    'v3120',
+    'v3218',
+    'v3337',
+    'v3465',
+    'v3578',
+    'v3700',
+    'v3839',
+    'v3955',
+    'v4082',
+//    'v4325'
 ]
 
 def forgeTargets = [
-    '1-17-1',
-    '1-18-1',
-    '1-18-2',
-    '1-19-2',
-    '1-19-3',
-    '1-19-4',
-    '1-20-1',
-    '1-20-2',
-    '1-20-4',
-    '1-20-6',
-    '1-21-1',
+    'v2730',
+    'v2865',
+    'v2975',
+    'v3120',
+    'v3218',
+    'v3337',
+    'v3465',
+    'v3578',
+    'v3700',
+    'v3839',
+    'v3955',
 ]
 
 def neoforgeTargets = [
-    '1-20-6',
-    '1-21-1',
-    '1-21-3'
+    'v3839',
+    'v3955',
+    'v4082'
+//    'v4325'
 ]
 
 tasks.register('createPatch', DefaultTask) {
@@ -51,15 +53,15 @@ tasks.register('createPatch', DefaultTask) {
             def buffer = new StringBuffer()
 
             fabricTargets.each { port ->
-                buffer.append(text.replace("mc-${from}", "mc-${port}").replace(platform + '/', 'fabric/'))
+                buffer.append(text.replace("-api/${from}", "-api/${port}").replace(platform + '/', 'fabric/'))
                 buffer.append('\n')
             }
             forgeTargets.each { port ->
-                buffer.append(text.replace("mc-${from}", "mc-${port}").replace(platform + '/', 'forge/'))
+                buffer.append(text.replace("-api/${from}", "-api/${port}").replace(platform + '/', 'forge/'))
                 buffer.append('\n')
             }
             neoforgeTargets.each { port ->
-                buffer.append(text.replace("mc-${from}", "mc-${port}").replace(platform + '/', 'neoforge/'))
+                buffer.append(text.replace("-api/${from}", "-api/${port}").replace(platform + '/', 'neoforge/'))
                 buffer.append('\n')
             }
 
