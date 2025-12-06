@@ -4,8 +4,8 @@
     "srcrgb": "srcalpha",
     "dstrgb": "1-srcalpha"
   },
-  "vertex": "universal:core/block_tinted",
-  "fragment": "universal:core/block_tinted",
+  "vertex": "block_tinted",
+  "fragment": "block_tinted",
   "attributes": [
     "Position",
     "Color",

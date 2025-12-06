@@ -4,13 +4,13 @@ import com.google.auto.service.AutoService;
 
 import dev.huskuraft.universal.api.platform.TagFactory;
 import dev.huskuraft.universal.api.tag.ListTag;
+import dev.huskuraft.universal.api.tag.StringTag;
 import dev.huskuraft.universal.api.tag.NumericTag;
 import dev.huskuraft.universal.api.tag.RecordTag;
-import dev.huskuraft.universal.api.tag.StringTag;
 import dev.huskuraft.universal.vanilla.tag.MinecraftListTag;
+import dev.huskuraft.universal.vanilla.tag.MinecraftStringTag;
 import dev.huskuraft.universal.vanilla.tag.MinecraftNumericTag;
 import dev.huskuraft.universal.vanilla.tag.MinecraftRecordTag;
-import dev.huskuraft.universal.vanilla.tag.MinecraftStringTag;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;

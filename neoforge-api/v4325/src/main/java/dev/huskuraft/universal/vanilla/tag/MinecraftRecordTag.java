@@ -25,7 +25,7 @@ public record MinecraftRecordTag(CompoundTag refs) implements RecordTag {
 
     @Override
     public Set<String> keySet() {
-        return refs.getAllKeys();
+        return refs.keySet();
     }
 
     @Override

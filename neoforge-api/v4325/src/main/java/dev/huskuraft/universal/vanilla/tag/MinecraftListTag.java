@@ -2,8 +2,8 @@ package dev.huskuraft.universal.vanilla.tag;
 
 import java.util.stream.Stream;
 
-import dev.huskuraft.universal.api.tag.ListTag;
 import dev.huskuraft.universal.api.tag.Tag;
+import dev.huskuraft.universal.api.tag.ListTag;
 
 public record MinecraftListTag(net.minecraft.nbt.ListTag refs) implements ListTag {
 

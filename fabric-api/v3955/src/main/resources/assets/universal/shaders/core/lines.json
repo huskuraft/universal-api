@@ -1,6 +1,6 @@
 {
-  "vertex": "universal:core/lines",
-  "fragment": "universal:core/lines",
+  "vertex": "lines",
+  "fragment": "lines",
   "attributes": [
     "Position",
     "Color",

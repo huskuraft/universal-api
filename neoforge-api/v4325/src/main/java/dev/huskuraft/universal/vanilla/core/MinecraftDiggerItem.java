@@ -12,7 +12,7 @@ import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.text.Text;
 
-public record MinecraftDiggerItem(net.minecraft.world.item.DiggerItem refs) implements DiggerItem {
+public record MinecraftDiggerItem(net.minecraft.world.item.Item refs) implements DiggerItem {
 
     @Override
     public ItemStack getDefaultStack() {

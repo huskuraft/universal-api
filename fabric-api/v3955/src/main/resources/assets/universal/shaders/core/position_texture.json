@@ -4,8 +4,8 @@
     "srcrgb": "srcalpha",
     "dstrgb": "1-srcalpha"
   },
-  "vertex": "universal:core/position_texture",
-  "fragment": "universal:core/position_texture",
+  "vertex": "position_texture",
+  "fragment": "position_texture",
   "attributes": [
     "Position",
     "UV0"

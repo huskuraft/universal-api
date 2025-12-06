@@ -36,7 +36,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                 bufferSize,
                 affectsCrumbling,
                 sortOnUpload,
-                getPipeline(state.shaderState().shader()),
+                state.shaderState().shader().reference(),
                 RenderType.CompositeState.builder()
                         .setTextureState(state.textureState().location() == null
                                 ? RenderType.NO_TEXTURE
@@ -80,40 +80,6 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                         .createCompositeState(state.affectOutline())
         );
         return () -> layer;
-    }
-
-    public RenderPipeline getPipeline(Shader shader) {
-//        if (shader == null) {
-//            return RenderPipelines.NO_SHADER;
-//        }
-//        if (shader == Shaders.POSITION_TEX) {
-//            return RenderPipelines.PANORAMA;
-//        }
-//        if (shader == Shaders.POSITION_COLOR) {
-//            return RenderPipelines.PANORAMA;
-//        }
-//        if (shader == Shaders.SOLID) {
-//            return RenderPipelines.SOLID;
-//        }
-//        if (shader == Shaders.ENTITY_SOLID) {
-//            return RenderPipelines.ENTITY_SOLID;
-//        }
-//        if (shader == Shaders.ENTITY_TRANSLUCENT) {
-//            return RenderPipelines.ENTITY_TRANSLUCENT;
-//        }
-//        if (shader == Shaders.LINES) {
-//            return RenderPipelines.LINES;
-//        }
-        if (shader == Shaders.GUI) {
-            return RenderPipelines.GUI;
-        }
-        if (shader == Shaders.GUI_OVERLAY) {
-            return RenderPipelines.GUI_OVERLAY;
-        }
-        if (shader == Shaders.GUI_TEXT_HIGHLIGHT) {
-            return RenderPipelines.GUI_TEXT_HIGHLIGHT;
-        }
-        return shader.reference();
     }
 
 }

@@ -71,9 +71,9 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void flush() {
-//        RenderSystem.disableDepthTest();
+////        RenderSystem.disableDepthTest();
         minecraftBufferSource.endBatch();
-//        RenderSystem.enableDepthTest();
+////        RenderSystem.enableDepthTest();
     }
 
     @Override

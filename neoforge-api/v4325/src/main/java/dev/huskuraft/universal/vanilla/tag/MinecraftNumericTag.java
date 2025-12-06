@@ -16,37 +16,37 @@ public record MinecraftNumericTag(net.minecraft.nbt.NumericTag refs) implements 
 
     @Override
     public long getAsLong() {
-        return refs.getAsLong();
+        return refs.asLong().get();
     }
 
     @Override
     public int getAsInt() {
-        return refs.getAsInt();
+        return refs.asInt().get();
     }
 
     @Override
     public short getAsShort() {
-        return refs.getAsShort();
+        return refs.asShort().get();
     }
 
     @Override
     public byte getAsByte() {
-        return refs.getAsByte();
+        return refs.asByte().get();
     }
 
     @Override
     public double getAsDouble() {
-        return refs.getAsDouble();
+        return refs.asDouble().get();
     }
 
     @Override
     public float getAsFloat() {
-        return refs.getAsFloat();
+        return refs.asFloat().get();
     }
 
     @Override
     public Number getAsNumber() {
-        return refs.getAsNumber();
+        return refs.asNumber().get();
     }
 
 }

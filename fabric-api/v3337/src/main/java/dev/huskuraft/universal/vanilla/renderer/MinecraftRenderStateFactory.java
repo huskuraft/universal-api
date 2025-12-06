@@ -46,7 +46,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                                 state.textureState().blur(), // ? net.minecraft.util.TriState.TRUE : TriState.DEFAULT,
                                 state.textureState().mipmap()
                         ))
-                        .setShaderState(getShader(state.shaderState().shader()))
+                        .setShaderState(new RenderStateShard.ShaderStateShard(() -> state.shaderState().shader().reference()))
                         .setTransparencyState(switch (state.transparencyState().type()) {
                             case NO -> RenderType.NO_TRANSPARENCY;
                             case ADDITIVE -> RenderType.ADDITIVE_TRANSPARENCY;
@@ -81,40 +81,6 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                         .createCompositeState(state.affectOutline())
         );
         return () -> layer;
-    }
-
-    public RenderStateShard.ShaderStateShard getShader(Shader shader) {
-        if (shader == null) {
-            return new RenderStateShard.ShaderStateShard();
-        }
-        if (shader == Shaders.POSITION_TEX) {
-            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getPositionTexShader());
-        }
-        if (shader == Shaders.POSITION_COLOR) {
-            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getPositionColorShader());
-        }
-        if (shader == Shaders.SOLID) {
-            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeSolidShader());
-        }
-        if (shader == Shaders.ENTITY_SOLID) {
-            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeEntitySolidShader());
-        }
-        if (shader == Shaders.ENTITY_TRANSLUCENT) {
-            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeEntityTranslucentShader());
-        }
-        if (shader == Shaders.LINES) {
-            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeLinesShader());
-        }
-//        if (shader == Shaders.GUI) {
-//            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeGuiShader());
-//        }
-//        if (shader == Shaders.GUI_OVERLAY) {
-//            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeGuiOverlayShader());
-//        }
-//        if (shader == Shaders.GUI_TEXT_HIGHLIGHT) {
-//            return new RenderStateShard.ShaderStateShard(() -> GameRenderer.getRendertypeGuiTextHighlightShader());
-//        }
-        return new RenderStateShard.ShaderStateShard(() -> shader.reference());
     }
 
 }

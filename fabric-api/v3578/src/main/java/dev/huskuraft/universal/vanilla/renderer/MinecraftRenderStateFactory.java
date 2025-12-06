@@ -45,7 +45,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                                 state.textureState().blur(), // ? net.minecraft.util.TriState.TRUE : TriState.DEFAULT,
                                 state.textureState().mipmap()
                         ))
-                        .setShaderState(new RenderStateShard.ShaderStateShard(state.shaderState().shader().reference()))
+                        .setShaderState(new RenderStateShard.ShaderStateShard(() -> state.shaderState().shader().reference()))
                         .setTransparencyState(switch (state.transparencyState().type()) {
                             case NO -> RenderType.NO_TRANSPARENCY;
                             case ADDITIVE -> RenderType.ADDITIVE_TRANSPARENCY;

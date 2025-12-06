@@ -1,10 +1,10 @@
 package dev.huskuraft.universal.vanilla.platform;
 
+import java.util.Arrays;
+
 import dev.huskuraft.universal.api.input.KeyBinding;
 import dev.huskuraft.universal.api.platform.Options;
 import dev.huskuraft.universal.vanilla.input.MinecraftKeyBinding;
-
-import java.util.Arrays;
 
 public record MinecraftOptions(net.minecraft.client.Options refs) implements Options {
 

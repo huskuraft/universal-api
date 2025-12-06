@@ -40,33 +40,34 @@ public class Shaders {
                     .withUniform("ColorModulator", UniformType.VEC4)
                     .withUniform("FogStart", UniformType.FLOAT)
                     .withUniform("FogEnd", UniformType.FLOAT)
-                    .withUniform("FogShape", UniformType.INT)
                     .withUniform("FogColor", UniformType.VEC4)
 
                     .withSampler("Sampler0")
                     .withSampler("Sampler2")
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
+                    .withDepthWrite(false)
+                    .withCull(false)
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
                     .withLocation(ResourceLocation.universal("block"))
                     .withVertexShader(ResourceLocation.universal("core/block"))
                     .withFragmentShader(ResourceLocation.universal("core/block"))
                     .build();
 
-    public static final Shader ENTITY_SOLID = Shader.builder()
+    public static final Shader ENTITY_SOLID =
+            Shader.builder()
                     .withUniform("ModelViewMat", UniformType.MATRIX4X4)
                     .withUniform("ProjMat", UniformType.MATRIX4X4)
                     .withUniform("ModelOffset", UniformType.VEC3)
                     .withUniform("ColorModulator", UniformType.VEC4)
                     .withUniform("FogStart", UniformType.FLOAT)
                     .withUniform("FogEnd", UniformType.FLOAT)
-                    .withUniform("FogShape", UniformType.INT)
                     .withUniform("FogColor", UniformType.VEC4)
-                    .withUniform("Light0_Direction", UniformType.VEC3)
-                    .withUniform("Light1_Direction", UniformType.VEC3)
 
                     .withSampler("Sampler0")
+                    .withSampler("Sampler2")
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
+                    .withDepthWrite(false)
                     .withCull(false)
                     .withLocation(ResourceLocation.universal("block"))
                     .withVertexShader(ResourceLocation.universal("core/block"))
@@ -74,20 +75,17 @@ public class Shaders {
                     .build();
 
 
-    public static final Shader ENTITY_TRANSLUCENT = Shader.builder()
+    public static final Shader ENTITY_TRANSLUCENT =
+            Shader.builder()
                     .withUniform("ModelViewMat", UniformType.MATRIX4X4)
                     .withUniform("ProjMat", UniformType.MATRIX4X4)
                     .withUniform("ModelOffset", UniformType.VEC3)
                     .withUniform("ColorModulator", UniformType.VEC4)
                     .withUniform("FogStart", UniformType.FLOAT)
                     .withUniform("FogEnd", UniformType.FLOAT)
-                    .withUniform("FogShape", UniformType.INT)
                     .withUniform("FogColor", UniformType.VEC4)
-                    .withUniform("Light0_Direction", UniformType.VEC3)
-                    .withUniform("Light1_Direction", UniformType.VEC3)
 
                     .withSampler("Sampler0")
-                    .withShaderDefine("ALPHA_CUTOUT", 0.1F)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withDepthWrite(false)
                     .withCull(false)

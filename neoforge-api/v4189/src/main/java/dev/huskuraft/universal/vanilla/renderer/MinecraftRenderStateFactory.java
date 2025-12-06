@@ -45,13 +45,13 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                                 state.textureState().blur() ? net.minecraft.util.TriState.TRUE : TriState.DEFAULT,
                                 state.textureState().mipmap()
                         ))
-                        .setShaderState(getShader(state.shaderState().shader()))
+                        .setShaderState(new RenderStateShard.ShaderStateShard(state.shaderState().shader().reference()))
                         .setTransparencyState(switch (state.transparencyState().type()) {
                             case NO -> RenderType.NO_TRANSPARENCY;
                             case ADDITIVE -> RenderType.ADDITIVE_TRANSPARENCY;
                             case LIGHTNING -> RenderType.LIGHTNING_TRANSPARENCY;
                             case GLINT -> RenderType.GLINT_TRANSPARENCY;
-                            case OVERLAY -> null;
+                            case OVERLAY -> RenderType.OVERLAY_TRANSPARENCY;
                             case TRANSLUCENT -> RenderType.TRANSLUCENT_TRANSPARENCY;
                         })
                         .setDepthTestState(new RenderType.DepthTestStateShard(name, state.depthTestState().function().getValue()))
@@ -80,40 +80,6 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                         .createCompositeState(state.affectOutline())
         );
         return () -> layer;
-    }
-
-    public RenderStateShard.ShaderStateShard getShader(Shader shader) {
-        if (shader == null) {
-            return RenderType.NO_SHADER;
-        }
-        if (shader == Shaders.POSITION_TEX) {
-            return RenderType.POSITION_TEX_SHADER;
-        }
-        if (shader == Shaders.POSITION_COLOR) {
-            return RenderType.POSITION_COLOR_SHADER;
-        }
-        if (shader == Shaders.SOLID) {
-            return RenderType.RENDERTYPE_SOLID_SHADER;
-        }
-        if (shader == Shaders.ENTITY_SOLID) {
-            return RenderType.RENDERTYPE_ENTITY_SOLID_SHADER;
-        }
-        if (shader == Shaders.ENTITY_TRANSLUCENT) {
-            return RenderType.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER;
-        }
-        if (shader == Shaders.LINES) {
-            return RenderType.RENDERTYPE_LINES_SHADER;
-        }
-        if (shader == Shaders.GUI) {
-            return RenderType.RENDERTYPE_GUI_SHADER;
-        }
-        if (shader == Shaders.GUI_OVERLAY) {
-            return RenderType.RENDERTYPE_GUI_OVERLAY_SHADER;
-        }
-        if (shader == Shaders.GUI_TEXT_HIGHLIGHT) {
-            return RenderType.RENDERTYPE_GUI_TEXT_HIGHLIGHT_SHADER;
-        }
-        return new RenderStateShard.ShaderStateShard(shader.reference());
     }
 
 }

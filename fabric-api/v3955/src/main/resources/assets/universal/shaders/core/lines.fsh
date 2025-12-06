@@ -1,6 +1,6 @@
 #version 150
 
-#moj_import <minecraft:fog.glsl>
+#moj_import <fog.glsl>
 
 uniform vec4 ColorModulator;
 uniform float FogStart;

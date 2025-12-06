@@ -17,17 +17,17 @@ public record MinecraftInventory(net.minecraft.world.entity.player.Inventory ref
 
     @Override
     public int getBagSize() {
-        return refs.items.size();
+        return refs.getNonEquipmentItems().size();
     }
 
     @Override
     public int getArmorSize() {
-        return refs.armor.size();
+        return refs.equipment.items.size() - 1;
     }
 
     @Override
     public int getOffhandSize() {
-        return refs.offhand.size();
+        return 1;
     }
 
     @Override
@@ -37,7 +37,7 @@ public record MinecraftInventory(net.minecraft.world.entity.player.Inventory ref
 
     @Override
     public int getSelected() {
-        return refs.selected;
+        return refs.getSelectedSlot();
     }
 
 }

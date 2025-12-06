@@ -14,7 +14,7 @@ import dev.huskuraft.universal.api.text.Text;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.DiggerItem;
+//import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.context.UseOnContext;
 
 public record MinecraftItem(net.minecraft.world.item.Item refs) implements Item {
@@ -22,7 +22,7 @@ public record MinecraftItem(net.minecraft.world.item.Item refs) implements Item 
     public static Item ofNullable(net.minecraft.world.item.Item refs) {
         if (refs == null) return null;
         if (refs instanceof BlockItem blockItem) return new MinecraftBlockItem(blockItem);
-        if (refs instanceof DiggerItem diggerItem) return new MinecraftDiggerItem(diggerItem);
+//        if (refs instanceof DiggerItem diggerItem) return new MinecraftDiggerItem(diggerItem);
         if (refs instanceof BucketItem bucketItem) return new MinecraftBucketItem(bucketItem);
         return new MinecraftItem(refs);
     }
