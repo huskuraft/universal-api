@@ -39,13 +39,13 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
 
         ClientShadersEvents.REGISTER.register((manager, sink) -> {
             getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderInstance((ResourceProvider) resourceLocation -> {
-                if (resourceLocation.getPath().equals(shader.getResourceFilePath().getPath())) {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".json")) {
                     return manager.getResource(shader.getResourceFilePath().reference());
                 }
-                if (resourceLocation.getPath().equals(shader.getVertexShaderFilePath().getPath())) {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".vsh")) {
                     return manager.getResource(shader.getVertexShaderFilePath().reference());
                 }
-                if (resourceLocation.getPath().equals(shader.getFragmentShaderFilePath().getPath())) {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".fsh")) {
                     return manager.getResource(shader.getFragmentShaderFilePath().reference());
                 }
                 return manager.getResource(resourceLocation);
