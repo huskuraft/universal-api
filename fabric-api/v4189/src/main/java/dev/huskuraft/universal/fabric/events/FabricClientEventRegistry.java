@@ -38,7 +38,7 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((provider, sink) -> {
-            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderProgram(shader.getVertexShader().reference(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat()), new ShaderDefines(shader.getShaderDefines().values(), shader.getShaderDefines().flags())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderProgram(shader.getShader().reference(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat()), new ShaderDefines(shader.getShaderDefines().values(), shader.getShaderDefines().flags())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {

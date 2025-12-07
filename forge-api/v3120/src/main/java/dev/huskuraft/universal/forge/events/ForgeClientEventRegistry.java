@@ -13,6 +13,7 @@ import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RegisterShadersEvent;
@@ -50,10 +51,18 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     @SubscribeEvent
     public void onReloadShader(RegisterShadersEvent event) {
-        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
-            var minecraftShader = new ShaderInstance(event.getResourceManager(), shader.getResource().getPath(), shader.getVertexFormat().reference());
-            event.registerShader(minecraftShader, shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance)));
-        });
+        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> event.registerShader(new ShaderInstance((ResourceProvider) resourceLocation -> {
+            if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".json")) {
+                return event.getResourceManager().getResource(shader.getResourceFilePath().reference());
+            }
+            if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".vsh")) {
+                return event.getResourceManager().getResource(shader.getVertexShaderFilePath().reference());
+            }
+            if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".fsh")) {
+                return event.getResourceManager().getResource(shader.getFragmentShaderFilePath().reference());
+            }
+            return event.getResourceManager().getResource(resourceLocation);
+        }, shader.getId().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
     }
 
     @SubscribeEvent

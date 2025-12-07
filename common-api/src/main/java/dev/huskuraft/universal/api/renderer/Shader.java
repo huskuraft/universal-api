@@ -6,7 +6,6 @@ import java.util.List;
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.events.render.RegisterShader;
 import dev.huskuraft.universal.api.platform.PlatformReference;
-import dev.huskuraft.universal.api.renderer.programs.RenderState;
 
 public interface Shader extends PlatformReference {
 
@@ -14,22 +13,20 @@ public interface Shader extends PlatformReference {
         return new LazyShader.Builder();
     }
 
-    ResourceLocation getResource();
+    ResourceLocation getId();
 
-    ResourceLocation getVertexShader();
-
-    ResourceLocation getFragmentShader();
+    ResourceLocation getShader();
 
     default ResourceLocation getResourceFilePath() {
-        return ResourceLocation.of(getVertexShader().getNamespace(), "shaders/" + getVertexShader().getPath() + ".json");
+        return ResourceLocation.of(getShader().getNamespace(), "shaders/" + getShader().getPath() + ".json");
     }
 
     default ResourceLocation getVertexShaderFilePath() {
-        return ResourceLocation.of(getVertexShader().getNamespace(), "shaders/" + getVertexShader().getPath() + ".vsh");
+        return ResourceLocation.of(getShader().getNamespace(), "shaders/" + getShader().getPath() + ".vsh");
     }
 
     default ResourceLocation getFragmentShaderFilePath() {
-        return ResourceLocation.of(getFragmentShader().getNamespace(), "shaders/" + getFragmentShader().getPath() + ".fsh");
+        return ResourceLocation.of(getShader().getNamespace(), "shaders/" + getShader().getPath() + ".fsh");
     }
 
 

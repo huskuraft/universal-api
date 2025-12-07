@@ -6,7 +6,6 @@ import dev.huskuraft.universal.api.core.InteractionType;
 import dev.huskuraft.universal.api.events.impl.ClientEventRegistry;
 import dev.huskuraft.universal.api.events.lifecycle.ClientTick;
 import dev.huskuraft.universal.api.input.InputKey;
-import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.fabric.events.common.ClientRenderEvents;
 import dev.huskuraft.universal.fabric.events.common.ClientShadersEvents;
 import dev.huskuraft.universal.fabric.events.common.InteractionInputEvents;
@@ -39,17 +38,17 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
 
         ClientShadersEvents.REGISTER.register((manager, sink) -> {
             getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderInstance((ResourceProvider) resourceLocation -> {
-                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".json")) {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".json")) {
                     return manager.getResource(shader.getResourceFilePath().reference());
                 }
-                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".vsh")) {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".vsh")) {
                     return manager.getResource(shader.getVertexShaderFilePath().reference());
                 }
-                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".fsh")) {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".fsh")) {
                     return manager.getResource(shader.getFragmentShaderFilePath().reference());
                 }
                 return manager.getResource(resourceLocation);
-            }, shader.getResource().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+            }, shader.getId().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {

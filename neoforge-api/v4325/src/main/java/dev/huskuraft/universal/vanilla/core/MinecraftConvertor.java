@@ -1,7 +1,6 @@
 package dev.huskuraft.universal.vanilla.core;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 
 import dev.huskuraft.universal.api.core.BlockInteraction;
 import dev.huskuraft.universal.api.core.BlockPosition;
@@ -19,11 +18,9 @@ import dev.huskuraft.universal.api.math.Vector3d;
 import dev.huskuraft.universal.api.math.Vector3i;
 import dev.huskuraft.universal.api.renderer.BlendFunction;
 import dev.huskuraft.universal.api.renderer.DepthTestFunction;
-import dev.huskuraft.universal.api.renderer.LazyShader;
 import dev.huskuraft.universal.api.renderer.LogicOp;
 import dev.huskuraft.universal.api.renderer.PolygonMode;
 import dev.huskuraft.universal.api.renderer.Shader;
-import dev.huskuraft.universal.api.renderer.ShaderDefines;
 import dev.huskuraft.universal.api.renderer.UniformDescription;
 import dev.huskuraft.universal.api.renderer.UniformType;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
@@ -36,8 +33,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import java.nio.FloatBuffer;
 
 public final class MinecraftConvertor {
 
@@ -290,9 +285,9 @@ public final class MinecraftConvertor {
     public static RenderPipeline toPlatformRenderPipeline(Shader shader) {
         var builder = RenderPipeline.builder();
 
-        builder.withLocation(shader.getResource().<ResourceLocation>reference());
-        builder.withVertexShader(shader.getVertexShader().<ResourceLocation>reference());
-        builder.withFragmentShader(shader.getFragmentShader().<ResourceLocation>reference());
+        builder.withLocation(shader.getId().<ResourceLocation>reference());
+        builder.withVertexShader(shader.getShader().<ResourceLocation>reference());
+        builder.withFragmentShader(shader.getShader().<ResourceLocation>reference());
 
         for (var entry : shader.getShaderDefines().values().entrySet()) {
             builder.withShaderDefine(entry.getKey(), Float.parseFloat(entry.getValue()));

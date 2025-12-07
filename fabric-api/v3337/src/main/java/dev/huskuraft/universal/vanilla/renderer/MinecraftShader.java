@@ -2,12 +2,10 @@ package dev.huskuraft.universal.vanilla.renderer;
 
 //import com.mojang.blaze3d.opengl.GlRenderPipeline;
 //
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.renderer.BlendFunction;
 import dev.huskuraft.universal.api.renderer.DepthTestFunction;
-import dev.huskuraft.universal.api.renderer.LazyShader;
 import dev.huskuraft.universal.api.renderer.LogicOp;
 import dev.huskuraft.universal.api.renderer.PolygonMode;
 import dev.huskuraft.universal.api.renderer.Shader;
@@ -15,7 +13,6 @@ import dev.huskuraft.universal.api.renderer.ShaderDefines;
 import dev.huskuraft.universal.api.renderer.Uniform;
 import dev.huskuraft.universal.api.renderer.UniformDescription;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
-import dev.huskuraft.universal.vanilla.core.MinecraftResourceLocation;
 
 import java.util.List;
 
@@ -24,17 +21,12 @@ public record MinecraftShader(
 ) implements Shader {
 
     @Override
-    public ResourceLocation getResource() {
+    public ResourceLocation getId() {
         return null;
     }
 
     @Override
-    public ResourceLocation getVertexShader() {
-        return null;
-    }
-
-    @Override
-    public ResourceLocation getFragmentShader() {
+    public ResourceLocation getShader() {
         return null;
     }
 

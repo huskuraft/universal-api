@@ -67,7 +67,7 @@ public class LazyShader implements Shader {
     }
 
     @Override
-    public ResourceLocation getResource() {
+    public ResourceLocation getId() {
         return location;
     }
 
@@ -106,13 +106,8 @@ public class LazyShader implements Shader {
     }
 
     @Override
-    public ResourceLocation getVertexShader() {
+    public ResourceLocation getShader() {
         return vertexShader;
-    }
-
-    @Override
-    public ResourceLocation getFragmentShader() {
-        return fragmentShader;
     }
 
     @Override
