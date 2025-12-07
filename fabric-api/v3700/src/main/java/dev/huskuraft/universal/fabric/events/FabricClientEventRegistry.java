@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.resources.ResourceProvider;
 
 @AutoService(ClientEventRegistry.class)
 public class FabricClientEventRegistry extends ClientEventRegistry {
@@ -37,7 +38,18 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         ClientShadersEvents.REGISTER.register((provider, sink) -> {
-            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(new ShaderInstance(provider, shader.getResource().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {sink.register(new ShaderInstance((ResourceProvider) resourceLocation -> {
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".json")) {
+                    return provider.getResource(shader.getResourceFilePath().reference());
+                }
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".vsh")) {
+                    return provider.getResource(shader.getVertexShaderFilePath().reference());
+                }
+                if (resourceLocation.getPath().equals("shaders/core/" + shader.getResource().getPath() + ".fsh")) {
+                    return provider.getResource(shader.getFragmentShaderFilePath().reference());
+                }
+                return provider.getResource(resourceLocation);
+            }, shader.getResource().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance)));});
         });
 
         ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
