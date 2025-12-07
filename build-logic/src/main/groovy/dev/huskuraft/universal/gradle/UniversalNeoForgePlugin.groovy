@@ -22,6 +22,7 @@ class UniversalNeoForgePlugin implements Plugin<Project> {
                 workingDirectory project.file('run')
                 systemProperty 'forge.logging.markers', 'REGISTRIES'
                 systemProperty 'forge.logging.console.level', 'debug'
+                systemProperty 'neoforge.disableGlValidation', 'true'
             }
 
             client {

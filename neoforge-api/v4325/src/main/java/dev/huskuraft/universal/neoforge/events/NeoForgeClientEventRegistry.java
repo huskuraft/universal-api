@@ -56,7 +56,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
 
     public void onReloadShader(RegisterRenderPipelinesEvent event) {
         getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
-            var minecraftShader = RenderPipeline.builder().withLocation(shader.getResource().<ResourceLocation>reference()).withVertexShader("core/" + shader.getResource().getPath()).withFragmentShader("core/" + shader.getResource().getPath()).withVertexFormat(shader.getVertexFormat().reference(), shader.getVertexFormatMode().reference()).build();
+            var minecraftShader = MinecraftConvertor.toPlatformRenderPipeline(shader);
             event.registerPipeline(minecraftShader);
             consumer.accept(new MinecraftShader(minecraftShader));
         });

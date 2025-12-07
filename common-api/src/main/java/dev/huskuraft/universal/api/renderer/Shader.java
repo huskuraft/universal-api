@@ -21,7 +21,7 @@ public interface Shader extends PlatformReference {
     ResourceLocation getFragmentShader();
 
     default ResourceLocation getResourceFilePath() {
-        return ResourceLocation.of(getResource().getNamespace(), "shaders/core/" + getResource().getPath() + ".json");
+        return ResourceLocation.of(getVertexShader().getNamespace(), "shaders/" + getVertexShader().getPath() + ".json");
     }
 
     default ResourceLocation getVertexShaderFilePath() {

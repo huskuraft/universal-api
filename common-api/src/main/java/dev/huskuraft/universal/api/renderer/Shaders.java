@@ -69,7 +69,7 @@ public class Shaders {
                     .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
                     .withDepthWrite(false)
                     .withCull(false)
-                    .withLocation(ResourceLocation.universal("block"))
+                    .withLocation(ResourceLocation.universal("block_solid"))
                     .withVertexShader(ResourceLocation.universal("core/block"))
                     .withFragmentShader(ResourceLocation.universal("core/block"))
                     .build();
@@ -92,7 +92,7 @@ public class Shaders {
 
 
                     .withVertexFormat(VertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.universal("block"))
+                    .withLocation(ResourceLocation.universal("block_translucent"))
                     .withVertexShader(ResourceLocation.universal("core/block"))
                     .withFragmentShader(ResourceLocation.universal("core/block"))
                     .build();
@@ -130,7 +130,7 @@ public class Shaders {
                     .withBlend(BlendFunction.TRANSLUCENT)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withLocation(ResourceLocation.universal("gui"))
                     .withVertexShader(ResourceLocation.universal("core/position_color"))
                     .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
@@ -147,7 +147,7 @@ public class Shaders {
                     .withDepthWrite(false)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withLocation(ResourceLocation.universal("gui_overlay"))
                     .withVertexShader(ResourceLocation.universal("core/position_color"))
                     .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
@@ -164,7 +164,7 @@ public class Shaders {
                     .withColorLogic(LogicOp.OR_REVERSE_LOGIC)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                    .withLocation(ResourceLocation.universal("position_color"))
+                    .withLocation(ResourceLocation.universal("gui_text_highlight"))
                     .withVertexShader(ResourceLocation.universal("core/position_color"))
                     .withFragmentShader(ResourceLocation.universal("core/position_color"))
                     .build();
@@ -173,7 +173,6 @@ public class Shaders {
     public static Shader TINTED_OUTLINE = Shader.builder()
             .withUniform("ModelViewMat", UniformType.MATRIX4X4)
             .withUniform("ProjMat", UniformType.MATRIX4X4)
-            .withUniform("ChunkOffset", UniformType.VEC3)
             .withUniform("ColorModulator", UniformType.VEC4)
             .withUniform("FogStart", UniformType.FLOAT)
             .withUniform("FogEnd", UniformType.FLOAT)
