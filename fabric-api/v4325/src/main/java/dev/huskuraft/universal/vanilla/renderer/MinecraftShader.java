@@ -36,11 +36,6 @@ public record MinecraftShader(
     }
 
     @Override
-    public ResourceLocation getLocation() {
-        return null;
-    }
-
-    @Override
     public DepthTestFunction getDepthTestFunction() {
         return null;
     }

@@ -40,8 +40,6 @@ public interface Shader extends PlatformReference {
         return null;
     }
 
-    ResourceLocation getLocation();
-
     DepthTestFunction getDepthTestFunction();
 
     PolygonMode getPolygonMode();
@@ -81,11 +79,9 @@ public interface Shader extends PlatformReference {
 
     interface Builder {
 
-        Builder withLocation(ResourceLocation resourceLocation);
+        Builder withId(ResourceLocation resourceLocation);
 
-        Builder withVertexShader(ResourceLocation resourceLocation);
-
-        Builder withFragmentShader(ResourceLocation resourceLocation);
+        Builder withShader(ResourceLocation resourceLocation);
 
         Builder withShaderDefine(String string);
 

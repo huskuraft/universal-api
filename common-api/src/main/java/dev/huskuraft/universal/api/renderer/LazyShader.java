@@ -15,9 +15,8 @@ import dev.huskuraft.universal.api.events.render.RegisterShader;
 
 public class LazyShader implements Shader {
 
-    private final ResourceLocation location;
-    private final ResourceLocation vertexShader;
-    private final ResourceLocation fragmentShader;
+    private final ResourceLocation id;
+    private final ResourceLocation shader;
     private final VertexFormat vertexFormat;
     private final VertexFormat.Mode vertexFormatMode;
     private final BlendFunction transparencyState;
@@ -36,13 +35,12 @@ public class LazyShader implements Shader {
     private final ShaderDefines shaderDefines;
     private Shader reference;
 
-    private LazyShader(ResourceLocation location, ResourceLocation vertexShader, ResourceLocation fragmentShader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, BlendFunction transparencyState,
+    private LazyShader(ResourceLocation id, ResourceLocation shader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, BlendFunction transparencyState,
                        DepthTestFunction depthTestFunction, PolygonMode polygonMode,
                        Boolean cull, BlendFunction blendFunction, Boolean writeColor, Boolean writeAlpha, Boolean writeDepth,
                        LogicOp colorLogic, float depthBiasScaleFactor, float depthBiasConstant, List<String> samplers, List<UniformDescription> uniforms, ShaderDefines shaderDefines) {
-        this.location = location;
-        this.vertexShader = vertexShader;
-        this.fragmentShader = fragmentShader;
+        this.id = id;
+        this.shader = shader;
         this.vertexFormat = vertexFormat;
         this.vertexFormatMode = vertexFormatMode;
         this.transparencyState = transparencyState;
@@ -68,7 +66,7 @@ public class LazyShader implements Shader {
 
     @Override
     public ResourceLocation getId() {
-        return location;
+        return id;
     }
 
     @Override
@@ -101,13 +99,8 @@ public class LazyShader implements Shader {
     }
 
     @Override
-    public ResourceLocation getLocation() {
-        return location;
-    }
-
-    @Override
     public ResourceLocation getShader() {
-        return vertexShader;
+        return shader;
     }
 
     @Override
@@ -177,9 +170,8 @@ public class LazyShader implements Shader {
 
     public static class Builder implements Shader.Builder {
 
-        private Optional<ResourceLocation> location = Optional.empty();
-        private Optional<ResourceLocation> vertexShader = Optional.empty();
-        private Optional<ResourceLocation> fragmentShader = Optional.empty();
+        private Optional<ResourceLocation> id = Optional.empty();
+        private Optional<ResourceLocation> shader = Optional.empty();
         private Optional<DepthTestFunction> depthTestFunction = Optional.empty();
         private Optional<PolygonMode> polygonMode = Optional.empty();
         private Optional<Boolean> cull = Optional.empty();
@@ -201,20 +193,14 @@ public class LazyShader implements Shader {
         }
 
         @Override
-        public Builder withLocation(ResourceLocation resourceLocation) {
-            this.location = Optional.of(resourceLocation);
+        public Builder withId(ResourceLocation resourceLocation) {
+            this.id = Optional.of(resourceLocation);
             return this;
         }
 
         @Override
-        public Builder withVertexShader(ResourceLocation resourceLocation) {
-            this.vertexShader = Optional.of(resourceLocation);
-            return this;
-        }
-
-        @Override
-        public Builder withFragmentShader(ResourceLocation resourceLocation) {
-            this.fragmentShader = Optional.of(resourceLocation);
+        public Builder withShader(ResourceLocation resourceLocation) {
+            this.shader = Optional.of(resourceLocation);
             return this;
         }
 
@@ -326,21 +312,18 @@ public class LazyShader implements Shader {
 
         @Override
         public Shader build() {
-            if (this.location.isEmpty()) {
-                throw new IllegalStateException("Missing location");
-            } else if (this.vertexShader.isEmpty()) {
-                throw new IllegalStateException("Missing vertex shader");
-            } else if (this.fragmentShader.isEmpty()) {
-                throw new IllegalStateException("Missing fragment shader");
+            if (this.id.isEmpty()) {
+                throw new IllegalStateException("Missing id");
+            } else if (this.shader.isEmpty()) {
+                throw new IllegalStateException("Missing shader");
             } else if (this.vertexFormat.isEmpty()) {
                 throw new IllegalStateException("Missing vertex buffer format");
             } else if (this.vertexFormatMode.isEmpty()) {
                 throw new IllegalStateException("Missing vertex mode");
             } else {
                 return new LazyShader(
-                        this.location.get(),
-                        this.vertexShader.get(),
-                        this.fragmentShader.get(),
+                        this.id.get(),
+                        this.shader.get(),
                         this.vertexFormat.get(),
                         this.vertexFormatMode.get(),
                         this.blendFunction.orElse(BlendFunction.NO),
