@@ -50,6 +50,7 @@ include ':common-api'
     'v4082', //'1.21.3',
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
+    'v4435', //'1.21.6',
 ].forEach { version ->
     include ":fabric-api:${version}"
 }
@@ -77,6 +78,7 @@ include ':common-api'
     'v4082', //'1.21.3',
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
+    'v4435', //'1.21.6',
 ].forEach { version ->
     include ":quilt-api:${version}"
 }
@@ -116,6 +118,7 @@ include ':common-api'
     'v4082', //'1.21.3',
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
+    'v4435', //'1.21.6',
 ].forEach { version ->
     include ":neoforge-api:${version}"
 }
