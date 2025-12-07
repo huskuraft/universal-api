@@ -2,7 +2,7 @@ package dev.huskuraft.universal.vanilla.core;
 
 //import com.mojang.blaze3d.pipeline.RenderPipeline;
 //import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-//import com.mojang.math.Quaternion;
+//
 import dev.huskuraft.universal.api.core.BlockInteraction;
 import dev.huskuraft.universal.api.core.BlockPosition;
 import dev.huskuraft.universal.api.core.ChunkPosition;
@@ -36,8 +36,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import java.nio.FloatBuffer;
 
 public final class MinecraftConvertor {
 

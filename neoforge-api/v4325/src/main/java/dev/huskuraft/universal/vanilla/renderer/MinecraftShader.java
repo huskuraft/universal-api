@@ -1,7 +1,6 @@
 package dev.huskuraft.universal.vanilla.renderer;
 
 import com.mojang.blaze3d.opengl.GlRenderPipeline;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import dev.huskuraft.universal.api.core.ResourceLocation;
