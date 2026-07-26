@@ -19,7 +19,7 @@ import dev.huskuraft.universal.api.text.Text;
 public class EditBox extends AbstractWidget {
     private static final int BACKWARDS = -1;
     private static final int FORWARDS = 1;
-    private static final int DEFAULT_TEXT_COLOR = 0x00e0e0e0;
+    private static final int DEFAULT_TEXT_COLOR = 0xffe0e0e0;
     private static final int CURSOR_INSERT_WIDTH = 1;
     private static final int CURSOR_INSERT_COLOR = 0xffd0d0d0;
     private static final String CURSOR_APPEND_CHARACTER = "_";
@@ -61,7 +61,7 @@ public class EditBox extends AbstractWidget {
         this.canLoseFocus = true;
         this.isEditable = true;
         this.textColor = DEFAULT_TEXT_COLOR;
-        this.textColorUneditable = 7368816;
+        this.textColorUneditable = 0xff707070;
         this.filter = Objects::nonNull;
         this.formatter = (string, integer) -> string;
         if (editBox != null) {

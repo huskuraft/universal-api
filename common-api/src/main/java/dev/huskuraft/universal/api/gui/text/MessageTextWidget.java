@@ -10,7 +10,7 @@ import dev.huskuraft.universal.api.text.Text;
 
 public class MessageTextWidget extends AbstractWidget {
 
-    private int color = 0xFFFFFF;
+    private int color = 0xFFFFFFFF;
     private final List<Text> texts;
     private Gravity gravity = Gravity.START;
 

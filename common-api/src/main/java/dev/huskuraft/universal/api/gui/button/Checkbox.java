@@ -37,17 +37,17 @@ public class Checkbox extends Button {
 //        this.setHovered(mouseX >= this.getX() && mouseY >= this.getY() && mouseX < this.getX() + this.boxWidth && mouseY < this.getY() + this.getHeight());
         // TODO: 27/9/23 render
 //            ScreenUtils.blitWithBorder(renderer, AbstractButton.WIDGETS_LOCATION, this.getX(), this.getY(), 0, 46, this.boxWidth, this.getHeight(), 200, 20, 2, 3, 2, 2, this.getBlitOffset());
-        var color = 14737632;
+        var color = 0xffe0e0e0;
         var packedFGColor = 0;
         // FIXME: 8/9/22
         if (packedFGColor != 0) {
             color = packedFGColor;
         } else if (!this.isActive()) {
-            color = 10526880;
+            color = 0xffa0a0a0;
         }
 
         if (this.isChecked)
-            renderer.renderTextFromCenter(getTypeface(), "x", this.getX() + this.getCheckboxSize() / 2 + 1, this.getY() + 1, 14737632, true);
+            renderer.renderTextFromCenter(getTypeface(), "x", this.getX() + this.getCheckboxSize() / 2 + 1, this.getY() + 1, 0xffe0e0e0, true);
 
         renderer.renderTextFromStart(getTypeface(), getMessage(), this.getX() + this.getCheckboxSize() + 2, this.getY() + 2, color, true);
     }

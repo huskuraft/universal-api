@@ -114,18 +114,22 @@ public abstract class Renderer {
 
     protected abstract void disableScissor();
 
+    protected void restoreScissor(int x, int y, int width, int height) {
+        enableScissor(x, y, width, height);
+    }
+
     public final void pushScissor(int x, int y, int width, int height) {
         var pose = lastMatrixPose();
         var p1 = pose.mul(new Vector4f(x, y, 0F, 1.0F));
         var p2 = pose.mul(new Vector4f(x + width, y + height, 0F, 1.0F));
-        this.applyScissor(scissorStack.push(new ScreenRect((int) p1.x(), (int) p1.y(), (int) (p2.x() - p1.x()), (int) (p2.y() - p1.y()))));
+        this.applyScissor(scissorStack.push(new ScreenRect((int) p1.x(), (int) p1.y(), (int) (p2.x() - p1.x()), (int) (p2.y() - p1.y()))), false);
     }
 
     public final void popScissor() {
-        this.applyScissor(scissorStack.pop());
+        this.applyScissor(scissorStack.pop(), true);
     }
 
-    private void applyScissor(ScreenRect rect) {
+    private void applyScissor(ScreenRect rect, boolean restore) {
 //        this.flushIfManaged();
         if (rect == null) {
             disableScissor();
@@ -136,7 +140,11 @@ public abstract class Renderer {
             var d2 = height - rect.bottom() * scale;
             var d3 = rect.width() * scale;
             var d4 = rect.height() * scale;
-            enableScissor((int) d1, (int) d2, Math.max(0, (int) d3), Math.max(0, (int) d4));
+            if (restore) {
+                restoreScissor((int) d1, (int) d2, Math.max(0, (int) d3), Math.max(0, (int) d4));
+            } else {
+                enableScissor((int) d1, (int) d2, Math.max(0, (int) d3), Math.max(0, (int) d4));
+            }
         }
     }
 
@@ -453,7 +461,7 @@ public abstract class Renderer {
         this.renderItem(stack, x + 1, y + 1);
         this.pushPose();
         this.translate(0, 0, 200F);
-        this.renderText(typeface, text, x + 19 - 2 - typeface.measureWidth(text), y + 6 + 3, 16777215, true);
+        this.renderText(typeface, text, x + 19 - 2 - typeface.measureWidth(text), y + 6 + 3, 0xffffffff, true);
         this.popPose();
     }
 

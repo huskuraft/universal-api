@@ -7,7 +7,7 @@ import dev.huskuraft.universal.api.text.Text;
 
 public class TextWidget extends AbstractWidget {
 
-    private int color = 0xFFFFFF;
+    private int color = 0xFFFFFFFF;
     private Gravity gravity = Gravity.START;
 
     public TextWidget(Entrance entrance, int x, int y, Text message) {
