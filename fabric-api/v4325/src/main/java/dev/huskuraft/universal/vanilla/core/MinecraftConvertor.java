@@ -239,9 +239,9 @@ public final class MinecraftConvertor {
             case GL_EQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.EQUAL_DEPTH_TEST;
             case GL_LEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST;
             case GL_GREATER -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
-            case GL_NOTEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
-            case GL_GEQUAL -> null;
-            case GL_ALWAYS -> null;
+            case GL_NOTEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
+            case GL_GEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
+            case GL_ALWAYS -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
         };
     }
 

@@ -48,6 +48,10 @@ public class NeoForgeNetworking implements Networking {
                 for (var listener1 : listeners) {
                     listener1.handle(payload, context);
                 }
+            }, (payload, context) -> {
+                for (var listener1 : listeners) {
+                    listener1.handle(payload, context);
+                }
             });
             return listeners;
         }).add(listener);

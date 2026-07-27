@@ -14,12 +14,10 @@ import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderDefines;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ConfigureGpuDeviceEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -32,12 +30,17 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public class NeoForgeClientEventRegistry extends ClientEventRegistry {
 
     public NeoForgeClientEventRegistry() {
+        NeoForgeInitializer.EVENT_BUS.addListener(this::onConfigureGpuDevice);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onClientSetup);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onRegisterNetwork);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onRegisterKeyMappings);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onReloadShader);
 
         NeoForge.EVENT_BUS.register(this);
+    }
+
+    public void onConfigureGpuDevice(ConfigureGpuDeviceEvent event) {
+        event.enableLogicOp();
     }
 
     public void onClientSetup(FMLClientSetupEvent event) {
