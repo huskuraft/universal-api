@@ -108,7 +108,7 @@ public abstract class AbstractWidget implements Widget {
     }
 
     public void renderWidgetOverlay(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
-        if (isHovered()) {
+        if (isHovered() && !getTooltip().isEmpty()) {
             renderer.renderTooltip(getTypeface(), getTooltip(), mouseX, mouseY);
         }
     }
