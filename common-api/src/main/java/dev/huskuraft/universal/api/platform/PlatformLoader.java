@@ -93,6 +93,9 @@ public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S
             if (loader.getClass().getPackageName().startsWith("org.quiltmc.")) {
                 return LoaderType.QUILT;
             }
+            if (loader.getClass().getPackageName().startsWith("net.neoforged.fml.")) {
+                return LoaderType.NEO_FORGE;
+            }
             if (loader.getClass().getPackageName().equals("cpw.mods.modlauncher")) {
                 if (loader.getDefinedPackage("net.neoforged.neoforge.server") != null) {
                     return LoaderType.NEO_FORGE;
