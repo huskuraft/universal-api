@@ -19,6 +19,7 @@ import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -76,7 +77,7 @@ public class NeoForgeNetworking implements Networking {
             });
         }
         return switch (side) {
-            case CLIENT -> (byteBuf, player) -> PacketDistributor.sendToServer(new Payload(type, byteBuf));
+            case CLIENT -> (byteBuf, player) -> ClientPacketDistributor.sendToServer(new Payload(type, byteBuf));
             case SERVER ->
                     (byteBuf, player) -> PacketDistributor.sendToPlayer(player.reference(), new Payload(type, byteBuf));
         };

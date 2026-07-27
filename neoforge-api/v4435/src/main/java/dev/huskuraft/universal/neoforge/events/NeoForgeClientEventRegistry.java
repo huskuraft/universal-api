@@ -71,16 +71,13 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
     }
 
     @SubscribeEvent
-    public void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            return;
-        }
-        getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(new PoseStack()), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+    public void onRenderLevelStage(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+        getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(new PoseStack()), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     @SubscribeEvent
     public void onRenderGui(CustomizeGuiOverlayEvent.Chat event) {
-        getRenderGuiEvent().invoker().onRenderGui(new MinecraftRenderer(event.getGuiGraphics().pose()), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        getRenderGuiEvent().invoker().onRenderGui(new MinecraftRenderer(event.getGuiGraphics()), event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     @SubscribeEvent

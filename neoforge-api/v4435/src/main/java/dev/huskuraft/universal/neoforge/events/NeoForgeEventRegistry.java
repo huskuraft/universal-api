@@ -38,7 +38,7 @@ public class NeoForgeEventRegistry extends EventRegistry {
 
     @SubscribeEvent
     public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        getPlayerChangeWorldEvent().invoker().onPlayerChangeWorld(MinecraftPlayer.ofNullable(event.getEntity()), MinecraftWorld.ofNullable(event.getEntity().getServer().getLevel(event.getFrom())), MinecraftWorld.ofNullable(event.getEntity().getServer().getLevel(event.getTo())));
+        getPlayerChangeWorldEvent().invoker().onPlayerChangeWorld(MinecraftPlayer.ofNullable(event.getEntity()), MinecraftWorld.ofNullable(event.getEntity().level().getServer().getLevel(event.getFrom())), MinecraftWorld.ofNullable(event.getEntity().level().getServer().getLevel(event.getTo())));
     }
 
     @SubscribeEvent

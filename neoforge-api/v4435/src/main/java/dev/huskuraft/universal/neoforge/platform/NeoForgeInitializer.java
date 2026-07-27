@@ -16,7 +16,7 @@ public class NeoForgeInitializer {
 
         Entrance.getInstance();
 
-        if (FMLEnvironment.dist.isClient()) {
+        if (FMLEnvironment.getDist().isClient()) {
             ClientEntrance.getInstance();
         }
     }

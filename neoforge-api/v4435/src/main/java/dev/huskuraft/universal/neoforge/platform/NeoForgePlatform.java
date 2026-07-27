@@ -22,27 +22,27 @@ public class NeoForgePlatform implements Platform {
 
     @Override
     public String getLoaderVersion() {
-        return FMLLoader.versionInfo().neoForgeVersion();
+        return FMLLoader.getCurrent().getVersionInfo().neoForgeVersion();
     }
 
     @Override
     public String getGameVersion() {
-        return FMLLoader.versionInfo().mcVersion();
+        return FMLLoader.getCurrent().getVersionInfo().mcVersion();
     }
 
     @Override
     public List<Mod> getRunningMods() {
-        return FMLLoader.getLoadingModList().getMods().stream().map(NeoForgeMod::new).collect(Collectors.toList());
+        return FMLLoader.getCurrent().getLoadingModList().getMods().stream().map(NeoForgeMod::new).collect(Collectors.toList());
     }
 
     @Override
     public Path getGameDir() {
-        return FMLLoader.getGamePath();
+        return FMLLoader.getCurrent().getGameDir();
     }
 
     @Override
     public Environment getEnvironment() {
-        return switch (FMLLoader.getDist()) {
+        return switch (FMLLoader.getCurrent().getDist()) {
             case CLIENT -> Environment.CLIENT;
             case DEDICATED_SERVER -> Environment.SERVER;
         };
@@ -50,7 +50,7 @@ public class NeoForgePlatform implements Platform {
 
     @Override
     public boolean isDevelopment() {
-        return !FMLLoader.isProduction();
+        return !FMLLoader.getCurrent().isProduction();
     }
 
 
