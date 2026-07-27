@@ -28,9 +28,13 @@ public class MinecraftClientContentFactory extends MinecraftContentFactory imple
     @Override
     public SearchTree<ItemStack> searchItemStack(SearchBy searchBy) {
         var minecraftPlayer = Minecraft.getInstance().player;
-        CreativeModeTabs.tryRebuildTabContents(minecraftPlayer.connection.enabledFeatures(), true, minecraftPlayer.clientLevel.registryAccess());
-
         var minecraftSearchTrees = Minecraft.getInstance().getConnection().searchTrees();
+        var registryAccess = minecraftPlayer.level().registryAccess();
+        if (CreativeModeTabs.tryRebuildTabContents(minecraftPlayer.connection.enabledFeatures(), true, registryAccess)) {
+            var itemStacks = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
+            minecraftSearchTrees.updateCreativeTooltips(registryAccess, itemStacks);
+            minecraftSearchTrees.updateCreativeTags(itemStacks);
+        }
         var minecraftSearchTree = switch (searchBy) {
             case NAME -> minecraftSearchTrees.creativeNameSearch();
             case TAG -> minecraftSearchTrees.creativeTagSearch();
@@ -46,7 +50,7 @@ public class MinecraftClientContentFactory extends MinecraftContentFactory imple
 
     @Override
     public KeyBinding newKeyBinding(String name, String category, int code) {
-        return new MinecraftKeyBinding(new KeyMapping(name, code, category));
+        return new MinecraftKeyBinding(new KeyMapping(name, code, KeyMapping.Category.MISC)); // TODO: category
     }
 
 }

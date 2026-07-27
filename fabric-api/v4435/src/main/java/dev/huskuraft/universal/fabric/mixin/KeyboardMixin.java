@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.huskuraft.universal.fabric.events.common.KeyboardInputEvents;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 
 @Mixin(KeyboardHandler.class)
 public abstract class KeyboardMixin {
@@ -18,10 +19,10 @@ public abstract class KeyboardMixin {
     @Final
     private Minecraft minecraft;
 
-    @Inject(method = "keyPress", at = @At(value = "RETURN"))
-    private void onKeyPress(long l, int i, int j, int k, int m, CallbackInfo ci) {
-        if (l == minecraft.getWindow().getWindow()) {
-            KeyboardInputEvents.KEY_INPUT.invoker().onKeyInput(i, j, k, m);
+    @Inject(method = "keyPress(JILnet/minecraft/client/input/KeyEvent;)V", at = @At("RETURN"))
+    private void onKeyPress(long window, int action, KeyEvent event, CallbackInfo ci) {
+        if (window == minecraft.getWindow().handle()) {
+            KeyboardInputEvents.KEY_INPUT.invoker().onKeyInput(event.key(), event.scancode(), action, event.modifiers());
         }
     }
 

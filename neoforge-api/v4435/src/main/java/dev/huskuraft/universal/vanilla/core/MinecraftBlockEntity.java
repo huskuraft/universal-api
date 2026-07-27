@@ -38,6 +38,6 @@ public record MinecraftBlockEntity(net.minecraft.world.level.block.entity.BlockE
 
     @Override
     public void setTag(RecordTag recordTag) {
-        refs.loadWithComponents(recordTag.reference(), net.minecraft.core.RegistryAccess.EMPTY);
+        refs.loadWithComponents(recordTag.reference());
     }
 }

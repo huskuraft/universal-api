@@ -135,7 +135,7 @@ public record MinecraftClient(
 
     @Override
     public ParticleEngine getParticleEngine() {
-        return new MinecraftParticleEngine(refs.particleEngine);
+        return new MinecraftParticleEngine(refs.level);
     }
 
     @Override

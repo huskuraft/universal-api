@@ -54,7 +54,7 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
 
     @Override
     public Server getServer() {
-        return new MinecraftServer(refs.getServer());
+        return new MinecraftServer(refs.level().getServer());
     }
 
     @Override

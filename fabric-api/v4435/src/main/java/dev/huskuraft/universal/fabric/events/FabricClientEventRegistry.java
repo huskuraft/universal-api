@@ -19,7 +19,7 @@ import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.resources.ResourceLocation;
@@ -50,11 +50,11 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {
-            getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(context.matrixStack()), context.tickCounter().getGameTimeDeltaPartialTick(false));
+            getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(context.matrices()), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         });
 
         ClientRenderEvents.GUI.register((guiGraphics, f) -> {
-            getRenderGuiEvent().invoker().onRenderGui(new MinecraftRenderer(guiGraphics.pose()), f);
+            getRenderGuiEvent().invoker().onRenderGui(new MinecraftRenderer(guiGraphics), f);
         });
 
         KeyboardInputEvents.KEY_INPUT.register((key, scanCode, action, modifiers) -> {

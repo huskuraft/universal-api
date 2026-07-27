@@ -3,6 +3,9 @@ package dev.huskuraft.universal.vanilla.gui;
 import dev.huskuraft.universal.api.gui.Screen;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens.Screen {
@@ -44,7 +47,7 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
 
     @Override
     public void render(GuiGraphics minecraftRenderer, int i, int j, float f) {
-        var renderer = new MinecraftRenderer(minecraftRenderer.pose());
+        var renderer = new MinecraftRenderer(minecraftRenderer);
         proxy.render(renderer, i, j, f);
         proxy.renderOverlay(renderer, i, j, f);
     }
@@ -60,18 +63,18 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
     }
 
     @Override
-    public boolean mouseClicked(double d, double e, int i) {
-        return proxy.onMouseClicked(d, e, i);
+    public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
+        return proxy.onMouseClicked(mouseButtonEvent.x(), mouseButtonEvent.y(), mouseButtonEvent.button());
     }
 
     @Override
-    public boolean mouseReleased(double d, double e, int i) {
-        return proxy.onMouseReleased(d, e, i);
+    public boolean mouseReleased(MouseButtonEvent mouseButtonEvent) {
+        return proxy.onMouseReleased(mouseButtonEvent.x(), mouseButtonEvent.y(), mouseButtonEvent.button());
     }
 
     @Override
-    public boolean mouseDragged(double d, double e, int i, double f, double g) {
-        return proxy.onMouseDragged(d, e, i, f, g);
+    public boolean mouseDragged(MouseButtonEvent mouseButtonEvent, double d, double e) {
+        return proxy.onMouseDragged(mouseButtonEvent.x(), mouseButtonEvent.y(), mouseButtonEvent.button(), d, e);
     }
 
     @Override
@@ -80,18 +83,18 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
     }
 
     @Override
-    public boolean keyPressed(int i, int j, int k) {
-        return proxy.onKeyPressed(i, j, k);
+    public boolean keyPressed(KeyEvent keyEvent) {
+        return proxy.onKeyPressed(keyEvent.key(), keyEvent.scancode(), keyEvent.modifiers());
     }
 
     @Override
-    public boolean keyReleased(int i, int j, int k) {
-        return proxy.onKeyReleased(i, j, k);
+    public boolean keyReleased(KeyEvent keyEvent) {
+        return proxy.onKeyReleased(keyEvent.key(), keyEvent.scancode(), keyEvent.modifiers());
     }
 
     @Override
-    public boolean charTyped(char c, int i) {
-        return proxy.onCharTyped(c, i);
+    public boolean charTyped(CharacterEvent characterEvent) {
+        return proxy.onCharTyped((char) characterEvent.codepoint(), characterEvent.modifiers());
     }
 
     //    @Override

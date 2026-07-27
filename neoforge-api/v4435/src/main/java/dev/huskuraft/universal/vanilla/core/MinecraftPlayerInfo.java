@@ -23,9 +23,9 @@ public record MinecraftPlayerInfo(
     public PlayerSkin getSkin() {
         var skin = refs.getSkin();
         return new PlayerSkin(
-                MinecraftResourceLocation.ofNullable(skin.texture()),
-                MinecraftResourceLocation.ofNullable(skin.capeTexture()),
-                MinecraftResourceLocation.ofNullable(skin.elytraTexture()),
+                MinecraftResourceLocation.ofNullable(skin.body() == null ? null : skin.body().texturePath()),
+                MinecraftResourceLocation.ofNullable(skin.cape() == null ? null : skin.cape().texturePath()),
+                MinecraftResourceLocation.ofNullable(skin.elytra() == null ? null : skin.elytra().texturePath()),
                 switch (skin.model()) {
                     case SLIM -> PlayerSkin.Model.SLIM;
                     case WIDE -> PlayerSkin.Model.WIDE;

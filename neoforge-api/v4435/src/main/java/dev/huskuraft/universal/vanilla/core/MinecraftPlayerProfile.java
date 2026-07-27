@@ -14,16 +14,16 @@ public record MinecraftPlayerProfile(
 
     @Override
     public UUID getId() {
-        return refs.getId();
+        return refs.id();
     }
 
     @Override
     public String getName() {
-        return refs.getName();
+        return refs.name();
     }
 
     @Override
     public Map<String, ? extends Collection<?>> getProperties() {
-        return refs.getProperties().asMap();
+        return refs.properties().asMap();
     }
 }

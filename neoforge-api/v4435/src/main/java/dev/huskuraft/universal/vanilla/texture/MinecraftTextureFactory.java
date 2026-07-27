@@ -11,10 +11,12 @@ import dev.huskuraft.universal.api.texture.TextureSprite;
 import dev.huskuraft.universal.vanilla.core.MinecraftResourceLocation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.ResourceLocation;
 
 @AutoService(TextureFactory.class)
 public final class MinecraftTextureFactory implements TextureFactory {
@@ -44,7 +46,7 @@ public final class MinecraftTextureFactory implements TextureFactory {
     }
 
     public TextureSprite createTextureSprite(ResourceLocation name) {
-        return createTextureSprite(Minecraft.getInstance().getGuiSprites().getSprite(name));
+        return createTextureSprite(Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.GUI).getSprite(name));
     }
 
     public TextureSprite createTextureSprite(TextureAtlasSprite sprite) {
@@ -64,7 +66,7 @@ public final class MinecraftTextureFactory implements TextureFactory {
     }
 
     public SpriteScaling getSpriteScaling(TextureAtlasSprite sprite) {
-        var scaling = Minecraft.getInstance().getGuiSprites().getSpriteScaling(sprite);
+        var scaling = sprite.contents().getAdditionalMetadata(GuiMetadataSection.TYPE).orElse(GuiMetadataSection.DEFAULT).scaling();
         if (scaling instanceof GuiSpriteScaling.Stretch stretch) {
             return new SpriteScaling.Stretch();
         }

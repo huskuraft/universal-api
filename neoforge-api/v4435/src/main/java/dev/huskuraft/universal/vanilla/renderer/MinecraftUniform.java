@@ -8,47 +8,47 @@ public record MinecraftUniform(
 
     @Override
     public void set(float x) {
-        refs.set(x);
+//        refs.set(x);
     }
 
     @Override
     public void set(float x, float y) {
-        refs.set(x, y);
+//        refs.set(x, y);
     }
 
     @Override
     public void set(float x, float y, float z) {
-        refs.set(x, y, z);
+//        refs.set(x, y, z);
     }
 
     @Override
     public void set(float x, float y, float z, float w) {
-        refs.set(x, y, z, w);
+//        refs.set(x, y, z, w);
     }
 
     @Override
     public void set(int x) {
-        refs.set(x);
+//        refs.set(x);
     }
 
     @Override
     public void set(int x, int y) {
-        refs.set(x, y);
+//        refs.set(x, y);
     }
 
     @Override
     public void set(int x, int y, int z) {
-        refs.set(x, y, z);
+//        refs.set(x, y, z);
     }
 
     @Override
     public void set(int x, int y, int z, int w) {
-        refs.set(x, y, z, w);
+//        refs.set(x, y, z, w);
     }
 
     @Override
     public void set(float[] values) {
-        refs.set(values);
+//        refs.set(values);
     }
 
 }

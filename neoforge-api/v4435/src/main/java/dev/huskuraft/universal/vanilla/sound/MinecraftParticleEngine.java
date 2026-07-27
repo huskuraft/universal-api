@@ -7,17 +7,17 @@ import dev.huskuraft.universal.api.platform.ParticleEngine;
 import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
 
 public record MinecraftParticleEngine(
-        net.minecraft.client.particle.ParticleEngine refs
+        net.minecraft.client.multiplayer.ClientLevel refs
 ) implements ParticleEngine {
 
     @Override
     public void destroy(BlockPosition blockPosition, BlockState blockState) {
-        refs.destroy(MinecraftConvertor.toPlatformBlockPosition(blockPosition), blockState.reference());
+        refs.addDestroyBlockEffect(MinecraftConvertor.toPlatformBlockPosition(blockPosition), blockState.reference());
     }
 
     @Override
     public void crack(BlockPosition blockPosition, Direction direction) {
-        refs.crack(MinecraftConvertor.toPlatformBlockPosition(blockPosition), MinecraftConvertor.toPlatformDirection(direction));
+        refs.addBreakingBlockEffect(MinecraftConvertor.toPlatformBlockPosition(blockPosition), MinecraftConvertor.toPlatformDirection(direction));
     }
 
 }

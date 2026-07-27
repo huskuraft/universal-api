@@ -1,9 +1,7 @@
 package dev.huskuraft.universal.vanilla.renderer;
 
 import java.util.List;
-import java.util.Optional;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import dev.huskuraft.universal.api.core.BlockEntity;
@@ -21,10 +19,14 @@ import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 
@@ -35,52 +37,98 @@ public class MinecraftRenderer extends Renderer {
     private final PoseStack minecraftMatrixStack;
     private final MultiBufferSource.BufferSource minecraftBufferSource;
     private final GuiGraphics minecraftRendererProvider;
+    private final MatrixStack matrixStack;
+    private final BufferSource bufferSource;
+    private final MinecraftGuiBufferSource minecraftGuiBufferSource;
 
     public MinecraftRenderer(PoseStack minecraftMatrixStack) {
         this.minecraftClient = Minecraft.getInstance();
         this.minecraftMatrixStack = minecraftMatrixStack;
         this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
-        this.minecraftRendererProvider = new GuiGraphics(Minecraft.getInstance(), this.minecraftMatrixStack, minecraftBufferSource);
+        this.minecraftRendererProvider = null;
+        this.matrixStack = new MinecraftMatrixStack(minecraftMatrixStack);
+        this.bufferSource = new MinecraftBufferSource(minecraftBufferSource);
+        this.minecraftGuiBufferSource = null;
+    }
+
+    public MinecraftRenderer(GuiGraphics minecraftRendererProvider) {
+        this.minecraftClient = Minecraft.getInstance();
+        this.minecraftMatrixStack = new PoseStack();
+        this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        this.minecraftRendererProvider = minecraftRendererProvider;
+        this.matrixStack = new MinecraftGuiMatrixStack(minecraftMatrixStack, minecraftRendererProvider.pose());
+        this.minecraftGuiBufferSource = new MinecraftGuiBufferSource(minecraftRendererProvider.guiRenderState);
+        this.bufferSource = minecraftGuiBufferSource;
     }
 
     @Override
     public MatrixStack matrixStack() {
-        return new MinecraftMatrixStack(minecraftMatrixStack);
+        return matrixStack;
     }
 
     @Override
     protected void enableScissor(int x, int y, int width, int height) {
-        RenderSystem.enableScissor(x, y, width, height);
+        if (minecraftRendererProvider != null) {
+            var scissorArea = toGuiScissorArea(x, y, width, height);
+            minecraftRendererProvider.enableScissor(scissorArea.left(), scissorArea.top(), scissorArea.right(), scissorArea.bottom());
+            minecraftGuiBufferSource.setScissorArea(scissorArea);
+        }
+    }
+
+    @Override
+    protected void restoreScissor(int x, int y, int width, int height) {
+        if (minecraftRendererProvider != null) {
+            minecraftRendererProvider.disableScissor();
+            minecraftGuiBufferSource.setScissorArea(toGuiScissorArea(x, y, width, height));
+        }
     }
 
     @Override
     protected void disableScissor() {
-        RenderSystem.disableScissor();
+        if (minecraftRendererProvider != null) {
+            minecraftRendererProvider.disableScissor();
+            minecraftGuiBufferSource.setScissorArea(null);
+        }
+    }
+
+    private ScreenRectangle toGuiScissorArea(int x, int y, int width, int height) {
+        var scale = getWindow().getGuiScaledFactor();
+        var left = (int) (x / scale);
+        var top = (int) ((getWindow().getHeight() - y - height) / scale);
+        var right = (int) ((x + width) / scale);
+        var bottom = (int) ((getWindow().getHeight() - y) / scale);
+        return new ScreenRectangle(left, top, right - left, bottom - top);
     }
 
     @Override
     public void setRsShaderColor(float red, float green, float blue, float alpha) {
-//        minecraftRendererProvider.flushIfManaged();
-        RenderSystem.setShaderColor(red, green, blue, alpha);
+        if (minecraftGuiBufferSource != null) {
+            minecraftGuiBufferSource.setShaderColor(red, green, blue, alpha);
+        }
     }
 
     @Override
     public BufferSource bufferSource() {
-        return new MinecraftBufferSource(minecraftBufferSource);
+        return bufferSource;
     }
 
     @Override
     public void flush() {
-////        RenderSystem.disableDepthTest();
-        minecraftBufferSource.endBatch();
-////        RenderSystem.enableDepthTest();
+        if (minecraftRendererProvider == null) {
+            minecraftBufferSource.endBatch();
+        }
     }
 
     @Override
     protected int renderTextInternal(Typeface typeface, Text text, int x, int y, int color, int backgroundColor, boolean shadow, boolean seeThrough, int lightMap) {
         var minecraftTypeface = (Font) typeface.reference();
         var minecraftText = (Component) text.reference();
-        return minecraftTypeface.drawInBatch(minecraftText,
+        if (minecraftRendererProvider != null) {
+            color = ARGB.multiply(color, minecraftGuiBufferSource.getShaderColor());
+            minecraftRendererProvider.drawString(minecraftTypeface, minecraftText, x, y, color, shadow);
+            return minecraftTypeface.width(minecraftText);
+        }
+        minecraftTypeface.drawInBatch(minecraftText,
                 x,
                 y,
                 color,
@@ -90,6 +138,7 @@ public class MinecraftRenderer extends Renderer {
                 seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
                 backgroundColor,
                 lightMap);
+        return minecraftTypeface.width(minecraftText);
     }
 
     @Override
@@ -104,7 +153,16 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void renderTooltip(Typeface typeface, List<Text> list, int x, int y) {
-        minecraftRendererProvider.renderTooltip(typeface.reference(), list.stream().map(text -> (Component) text.reference()).toList(), Optional.empty(), x, y);
+        minecraftRendererProvider.renderTooltip(
+                typeface.reference(),
+                list.stream()
+                        .map(text -> ClientTooltipComponent.create(((Component) text.reference()).getVisualOrderText()))
+                        .toList(),
+                x,
+                y,
+                DefaultTooltipPositioner.INSTANCE,
+                null
+        );
     }
 
     @Override
@@ -134,7 +192,16 @@ public class MinecraftRenderer extends Renderer {
         var minecraftBlockEntity = (net.minecraft.world.level.block.entity.BlockEntity) blockEntity.reference();
 
         minecraftBlockEntity.setLevel(world.reference());
-        minecraftBlockEntityRenderDispatcher.render(minecraftBlockEntity, 0f, minecraftMatrixStack, minecraftBufferSource);
+        var renderState = minecraftBlockEntityRenderDispatcher.tryExtractRenderState(minecraftBlockEntity, 0f, null);
+        if (renderState == null) {
+            return;
+        }
+        minecraftBlockEntityRenderDispatcher.submit(
+                renderState,
+                minecraftMatrixStack,
+                minecraftClient.gameRenderer.getSubmitNodeStorage(),
+                minecraftClient.gameRenderer.getLevelRenderState().cameraRenderState
+        );
 
 
     }

@@ -43,7 +43,7 @@ public record MinecraftWindow(
     @Override
     public boolean isKeyDown(int key) {
         try {
-            return InputConstants.isKeyDown(refs.getWindow(), key);
+            return InputConstants.isKeyDown(refs, key);
         } catch (Exception e) {
             return false;
         }
@@ -52,7 +52,7 @@ public record MinecraftWindow(
     @Override
     public boolean isMouseButtonDown(int button) {
         try {
-            return GLFW.glfwGetMouseButton(refs.getWindow(), button) == 1;
+            return GLFW.glfwGetMouseButton(refs.handle(), button) == 1;
         } catch (Exception e) {
             return false;
         }

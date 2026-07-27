@@ -15,7 +15,7 @@ public record MinecraftKeyBinding(
 
     @Override
     public String getCategory() {
-        return refs.getCategory();
+        return refs.getCategory().toString().toLowerCase();
     }
 
     @Override

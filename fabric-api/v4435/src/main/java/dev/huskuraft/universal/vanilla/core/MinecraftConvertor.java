@@ -24,6 +24,7 @@ import dev.huskuraft.universal.api.renderer.Shader;
 import dev.huskuraft.universal.api.renderer.UniformDescription;
 import dev.huskuraft.universal.api.renderer.UniformType;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
+import dev.huskuraft.universal.api.renderer.programs.CompositeRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
@@ -203,7 +204,7 @@ public final class MinecraftConvertor {
 
     public static com.mojang.blaze3d.vertex.VertexFormat toPlatformVertexFormat(VertexFormat format) {
         return switch (format) {
-            case BLIT_SCREEN -> com.mojang.blaze3d.vertex.DefaultVertexFormat.BLIT_SCREEN;
+            case BLIT_SCREEN -> null;
             case BLOCK -> com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK;
             case NEW_ENTITY -> com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY;
             case PARTICLE -> com.mojang.blaze3d.vertex.DefaultVertexFormat.PARTICLE;
@@ -240,8 +241,8 @@ public final class MinecraftConvertor {
             case GL_LEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST;
             case GL_GREATER -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
             case GL_NOTEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
-            case GL_GEQUAL -> null;
-            case GL_ALWAYS -> null;
+            case GL_GEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
+            case GL_ALWAYS -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
         };
     }
 
@@ -270,22 +271,50 @@ public final class MinecraftConvertor {
         };
     }
 
-    public static com.mojang.blaze3d.shaders.UniformType toPlatformUniformType(UniformType uniformType) {
+    public static net.minecraft.client.renderer.UniformValue.Type toPlatformUniformType(UniformType uniformType) {
         return switch (uniformType) {
-            case INT -> com.mojang.blaze3d.shaders.UniformType.INT;
-            case IVEC3 -> com.mojang.blaze3d.shaders.UniformType.IVEC3;
-            case FLOAT -> com.mojang.blaze3d.shaders.UniformType.FLOAT;
-            case VEC2 -> com.mojang.blaze3d.shaders.UniformType.VEC2;
-            case VEC3 -> com.mojang.blaze3d.shaders.UniformType.VEC3;
-            case VEC4 -> com.mojang.blaze3d.shaders.UniformType.VEC4;
-            case MATRIX4X4 -> com.mojang.blaze3d.shaders.UniformType.MATRIX4X4;
+            case INT -> net.minecraft.client.renderer.UniformValue.Type.INT;
+            case IVEC3 -> net.minecraft.client.renderer.UniformValue.Type.IVEC3;
+            case FLOAT -> net.minecraft.client.renderer.UniformValue.Type.FLOAT;
+            case VEC2 -> net.minecraft.client.renderer.UniformValue.Type.VEC2;
+            case VEC3 -> net.minecraft.client.renderer.UniformValue.Type.VEC3;
+            case VEC4 -> net.minecraft.client.renderer.UniformValue.Type.VEC4;
+            case MATRIX4X4 -> net.minecraft.client.renderer.UniformValue.Type.MATRIX4X4;
         };
     }
 
     public static RenderPipeline toPlatformRenderPipeline(Shader shader) {
-        var builder = RenderPipeline.builder();
+        var builder = createPlatformRenderPipelineBuilder(shader, shader.getId().reference());
+        applyBlend(builder, shader.getBlendFunction());
+        builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
+        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
+        builder.withCull(shader.getCull());
+        builder.withColorWrite(shader.getWriteColor(), shader.getWriteAlpha());
+        builder.withDepthWrite(shader.getWriteDepth());
+        builder.withColorLogic(toPlatformLogicOp(shader.getColorLogic()));
+        builder.withVertexFormat(toPlatformVertexFormat(shader.getVertexFormat()), toPlatformVertexFormatMode(shader.getVertexFormatMode()));
+        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        return builder.build();
+    }
 
-        builder.withLocation(shader.getId().<ResourceLocation>reference());
+    public static RenderPipeline toPlatformRenderPipeline(String name, Shader shader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, CompositeRenderState state) {
+        var location = ResourceLocation.fromNamespaceAndPath("universal", "render_layer/" + name);
+        var builder = createPlatformRenderPipelineBuilder(shader, location);
+        applyBlend(builder, state.transparencyState().type());
+        builder.withDepthTestFunction(toPlatformDepthTestFunction(state.depthTestState().function()));
+        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
+        builder.withCull(state.cullState().cull());
+        builder.withColorWrite(state.writeMaskState().writeColor());
+        builder.withDepthWrite(state.writeMaskState().writeDepth());
+        builder.withColorLogic(toPlatformLogicOp(state.colorLogicState().op()));
+        builder.withVertexFormat(toPlatformVertexFormat(vertexFormat), toPlatformVertexFormatMode(vertexFormatMode));
+        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        return builder.build();
+    }
+
+    private static RenderPipeline.Builder createPlatformRenderPipelineBuilder(Shader shader, ResourceLocation location) {
+        var builder = RenderPipeline.builder();
+        builder.withLocation(location);
         builder.withVertexShader(shader.getShader().<ResourceLocation>reference());
         builder.withFragmentShader(shader.getShader().<ResourceLocation>reference());
 
@@ -300,23 +329,29 @@ public final class MinecraftConvertor {
             builder.withSampler(sampler);
         }
 
-        for (UniformDescription uniform : shader.getUniforms()) {
-            builder.withUniform(uniform.name(), toPlatformUniformType(uniform.uniformType()));
+        var uniformNames = shader.getUniforms().stream().map(UniformDescription::name).toList();
+        if (uniformNames.stream().anyMatch(name -> name.equals("ModelViewMat") || name.equals("ColorModulator") || name.equals("ModelOffset") || name.equals("TextureMat") || name.equals("LineWidth"))) {
+            builder.withUniform("DynamicTransforms", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
         }
-        builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
-        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
-        builder.withCull(shader.getCull());
-        if (toPlatformBlendFunction(shader.getBlendFunction()) == null) {
+        if (uniformNames.contains("ProjMat")) {
+            builder.withUniform("Projection", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        if (uniformNames.stream().anyMatch(name -> name.startsWith("Fog"))) {
+            builder.withUniform("Fog", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        if (uniformNames.stream().anyMatch(name -> name.equals("GameTime") || name.equals("ScreenSize"))) {
+            builder.withUniform("Globals", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        return builder;
+    }
+
+    private static void applyBlend(RenderPipeline.Builder builder, BlendFunction blendFunction) {
+        var platformBlendFunction = toPlatformBlendFunction(blendFunction);
+        if (platformBlendFunction == null) {
             builder.withoutBlend();
         } else {
-            builder.withBlend(toPlatformBlendFunction(shader.getBlendFunction()));
+            builder.withBlend(platformBlendFunction);
         }
-        builder.withColorWrite(shader.getWriteColor(), shader.getWriteAlpha());
-        builder.withDepthWrite(shader.getWriteDepth());
-        builder.withColorLogic(toPlatformLogicOp(shader.getColorLogic()));
-        builder.withVertexFormat(toPlatformVertexFormat(shader.getVertexFormat()), toPlatformVertexFormatMode(shader.getVertexFormatMode()));
-        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
-        return builder.build();
     }
 
 }

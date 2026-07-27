@@ -33,7 +33,7 @@ public class MinecraftSoundManager implements SoundManager {
 
     @Override
     public void pause() {
-        reference.pause();
+        reference.pauseAllExcept();
     }
 
     @Override

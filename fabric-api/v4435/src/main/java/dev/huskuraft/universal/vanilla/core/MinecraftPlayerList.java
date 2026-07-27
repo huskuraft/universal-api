@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import dev.huskuraft.universal.api.core.Player;
 import dev.huskuraft.universal.api.core.PlayerProfile;
 import dev.huskuraft.universal.api.platform.PlayerList;
+import net.minecraft.server.players.NameAndId;
 
 public record MinecraftPlayerList(
         net.minecraft.server.players.PlayerList refs
@@ -24,7 +25,7 @@ public record MinecraftPlayerList(
 
     @Override
     public boolean isOperator(PlayerProfile profile) {
-        return refs.isOp(profile.reference());
+        return refs.isOp(new NameAndId(profile.getId(), profile.getName()));
     }
 
 }
