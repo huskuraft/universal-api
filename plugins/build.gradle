@@ -68,13 +68,18 @@ subprojects {
         apply plugin: 'com.gradleup.shadow'
 
         def unobfuscated = project.unobfuscated.toBoolean()
+        def loader = project.loader_name
 
-        // Loom supplies Minecraft for every loader here, not just Fabric: these modules need the
-        // game only to type-check the upstream signatures, and Loom's named mappings are the Mojang
-        // official names that Forge/NeoForge also compile against. VanillaGradle cannot resolve
-        // 26.x, hence Loom; the plain plugin for unobfuscated Minecraft (26.1+), the remapping one
-        // for older versions.
-        if (unobfuscated) {
+        // Each loader gets its own toolchain, same as build-logic's per-loader plugins.
+        //
+        // Forge is the exception: ForgeGradle 6 is not Gradle 9 compatible, so it is kept off the
+        // buildscript classpath (build.gradle:4-5) and the whole forge/ tree is commented out of
+        // settings.gradle. Loom stands in as a plain Minecraft provider until that is unblocked —
+        // these modules only *name* Minecraft types, and Loom's named mappings are the same Mojang
+        // official names Forge compiles against, so the output is correct either way.
+        if (loader == 'neoforge') {
+            apply plugin: 'net.neoforged.gradle.userdev'
+        } else if (unobfuscated) {
             apply plugin: 'net.fabricmc.fabric-loom'
         } else {
             apply plugin: 'net.fabricmc.fabric-loom-remap'
@@ -107,9 +112,13 @@ subprojects {
         }
 
         dependencies {
-            minecraft "com.mojang:minecraft:${project.minecraft_version}"
-            if (!unobfuscated) {
-                mappings loom.officialMojangMappings()
+            if (loader == 'neoforge') {
+                implementation "net.neoforged:neoforge:${project.neo_version}"
+            } else {
+                minecraft "com.mojang:minecraft:${project.minecraft_version}"
+                if (!unobfuscated) {
+                    mappings loom.officialMojangMappings()
+                }
             }
 
             implementation rootProject.project(":plugins:${integration}:plugin")
@@ -147,6 +156,12 @@ subprojects {
                 dependsOn project.tasks.shadowJar
                 inputFile = project.tasks.shadowJar.archiveFile
             }
+        } else if (tasks.findByName('remapJar') != null) {
+            // fabric-loom-remap always registers remapJar, and it targets the same file name as
+            // shadowJar — an unattributable output overlap whose winner depends on task order, so
+            // Forge/NeoForge could silently ship intermediary-mapped classes. They run on official
+            // names, so the remap is not wanted at all.
+            tasks.named('remapJar') { enabled = false }
         }
 
         publishing {
