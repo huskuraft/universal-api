@@ -9,7 +9,6 @@ import dev.huskuraft.universal.api.core.BlockPosition;
 import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.plugin.ftbchunks.FtbClaimedChunk;
 import dev.huskuraft.universal.api.plugin.ftbchunks.FtbChunkClaimsManager;
-import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
 
 public record FtbChunkClaimsManagerImpl(ClaimedChunkManager refs) implements FtbChunkClaimsManager {
 
@@ -20,7 +19,7 @@ public record FtbChunkClaimsManagerImpl(ClaimedChunkManager refs) implements Ftb
 
     @Override
     public @Nullable FtbClaimedChunk get(@Nonnull World world, @Nonnull BlockPosition blockPosition) {
-        var chunk = refs.getChunk(new ChunkDimPos(world.reference(), MinecraftConvertor.toPlatformBlockPosition(blockPosition)));
+        var chunk = refs.getChunk(new ChunkDimPos(world.getDimensionId().reference(), blockPosition.x() >> 4, blockPosition.z() >> 4));
         return FtbClaimedChunkImpl.ofNullable(chunk);
     }
 
