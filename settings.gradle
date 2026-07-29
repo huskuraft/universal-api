@@ -27,34 +27,19 @@ pluginManagement {
 
 include ':common-api'
 
-[
-    'v2730', //'1.17.1',
-//  'v2860', //'1.18',
-    'v2865', //'1.18.1',
-    'v2975', //'1.18.2',
-//  'v3105', //'1.19',
-//  'v3117', //'1.19.1',
-    'v3120', //'1.19.2',
-    'v3218', //'1.19.3',
-    'v3337', //'1.19.4',
-//  'v3463', //'1.20',
-    'v3465', //'1.20.1',
-    'v3578', //'1.20.2',
-//  'v3698', //'1.20.3',
-    'v3700', //'1.20.4',
-//  'v3837', //'1.20.5',
-    'v3839', //'1.20.6',
-//  'v3953', //'1.21',
-    'v3955', //'1.21.1',
-//  'v4080', //'1.21.2',
-    'v4082', //'1.21.3',
-    'v4189', //'1.21.4',
-    'v4325', //'1.21.5',
-//  'v4435', //'1.21.6', no module on disk
-    'v4556', //'1.21.10',
-    'v4903', //'26.2',
-].forEach { version ->
-    include ":fabric-api:${version}"
+// Second filter on top of the version lists below: a comma-separated set of '<loader><dataVersion>'
+// entries, e.g. universal.devVersions=fabric4903,neoforge4903. Only listed modules are included,
+// which keeps configuration fast while working on a single target. Empty means "everything below".
+def devVersions = providers.gradleProperty('universal.devVersions').getOrElse('')
+    .split(',')
+    .collect { it.trim() }
+    .findAll { !it.isEmpty() }
+    .toSet()
+
+def includeVersion = { String loader, String version ->
+    if (devVersions.isEmpty() || devVersions.contains(loader + version.replaceFirst('^v', ''))) {
+        include ":${loader}-api:${version}"
+    }
 }
 
 [
@@ -84,7 +69,37 @@ include ':common-api'
     'v4556', //'1.21.10',
     'v4903', //'26.2',
 ].forEach { version ->
-    include ":quilt-api:${version}"
+    includeVersion('fabric', version)
+}
+
+[
+    'v2730', //'1.17.1',
+//  'v2860', //'1.18',
+    'v2865', //'1.18.1',
+    'v2975', //'1.18.2',
+//  'v3105', //'1.19',
+//  'v3117', //'1.19.1',
+    'v3120', //'1.19.2',
+    'v3218', //'1.19.3',
+    'v3337', //'1.19.4',
+//  'v3463', //'1.20',
+    'v3465', //'1.20.1',
+    'v3578', //'1.20.2',
+//  'v3698', //'1.20.3',
+    'v3700', //'1.20.4',
+//  'v3837', //'1.20.5',
+    'v3839', //'1.20.6',
+//  'v3953', //'1.21',
+    'v3955', //'1.21.1',
+//  'v4080', //'1.21.2',
+    'v4082', //'1.21.3',
+    'v4189', //'1.21.4',
+    'v4325', //'1.21.5',
+//  'v4435', //'1.21.6', no module on disk
+    'v4556', //'1.21.10',
+    'v4903', //'26.2',
+].forEach { version ->
+    includeVersion('quilt', version)
 }
 
 [
@@ -113,7 +128,7 @@ include ':common-api'
 ].forEach { version ->
     // Forge is mid-port: ForgeGradle 6 is not Gradle 9 compatible, so its plugin is off the
     // buildscript classpath (build.gradle:4) and these modules cannot configure.
-//  include ":forge-api:${version}"
+//  includeVersion('forge', version)
 }
 
 [
@@ -128,7 +143,7 @@ include ':common-api'
     'v4556', //'1.21.10',
     'v4903', //'26.2',
 ].forEach { version ->
-    include ":neoforge-api:${version}"
+    includeVersion('neoforge', version)
 }
 
 include ':third-party:ftb-chunks-api-v0'
