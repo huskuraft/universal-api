@@ -259,12 +259,20 @@ public abstract class Renderer {
     }
 
     public final void renderQuad(RenderLayer renderLayer, int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4, int offset, int color) {
+        this.renderQuad(renderLayer, (double) x1, y1, x2, y2, x3, y3, x4, y4, offset, color);
+    }
+
+    public final void renderQuad(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4, int offset, int color) {
+        this.renderQuad(RenderLayers.GUI, x1, y1, x2, y2, x3, y3, x4, y4, offset, color);
+    }
+
+    public final void renderQuad(RenderLayer renderLayer, double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4, int offset, int color) {
         var buffer = this.vertexBuffer(renderLayer);
         var pose = lastMatrixPose();
-        buffer.vertex(pose, x1, y1, offset).color(color).endVertex();
-        buffer.vertex(pose, x2, y2, offset).color(color).endVertex();
-        buffer.vertex(pose, x3, y3, offset).color(color).endVertex();
-        buffer.vertex(pose, x4, y4, offset).color(color).endVertex();
+        buffer.vertex(pose, (float) x1, (float) y1, offset).color(color).endVertex();
+        buffer.vertex(pose, (float) x2, (float) y2, offset).color(color).endVertex();
+        buffer.vertex(pose, (float) x3, (float) y3, offset).color(color).endVertex();
+        buffer.vertex(pose, (float) x4, (float) y4, offset).color(color).endVertex();
     }
 
     public final void renderQuad(RenderLayer renderLayer, Vector3d v1, Vector3d v2, Vector3d v3, Vector3d v4, int uv2, int color, Direction normal) {
