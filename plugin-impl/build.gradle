@@ -1,0 +1,116 @@
+// Loader-specific implementations of the plugin-api interfaces, registered with @AutoService and
+// resolved at runtime by PlatformLoader. They live here rather than in <loader>-api so those stay
+// free of any third-party integration: the dependency runs impl -> api, never the reverse.
+//
+// Layout is plugin-impl/<integration>-<loader>/vNNNN, where NNNN is the lowest data version the
+// variant covers — the same meaning as third-party/ and the loader modules. Far fewer variants are
+// needed than there are Minecraft versions, because these classes only ever *name* Minecraft types
+// (they call no Minecraft method), and both intermediary ids and official class names are stable.
+subprojects {
+    // 'subprojects' reaches every descendant, so skip the <integration>-<loader> grouping projects.
+    if (!project.hasProperty('loader_name')) {
+        return
+    }
+
+    apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+    apply plugin: 'com.gradleup.shadow'
+
+    def unobfuscated = project.unobfuscated.toBoolean()
+    def integration = project.parent.name - "-${project.loader_name}"
+
+    // Loom supplies Minecraft for every loader here, not just Fabric: these modules need the game
+    // only to type-check the stub signatures, and Loom's named mappings are the Mojang official
+    // names that Forge/NeoForge also compile against.
+    if (unobfuscated) {
+        apply plugin: 'net.fabricmc.fabric-loom'
+    } else {
+        apply plugin: 'net.fabricmc.fabric-loom-remap'
+    }
+
+    group = "dev.huskuraft.universal.${project.parent.name}"
+    version = rootProject.version
+
+    repositories {
+        mavenCentral()
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+    }
+
+    java {
+        def javaVersion = JavaVersion.toVersion(project.java_version)
+        sourceCompatibility = javaVersion
+        targetCompatibility = javaVersion
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(javaVersion.getMajorVersion())
+        }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${project.minecraft_version}"
+        if (!unobfuscated) {
+            mappings loom.officialMojangMappings()
+        }
+
+        // The stub variant matching this module's era, and the interfaces being implemented.
+        compileOnly project(":third-party:${integration}-api:${project.name}")
+        implementation project(":plugin-api:${integration}")
+        implementation project(':common-api')
+
+        compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+        annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+        compileOnly 'com.google.auto.service:auto-service:1.1.1'
+    }
+
+    base {
+        archivesName = "${project.parent.name}-api-${project.minecraft_version}"
+    }
+
+    // Same relocation the loader modules apply, so PlatformLoader still sees a '.fabric.' /
+    // '.forge.' / '.neoforge.' marker in the service class name and picks the right one.
+    shadowJar {
+        configurations = []
+        mergeServiceFiles()
+        relocate 'dev.huskuraft.universal.vanilla', "dev.huskuraft.universal.${project.loader_name}"
+        archiveClassifier.set('')
+    }
+
+    // Only Fabric on obfuscated Minecraft needs the named -> intermediary remap; Forge/NeoForge run
+    // on official names, and 26.1+ ships unobfuscated.
+    def needsRemap = project.loader_name == 'fabric' && !unobfuscated
+    if (needsRemap) {
+        shadowJar {
+            archiveClassifier.set('dev-shadow')
+            finalizedBy project.tasks.remapJar
+        }
+        remapJar {
+            dependsOn project.tasks.shadowJar
+            inputFile = project.tasks.shadowJar.archiveFile
+        }
+    }
+
+    def outputJar = needsRemap ? tasks.remapJar : tasks.shadowJar
+
+    publishing {
+        publications {
+            register('maven', MavenPublication) {
+                artifactId = "${project.parent.name}-api"
+                artifact(outputJar) {
+                    classifier "${project.minecraft_version}"
+                }
+            }
+        }
+        repositories {
+            maven {
+                name = "Huskuraft"
+                url = "https://repo.huskuraft.dev/releases"
+                credentials {
+                    username = System.getenv("MAVEN_USERNAME")
+                    password = System.getenv("MAVEN_PASSWORD")
+                }
+            }
+        }
+    }
+}

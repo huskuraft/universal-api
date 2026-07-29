@@ -16,6 +16,10 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   (`ftb-chunks` → `dev.huskuraft.universal:ftb-chunks-plugin-api`, `open-pac` likewise). Kept out
   of `common-api` so it stays generic, and out of `third-party/` because these are *our*
   interfaces and must be publishable. They depend on `common-api` only — never on the stubs.
+- `plugin-impl/<integration>-<loader>/vNNNN` — the `@AutoService` implementations bridging a
+  `plugin-api` interface to a `third-party` stub, published as e.g.
+  `dev.huskuraft.universal:ftb-chunks-fabric-api`. Kept out of the loader modules so those carry no
+  third-party integration at all; the dependency runs impl → api, never the reverse.
 - `fabric-api/`, `quilt-api/`, `forge-api/`, `neoforge-api/` — one Gradle subproject per
   Minecraft version, named after the Minecraft *data version* (e.g. `v4556` = 1.21.10).
   Each implements `common-api` for that loader + MC version.
@@ -108,6 +112,27 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - `third-party/build.gradle` configures stubs via `subprojects`, which reaches every descendant,
   so it skips any project without a `plugin_id` property (i.e. the `<integration>` grouping
   projects).
+
+## Plugin integrations
+Three layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
+
+- `plugin-api/<integration>` — the interfaces a consumer calls. Zero Minecraft and zero
+  third-party types, so **one artifact covers every loader and MC version**.
+- `third-party/<integration>-api/vNNNN` — `compileOnly` upstream stubs, never published.
+- `plugin-impl/<integration>-<loader>/vNNNN` — the `@AutoService` bridge. Built with Loom on every
+  loader (it only needs Minecraft to type-check stub signatures, and Loom's named mappings are the
+  official names Forge/NeoForge compile against), then relocated `vanilla` → `${loader}` so
+  `PlatformLoader` still sees a `.fabric.`/`.forge.`/`.neoforge.` marker in the service entry.
+  Only Fabric on obfuscated Minecraft gets a `remapJar`.
+
+- **Never reintroduce a `dev.ftb.*` / `xaero.pac.*` import into `<loader>-api`.** The impls must not
+  touch `vanilla.core.MinecraftConvertor` either — that is an internal, relocated, per-version class,
+  and depending on it is what previously forced one impl copy per Minecraft version. Convert
+  coordinates through the plugin-api types instead (`world.getDimensionId().reference()`,
+  `blockPosition.x() >> 4`).
+- Far fewer variants are needed than there are MC versions: these classes only *name* Minecraft
+  types and call no Minecraft method, so intermediary ids and official class names stay valid across
+  a whole era. 12 modules cover what used to be 238 duplicated source files.
 
 ## Dev-only properties
 Two root `gradle.properties` keys tune the build for local development. Both are **committed

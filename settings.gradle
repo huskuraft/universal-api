@@ -32,6 +32,21 @@ include ':common-api'
 include ':plugin-api:ftb-chunks'
 include ':plugin-api:open-pac'
 
+// plugin-impl/<integration>-<loader>/vNNNN — the @AutoService implementations, discovered from
+// disk exactly like third-party/ below.
+file('plugin-impl').listFiles()
+    .findAll { it.directory }
+    .sort { it.name }
+    .each { module ->
+        include ":plugin-impl:${module.name}"
+        module.listFiles()
+            .findAll { it.directory && it.name ==~ /v\d+/ }
+            .sort { it.name }
+            .each { variant ->
+                include ":plugin-impl:${module.name}:${variant.name}"
+            }
+    }
+
 // Second filter on top of the version lists below: a comma-separated set of '<loader><dataVersion>'
 // entries, e.g. universal.devVersions=fabric4903,neoforge4903. Only listed modules are included,
 // which keeps configuration fast while working on a single target. Empty means "everything below".

@@ -116,8 +116,6 @@ class UniversalLibraryPlugin implements Plugin<Project> {
             implementation project.project(':common-api')
             implementation project.project(':plugin-api:ftb-chunks')
             implementation project.project(':plugin-api:open-pac')
-            compileOnly project.project(getStubPath(project, 'ftb-chunks-api'))
-            compileOnly project.project(getStubPath(project, 'open-pac-api'))
             compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
             annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
