@@ -39,10 +39,6 @@ class UniversalNeoForgePlugin implements Plugin<Project> {
             }
         }
 
-//        project.sourceSets.main.java {
-//            srcDir "${project(":common-api").projectDir}/src/main/java"
-//        }
-
     }
 
 }

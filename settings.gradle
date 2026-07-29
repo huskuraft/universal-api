@@ -50,7 +50,7 @@ include ':common-api'
     'v4082', //'1.21.3',
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
-    'v4435', //'1.21.6',
+//  'v4435', //'1.21.6', no module on disk
     'v4556', //'1.21.10',
     'v4903', //'26.2',
 ].forEach { version ->
@@ -80,7 +80,7 @@ include ':common-api'
     'v4082', //'1.21.3',
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
-    'v4435', //'1.21.6',
+//  'v4435', //'1.21.6', no module on disk
     'v4556', //'1.21.10',
     'v4903', //'26.2',
 ].forEach { version ->
@@ -111,7 +111,9 @@ include ':common-api'
 //  'v4189', //'1.21.4',
 //  'v4325', //'1.21.5',
 ].forEach { version ->
-    include ":forge-api:${version}"
+    // Forge is mid-port: ForgeGradle 6 is not Gradle 9 compatible, so its plugin is off the
+    // buildscript classpath (build.gradle:4) and these modules cannot configure.
+//  include ":forge-api:${version}"
 }
 
 [
@@ -122,7 +124,7 @@ include ':common-api'
     'v4082', //'1.21.3',
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
-    'v4435', //'1.21.6',
+//  'v4435', //'1.21.6', no module on disk
     'v4556', //'1.21.10',
     'v4903', //'26.2',
 ].forEach { version ->

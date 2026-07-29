@@ -32,6 +32,27 @@ class UniversalLibraryPlugin implements Plugin<Project> {
         return dataVersion >= UNOBFUSCATED_DATA_VERSION
     }
 
+    /**
+     * Sibling mod checkouts whose sources are compiled into the loader modules for dogfooding
+     * during development, configured via the comma-separated 'universal.devMods' property.
+     *
+     * Paths are resolved against the root project and silently skipped when missing, and the
+     * mods are consumed as plain source directories rather than Gradle projects, so neither
+     * settings.gradle nor the mod's own build script is involved. That keeps universal-api
+     * buildable on its own, without a hard dependency on any of its consumers.
+     */
+    static List<File> getDevModRoots(Project project) {
+        def paths = project.findProperty('universal.devMods')
+        if (!paths) {
+            return []
+        }
+        return paths.toString().split(',')
+            .collect { it.trim() }
+            .findAll { !it.isEmpty() }
+            .collect { project.rootProject.file(it) }
+            .findAll { it.directory }
+    }
+
     void apply(Project project) {
         project.pluginManager.apply('java-library')
         project.pluginManager.apply('maven-publish')
@@ -66,8 +87,20 @@ class UniversalLibraryPlugin implements Plugin<Project> {
 
         }
 
+        // The shadowed variant, where night-config is relocated to
+        // dev.huskuraft.universal.api.nightconfig. Dev mod sources are compiled against the same
+        // view that ships at runtime, so their imports resolve. Transitives are dropped because
+        // the shadowJar already embeds them under the relocated package.
+        def commonApi = project.dependencies.project(
+            path: ':common-api',
+            configuration: 'shadowRuntimeElements'
+        )
+        commonApi.transitive = false
+
         project.dependencies {
-            compileOnly project.project(':common-api')
+            // Not 'shadow': the loader jars are libraries that a consumer fuses with common-api,
+            // so common-api must stay on the classpath without being bundled.
+            implementation commonApi
             // The stubs mirror Minecraft types in their signatures, so 26.1+ needs its own
             // variant (Identifier instead of ResourceLocation, Java 25 instead of 17).
             if (isUnobfuscated(dataVersion)) {
@@ -101,9 +134,17 @@ class UniversalLibraryPlugin implements Plugin<Project> {
 
         }
 
+        def devModRoots = getDevModRoots(project)
+
+        project.sourceSets.main.java {
+            devModRoots.each { srcDir new File(it, 'src/main/java') }
+        }
+
         project.processResources {
 
             duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
+            devModRoots.each { from new File(it, 'src/main/resources') }
 
             filesMatching(['fabric.mod.json', 'META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
                 expand project.properties
