@@ -73,11 +73,11 @@ subprojects {
 
         // Each loader gets its own toolchain, same as build-logic's per-loader plugins.
         //
-        // Forge is the exception: ForgeGradle 6 is not Gradle 9 compatible, so it lives in its own
-        // Gradle build under forge/ and is not on this build's classpath at all. Loom stands in as a
-        // plain Minecraft provider — these modules only *name* Minecraft types, and Loom's named
-        // mappings are the same Mojang official names Forge compiles against, so the output is
-        // correct either way, and it keeps plugins/ inside the single Gradle 9 build.
+        // Forge is the exception: ForgeGradle 7 provisions Minecraft by decompiling and recompiling
+        // it through Mavenizer, minutes of work these modules have no use for since they only
+        // *name* Minecraft types and call no method on them. Loom stands in as a plain Minecraft
+        // provider — its named mappings are the same Mojang official names Forge compiles against,
+        // so the output is correct either way.
         if (loader == 'neoforge') {
             apply plugin: 'net.neoforged.gradle.userdev'
 

@@ -58,8 +58,7 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - Directory name `vNNNN` = Minecraft's data/world version (e.g. `v4556` → 1.21.10). Each
   module's `gradle.properties` sets `minecraft_version` and loader version.
 - A version is included only if it passes **two** filters. First, it must be uncommented in the
-  matching per-loader array in `settings.gradle` (`settings.gradle:45-146`); the forge array is
-  fully commented out (mid-port, ForgeGradle 6 is not Gradle 9 compatible). Directories for
+  matching per-loader array in `settings.gradle` (`settings.gradle:45-146`). Directories for
   other versions exist on disk but are dead weight until re-enabled.
 - Second, `universal.devVersions` narrows that set further — see "Dev versions" below.
 - To add/re-enable a version: uncomment its entry in `settings.gradle`, make sure the `vNNNN`
@@ -69,6 +68,37 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   actual Quilt-flavored implementation (e.g. `QuiltPlatform`) lives inside the matching
   `fabric/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
   `PlatformLoader` runtime resolution above.
+
+## Forge runs on ForgeGradle 7
+- ForgeGradle 6 tops out at Gradle 8.14.4 — it targets the Gradle 8.1 API through Artifactural,
+  which Gradle 9 removed — so the forge modules use **ForgeGradle 7** (`build.gradle:4-9`),
+  which requires Gradle 9.3+ and is happy on the repo's 9.5.1 wrapper. Do not reintroduce FG6,
+  and do not split `forge/` into a second Gradle root on an 8.x wrapper to keep it: that was
+  tried in `88f857a` and reverted, because the premise below turned out to be wrong.
+- FG7 has no `reobf` at all. The named → SRG pass is the standalone `net.minecraftforge.renamer`
+  plugin, so `UniversalForgePlugin` registers `renameShadowJar` for data versions below 3837
+  (1.20.5, where Forge switched to official names at runtime) and both
+  `UniversalLibraryPlugin.groovy:177` and `forge/build.gradle:19` publish that task's output
+  instead of `shadowJar`.
+- **`accesstransformer.cfg` is in official names in source, and that is not a mistake.** FG7
+  access-transforms *after* Mavenizer has remapped to official, so an SRG-named cfg silently
+  no-ops and the build fails with ~23 `has protected access` errors. `RenameJar` is given
+  `accessTransformers = true`, which rewrites the cfg into SRG alongside the classes, so the
+  shipped jar still carries the names Forge's runtime expects below 1.20.5. Never convert the
+  source copies back — verify with
+  `unzip -p forge/vNNNN/build/libs/forge-api-*.jar META-INF/accesstransformer.cfg`, which must
+  show `m_`/`f_` names while the source shows readable ones.
+- `jar` → `dev`, `shadowJar` → `dev-shadow`, `renameShadowJar` → no classifier. Three tasks
+  writing `build/libs` otherwise overlap on one file name and Gradle 9 fails
+  `renameShadowJar`'s input validation. Same shape Loom imposes on the fabric modules.
+- FG7 publishes LWJGL on the **java-runtime variants only** (they are OS-specific), so
+  `implementation` alone leaves `org.lwjgl.glfw` off the compile classpath. The
+  `minecraftClientLibraries` configuration re-resolves the Minecraft dependency with
+  `Usage.JAVA_RUNTIME` and folds it into `compileOnly`; that stays correct across versions
+  without pinning an LWJGL version per module.
+- Mavenizer decompiles and recompiles Minecraft on the first configuration of each MC version
+  (~6 min for 1.17.1), cached afterwards under `~/.gradle/caches/minecraftforge/forgegradle`
+  and `.gradle/mavenizer`. Only `forge/v2730` has actually been through it so far.
 
 ## The common module's relocated jar
 - `ConfigSerializer` and `ConfigFileStorage` expose night-config types in their signatures, and
@@ -173,12 +203,12 @@ uncommitted `gradle.properties` change.
   and `universal.devVersions`); add `-Puniversal.devVersions= -Puniversal.devMods=` for a full,
   dogfood-free build.
 - `./gradlew test` — there are effectively no active tests today (a stub
-  `forge/v3955/src/test` exists but that module isn't included in the build).
+  `forge/v3955/src/test` exists, and that module has no test wiring).
 - `./gradlew :fabric:v4556:runClient` — launch a dev Minecraft client for manual testing
-  (standard Fabric Loom task); equivalent `runClient`/`runServer` tasks exist once
-  Forge/NeoForge modules are wired in.
-- `./gradlew publish` — publishes each subproject's shadowJar/remapJar to the Huskuraft Maven
-  repo; requires `MAVEN_USERNAME`/`MAVEN_PASSWORD` env vars.
+  (standard Fabric Loom task); the forge modules get `runClient`/`runServer`/`runGameTestServer`
+  from ForgeGradle 7's `minecraft { runs { register(...) } }` block.
+- `./gradlew publish` — publishes each subproject's shadowJar/remapJar/renameShadowJar to the
+  Huskuraft Maven repo; requires `MAVEN_USERNAME`/`MAVEN_PASSWORD` env vars.
 - `gradle.properties` sets `org.gradle.daemon=false` and `-Xmx16G` — builds are heavy (many MC
   versions get decompiled/compiled) and intentionally run without a persistent daemon.
 - **NEVER delete build output.** Do not `rm -rf` any `build/` directory or its contents (e.g.

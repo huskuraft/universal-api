@@ -149,9 +149,7 @@ def includeVersion = { String loader, String version ->
 //  'v4189', //'1.21.4',
 //  'v4325', //'1.21.5',
 ].forEach { version ->
-    // Forge is mid-port: ForgeGradle 6 is not Gradle 9 compatible, so its plugin is off the
-    // buildscript classpath (build.gradle:4) and these modules cannot configure.
-//  includeVersion('forge', version)
+    includeVersion('forge', version)
 }
 
 [

@@ -16,7 +16,9 @@ publishing {
             artifactId = "${project.loader_name}-api"
             subprojects.forEach { subproject ->
                 subproject.afterEvaluate {
-                    artifact(subproject.tasks.shadowJar) {
+                    // ForgeGradle 7 dropped reobf, so below 1.20.5 the shipped jar is the renamer
+                    // plugin's output and shadowJar is only the named-mappings intermediate.
+                    artifact(subproject.tasks.findByName('renameShadowJar') ?: subproject.tasks.shadowJar) {
                         classifier "${subproject.minecraft_version}"
                     }
                 }

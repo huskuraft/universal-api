@@ -172,9 +172,11 @@ class UniversalLibraryPlugin implements Plugin<Project> {
 
 
         // Unobfuscated Minecraft (26.1+) has no remapJar task, the shadowJar is already final.
+        // Forge below 1.20.5 still ships SRG names, and ForgeGradle 7 replaced reobf with the
+        // renamer plugin, so UniversalForgePlugin registers 'renameShadowJar' for those versions.
         def outputJar = project.loader_name == 'fabric' && !isUnobfuscated(dataVersion)
             ? project.tasks.remapJar
-            : project.tasks.shadowJar
+            : project.tasks.findByName('renameShadowJar') ?: project.tasks.shadowJar
 
         project.artifacts {
             archives(outputJar)
