@@ -43,7 +43,8 @@ public abstract class MinecraftMixin {
         }
     }
 
-    @Inject(method = "pickBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;hasControlDown()Z"), allow = 1, cancellable = true)
+    // Renamed from pickBlock in 26.1; it still routes through hasControlDown().
+    @Inject(method = "pickBlockOrEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;hasControlDown()Z"), allow = 1, cancellable = true)
     private void onPlayerPickBlock(CallbackInfo ci) {
         if (InteractionInputEvents.PICK_BLOCK.invoker().onPickBlock(player, InteractionHand.MAIN_HAND)) {
             ci.cancel();

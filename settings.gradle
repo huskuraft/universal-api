@@ -52,6 +52,7 @@ include ':common-api'
     'v4325', //'1.21.5',
     'v4435', //'1.21.6',
     'v4556', //'1.21.10',
+    'v4903', //'26.2',
 ].forEach { version ->
     include ":fabric-api:${version}"
 }
@@ -129,6 +130,8 @@ include ':common-api'
 include ':third-party:ftb-chunks-api-v0'
 include ':third-party:ftb-chunks-api-v1'
 include ':third-party:open-pac-api-v0'
+// v1 targets 26.1+, where Minecraft renamed ResourceLocation to Identifier.
+include ':third-party:open-pac-api-v1'
 
 includeBuild 'build-logic'
 

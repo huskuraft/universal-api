@@ -46,7 +46,7 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
     }
 
     @Override
-    public void render(GuiGraphicsExtractor minecraftRenderer, int i, int j, float f) {
+    public void extractRenderState(GuiGraphicsExtractor minecraftRenderer, int i, int j, float f) {
         var renderer = new MinecraftRenderer(minecraftRenderer);
         proxy.render(renderer, i, j, f);
         proxy.renderOverlay(renderer, i, j, f);
@@ -94,7 +94,8 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
 
     @Override
     public boolean charTyped(CharacterEvent characterEvent) {
-        return proxy.onCharTyped((char) characterEvent.codepoint(), characterEvent.modifiers());
+        // CharacterEvent no longer carries modifiers since 26.1.
+        return proxy.onCharTyped((char) characterEvent.codepoint(), 0);
     }
 
     //    @Override

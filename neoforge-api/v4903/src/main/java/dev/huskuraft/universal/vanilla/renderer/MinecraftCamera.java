@@ -11,7 +11,7 @@ public record MinecraftCamera(
 
     @Override
     public Vector3d position() {
-        return MinecraftConvertor.fromPlatformVector3d(refs.getPosition());
+        return MinecraftConvertor.fromPlatformVector3d(refs.position());
     }
 
     @Override
@@ -21,7 +21,7 @@ public record MinecraftCamera(
 
     @Override
     public float eyeHeight() {
-        return refs.getEntity().getEyeHeight();
+        return refs.entity().getEyeHeight();
     }
 
 }

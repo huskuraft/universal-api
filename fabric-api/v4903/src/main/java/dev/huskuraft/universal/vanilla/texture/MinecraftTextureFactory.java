@@ -38,7 +38,7 @@ public final class MinecraftTextureFactory implements TextureFactory {
 
     @Override
     public TextureSprite getDemoBackgroundTextureSprite() {
-        return createTextureSprite(Identifier.withDefaultNamespace("textures/gui/demo_background.png"), null, 248, 166, 0, 0, 256, 256, new SpriteScaling.NineSlice(248, 166, 6));
+        return createTextureSprite(Identifier.withDefaultNamespace("recipe_book/overlay_recipe"));
     }
 
     public TextureSprite createTextureSprite(Identifier texture, Identifier name, int width, int height, int x, int y, int textureWidth, int textureHeight, SpriteScaling scaling) {

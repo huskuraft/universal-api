@@ -22,43 +22,58 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.Level;
 
 public class MinecraftRenderer extends Renderer {
 
-    private static final RandomSource RAND = RandomSource.create();
     private final Minecraft minecraftClient;
+    private final ModelBlockRenderer minecraftBlockRenderer;
+    /**
+     * Scratch pose reused while replaying block quads. Custom geometry callbacks run one at a
+     * time on the render thread, so a single instance is enough.
+     */
+    private final PoseStack.Pose blockQuadPose = new PoseStack.Pose();
     private final PoseStack minecraftMatrixStack;
-    private final MultiBufferSource.BufferSource minecraftBufferSource;
+    private final SubmitNodeCollector minecraftSubmitNodeCollector;
     private final GuiGraphicsExtractor minecraftRendererProvider;
     private final MatrixStack matrixStack;
     private final BufferSource bufferSource;
+    private final MinecraftBufferSource minecraftBufferSource;
     private final MinecraftGuiBufferSource minecraftGuiBufferSource;
 
-    public MinecraftRenderer(PoseStack minecraftMatrixStack) {
+    public MinecraftRenderer(PoseStack minecraftMatrixStack, SubmitNodeCollector minecraftSubmitNodeCollector) {
         this.minecraftClient = Minecraft.getInstance();
+        this.minecraftBlockRenderer = new ModelBlockRenderer(
+                minecraftClient.options.ambientOcclusion().get(),
+                false,
+                minecraftClient.getBlockColors());
         this.minecraftMatrixStack = minecraftMatrixStack;
-        this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        this.minecraftSubmitNodeCollector = minecraftSubmitNodeCollector;
         this.minecraftRendererProvider = null;
         this.matrixStack = new MinecraftMatrixStack(minecraftMatrixStack);
-        this.bufferSource = new MinecraftBufferSource(minecraftBufferSource);
+        this.minecraftBufferSource = new MinecraftBufferSource(minecraftSubmitNodeCollector);
+        this.bufferSource = minecraftBufferSource;
         this.minecraftGuiBufferSource = null;
     }
 
     public MinecraftRenderer(GuiGraphicsExtractor minecraftRendererProvider) {
         this.minecraftClient = Minecraft.getInstance();
+        this.minecraftBlockRenderer = new ModelBlockRenderer(
+                minecraftClient.options.ambientOcclusion().get(),
+                false,
+                minecraftClient.getBlockColors());
         this.minecraftMatrixStack = new PoseStack();
-        this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        this.minecraftSubmitNodeCollector = null;
         this.minecraftRendererProvider = minecraftRendererProvider;
         this.matrixStack = new MinecraftGuiMatrixStack(minecraftMatrixStack, minecraftRendererProvider.pose());
         this.minecraftGuiBufferSource = new MinecraftGuiBufferSource(minecraftRendererProvider.guiRenderState);
         this.bufferSource = minecraftGuiBufferSource;
+        this.minecraftBufferSource = null;
     }
 
     @Override
@@ -114,8 +129,8 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void flush() {
-        if (minecraftRendererProvider == null) {
-            minecraftBufferSource.endBatch();
+        if (minecraftBufferSource != null) {
+            minecraftBufferSource.end();
         }
     }
 
@@ -125,35 +140,33 @@ public class MinecraftRenderer extends Renderer {
         var minecraftText = (Component) text.reference();
         if (minecraftRendererProvider != null) {
             color = ARGB.multiply(color, minecraftGuiBufferSource.getShaderColor());
-            minecraftRendererProvider.drawString(minecraftTypeface, minecraftText, x, y, color, shadow);
+            minecraftRendererProvider.text(minecraftTypeface, minecraftText, x, y, color, shadow);
             return minecraftTypeface.width(minecraftText);
         }
-        minecraftTypeface.drawInBatch(minecraftText,
+        // Since 26.1 level-space text is queued through the submit node collector rather than
+        // written straight into a buffer source.
+        minecraftSubmitNodeCollector.submitText(
+                minecraftMatrixStack,
                 x,
                 y,
-                color,
+                minecraftText.getVisualOrderText(),
                 shadow,
-                minecraftMatrixStack.last().pose(),
-                minecraftBufferSource,
                 seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
+                lightMap,
+                color,
                 backgroundColor,
-                lightMap);
+                0);
         return minecraftTypeface.width(minecraftText);
     }
 
     @Override
     public void renderItem(ItemStack stack, int x, int y) {
-////        RenderSystem.getModelViewStack().pushPose();
-////        RenderSystem.getModelViewStack().mulPoseMatrix(minecraftMatrixStack.last().pose());
-////        RenderSystem.applyModelViewMatrix();
-        minecraftRendererProvider.renderItem(stack.reference(), x, y);
-////        RenderSystem.getModelViewStack().popPose();
-////        RenderSystem.applyModelViewMatrix();
+        minecraftRendererProvider.item(stack.reference(), x, y);
     }
 
     @Override
     public void renderTooltip(Typeface typeface, List<Text> list, int x, int y) {
-        minecraftRendererProvider.renderTooltip(
+        minecraftRendererProvider.tooltip(
                 typeface.reference(),
                 list.stream()
                         .map(text -> ClientTooltipComponent.create(((Component) text.reference()).getVisualOrderText()))
@@ -167,23 +180,32 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void renderBlockState(RenderLayer renderLayer, World world, BlockPosition blockPosition, BlockState blockState) {
-        var minecraftBlockRenderer = minecraftClient.getBlockRenderer();
-        var minecraftWorld = (Level) world.reference();
+        var minecraftWorld = (BlockAndTintGetter) world.reference();
         var minecraftRenderLayer = (RenderType) renderLayer.reference();
         var minecraftBlockState = (net.minecraft.world.level.block.state.BlockState) blockState.reference();
         var minecraftBlockPosition = MinecraftConvertor.toPlatformBlockPosition(blockPosition);
+        var minecraftBlockModel = minecraftClient.getModelManager().getBlockStateModelSet().get(minecraftBlockState);
+        var seed = minecraftBlockState.getSeed(minecraftBlockPosition);
 
-        minecraftBlockRenderer.getModelRenderer().tesselateBlock(
-                minecraftWorld,
-                minecraftBlockRenderer.getBlockModel(minecraftBlockState).collectParts(RAND),
-                minecraftBlockState,
-                minecraftBlockPosition,
+        minecraftSubmitNodeCollector.submitCustomGeometry(
                 minecraftMatrixStack,
-                minecraftBufferSource.getBuffer(minecraftRenderLayer),
-                false,
-//                RAND,
-//                minecraftBlockState.getSeed(minecraftBlockPosition),
-                OverlayTexture.NO_OVERLAY);
+                minecraftRenderLayer,
+                (pose, buffer) -> minecraftBlockRenderer.tesselateBlock(
+                        (x, y, z, quad, instance) -> {
+                            // Pose#set copies the submitted normal matrix verbatim, unlike
+                            // PoseStack#mulPose which throws it away and recomputes it.
+                            blockQuadPose.set(pose);
+                            blockQuadPose.translate(x, y, z);
+                            buffer.putBakedQuad(blockQuadPose, quad, instance);
+                        },
+                        0,
+                        0,
+                        0,
+                        minecraftWorld,
+                        minecraftBlockPosition,
+                        minecraftBlockState,
+                        minecraftBlockModel,
+                        seed));
     }
 
     @Override
@@ -192,19 +214,16 @@ public class MinecraftRenderer extends Renderer {
         var minecraftBlockEntity = (net.minecraft.world.level.block.entity.BlockEntity) blockEntity.reference();
 
         minecraftBlockEntity.setLevel(world.reference());
-        var renderState = minecraftBlockEntityRenderDispatcher.tryExtractRenderState(minecraftBlockEntity, 0f, null);
+        var renderState = minecraftBlockEntityRenderDispatcher.tryExtractRenderState(minecraftBlockEntity, 0f, null, false);
         if (renderState == null) {
             return;
         }
         minecraftBlockEntityRenderDispatcher.submit(
                 renderState,
                 minecraftMatrixStack,
-                minecraftClient.gameRenderer.getSubmitNodeStorage(),
-                minecraftClient.gameRenderer.getLevelRenderState().cameraRenderState
+                minecraftSubmitNodeCollector,
+                minecraftClient.gameRenderer.gameRenderState().levelRenderState.cameraRenderState
         );
-
-
     }
-
 
 }

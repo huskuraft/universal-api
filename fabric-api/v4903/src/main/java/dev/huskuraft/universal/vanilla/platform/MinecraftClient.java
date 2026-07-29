@@ -39,31 +39,31 @@ public record MinecraftClient(
 
     @Override
     public Camera getCamera() {
-        return new MinecraftCamera(refs.gameRenderer.getMainCamera());
+        return new MinecraftCamera(refs.gameRenderer.mainCamera());
     }
 
     @Override
     public Screen getPanel() {
-        if (refs.screen == null) {
+        if (refs.gui.screen() == null) {
             return null;
         }
-        if (refs.screen instanceof MinecraftProxyScreen proxyScreen) {
+        if (refs.gui.screen() instanceof MinecraftProxyScreen proxyScreen) {
             return proxyScreen.getProxy();
         }
-        return new MinecraftScreen(refs.screen);
+        return new MinecraftScreen(refs.gui.screen());
     }
 
     @Override
     public void setPanel(Screen screen) {
         if (screen == null) {
-            refs.setScreen(null);
+            refs.setScreenAndShow(null);
             return;
         }
         if (screen instanceof MinecraftScreen minecraftScreen) {
-            refs.setScreen(minecraftScreen.refs());
+            refs.setScreenAndShow(minecraftScreen.refs());
             return;
         }
-        refs.setScreen(new MinecraftProxyScreen(screen));
+        refs.setScreenAndShow(new MinecraftProxyScreen(screen));
 
     }
 

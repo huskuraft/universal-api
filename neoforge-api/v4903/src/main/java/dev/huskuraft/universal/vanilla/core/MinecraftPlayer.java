@@ -79,7 +79,12 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
 
     @Override
     public void sendMessage(Text message, boolean actionBar) {
-        refs.displayClientMessage(message.reference(), actionBar);
+        // 26.1 split displayClientMessage(Component, boolean) into two dedicated methods.
+        if (actionBar) {
+            refs.sendOverlayMessage(message.reference());
+        } else {
+            refs.sendSystemMessage(message.reference());
+        }
     }
 
     @Override

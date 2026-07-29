@@ -79,7 +79,7 @@ public final class MinecraftGuiVertexBuffer implements VertexBuffer {
         vertices.add(current.withColor(ARGB.multiply(current.color(), shaderColor)));
         current = null;
         if (vertices.size() == 4) {
-            renderState.submitGuiElement(new Element(pipeline, textureSetup, textured, List.copyOf(vertices), scissorArea));
+            renderState.addGuiElement(new Element(pipeline, textureSetup, textured, List.copyOf(vertices), scissorArea));
             vertices.clear();
         }
     }

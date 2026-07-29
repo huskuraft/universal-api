@@ -11,7 +11,6 @@ import dev.huskuraft.universal.api.platform.LoaderType;
 import dev.huskuraft.universal.api.platform.Mod;
 import dev.huskuraft.universal.api.platform.Platform;
 import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.impl.FabricLoaderImpl;
 
 @AutoService(Platform.class)
 public class FabricPlatform implements Platform {
@@ -23,12 +22,19 @@ public class FabricPlatform implements Platform {
 
     @Override
     public String getLoaderVersion() {
-        return FabricLoaderImpl.VERSION;
+        return getModVersion("fabricloader");
     }
 
     @Override
     public String getGameVersion() {
-        return FabricLoaderImpl.INSTANCE.getGameProvider().getRawGameVersion();
+        return getModVersion("minecraft");
+    }
+
+    private static String getModVersion(String modId) {
+        return FabricLoader.getInstance()
+                .getModContainer(modId)
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("unknown");
     }
 
     @Override

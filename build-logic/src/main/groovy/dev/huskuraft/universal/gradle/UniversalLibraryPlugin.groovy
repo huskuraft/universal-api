@@ -60,7 +60,13 @@ class UniversalLibraryPlugin implements Plugin<Project> {
 
         project.dependencies {
             compileOnly project.project(':common-api')
-            compileOnly project.project(':third-party:open-pac-api-v0')
+            // The stubs mirror Minecraft types in their signatures, so 26.1+ needs its own
+            // variant (Identifier instead of ResourceLocation, Java 25 instead of 17).
+            if (isUnobfuscated(dataVersion)) {
+                compileOnly project.project(':third-party:open-pac-api-v1')
+            } else {
+                compileOnly project.project(':third-party:open-pac-api-v0')
+            }
             if (dataVersion < 3442) {
                 compileOnly project.project(':third-party:ftb-chunks-api-v0')
             } else {

@@ -30,9 +30,14 @@ public final class MinecraftGuiBufferSource implements BufferSource {
     public VertexBuffer getBuffer(RenderLayer renderLayer) {
         var renderType = (RenderType) renderLayer.reference();
         var texture = renderLayer.texture();
-        var textureSetup = texture == null
-                ? TextureSetup.noTexture()
-                : TextureSetup.singleTexture(Minecraft.getInstance().getTextureManager().getTexture(texture.<Identifier>reference()).getTextureView());
+        TextureSetup textureSetup;
+        if (texture == null) {
+            textureSetup = TextureSetup.noTexture();
+        } else {
+            // Since 26.1 the texture view and its sampler are supplied separately.
+            var minecraftTexture = Minecraft.getInstance().getTextureManager().getTexture(texture.<Identifier>reference());
+            textureSetup = TextureSetup.singleTexture(minecraftTexture.getTextureView(), minecraftTexture.getSampler());
+        }
         return new MinecraftGuiVertexBuffer(
                 refs,
                 renderType.pipeline(),

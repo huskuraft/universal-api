@@ -139,7 +139,7 @@ public record MinecraftBlockState(net.minecraft.world.level.block.state.BlockSta
 
     @Override
     public Map<Property, PropertyValue> getPropertiesMap() {
-        return refs.getValues().entrySet().stream().collect(Collectors.toMap(entry -> new MinecraftProperty(entry.getKey()), entry -> new MinecraftPropertyValue(entry.getValue())));
+        return refs.getValues().collect(Collectors.toMap(value -> new MinecraftProperty(value.property()), value -> new MinecraftPropertyValue(value.value())));
     }
 
     @Override

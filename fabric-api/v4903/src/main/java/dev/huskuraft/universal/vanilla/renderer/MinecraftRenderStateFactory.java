@@ -1,9 +1,6 @@
 package dev.huskuraft.universal.vanilla.renderer;
 
-import java.util.OptionalDouble;
-
 import com.google.auto.service.AutoService;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.renderer.RenderLayer;
@@ -13,10 +10,36 @@ import dev.huskuraft.universal.api.renderer.VertexFormat;
 import dev.huskuraft.universal.api.renderer.programs.CompositeRenderState;
 import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.OutputTarget;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.TextureTransform;
+import net.minecraft.resources.Identifier;
 
+/**
+ * Builds {@link RenderType}s for Minecraft 26.1+.
+ *
+ * <p>The old {@code RenderType.CompositeState} builder and its {@code *StateShard} classes were
+ * removed when rendering moved to the Vulkan-capable pipeline. Their replacement is
+ * {@link RenderSetup}, which folds most of the shard state into plain flags plus a
+ * {@link com.mojang.blaze3d.pipeline.RenderPipeline}.
+ *
+ * <p>Three pieces of the old model have no 26.1+ equivalent and are therefore dropped:
+ * <ul>
+ *   <li>{@code bufferSize} - buffers are now managed by the render type itself.</li>
+ *   <li>{@code TextureState#mipmap} - mipmapping is a property of the sampler.</li>
+ *   <li>{@code LineState#width} - line width is now a vertex attribute
+ *       ({@code DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH}) rather than pipeline state.</li>
+ * </ul>
+ * {@code TexturingState}'s setup/clear callbacks are likewise gone; the closest analogue is a
+ * {@link TextureTransform} matrix, so the builder's default transform is left in place.
+ */
 @AutoService(RenderStateFactory.class)
 public final class MinecraftRenderStateFactory implements RenderStateFactory {
+
+    /** Sampler slot the mod's shaders declare for their primary texture. */
+    private static final String PRIMARY_SAMPLER = "Sampler0";
 
     @Override
     public RenderLayer createCompositeRenderLayer(String name,
@@ -34,35 +57,41 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
         var pipeline = shader == Shaders.POSITION_TEX
                 ? RenderPipelines.GUI_TEXTURED
                 : MinecraftConvertor.toPlatformRenderPipeline(name, shader, vertexFormat, vertexFormatMode, state);
-        var layer = RenderType.create(
-                name,
-                bufferSize,
-                affectsCrumbling,
-                sortOnUpload,
-                pipeline,
-                RenderType.CompositeState.builder()
-                        .setTextureState(state.textureState().location() == null
-                                ? RenderType.NO_TEXTURE
-                                : new RenderType.TextureStateShard(
-                                 state.textureState().location().reference(),
-                                 state.textureState().mipmap()
-                         ))
-                        .setLightmapState(state.lightmapState().lightmap() ? RenderType.LIGHTMAP : RenderType.NO_LIGHTMAP)
-                        .setOverlayState(state.overlayState().overlay() ? RenderType.OVERLAY : RenderType.NO_OVERLAY)
-                        .setLayeringState(switch (state.layeringState().type()) {
-                            case NO -> RenderType.NO_LAYERING;
-                            case VIEW_OFFSET_Z -> RenderType.VIEW_OFFSET_Z_LAYERING;
-                        })
-                        .setOutputState(switch (state.outputState().target()) {
-                            case NO, TRANSLUCENT, PARTICLES -> RenderType.MAIN_TARGET;
-                            case OUTLINE -> RenderType.OUTLINE_TARGET;
-                            case WEATHER -> RenderType.WEATHER_TARGET;
-                            case ITEM_ENTITY -> RenderType.ITEM_ENTITY_TARGET;
-                        })
-                        .setTexturingState(new RenderType.TexturingStateShard(state.texturingState().name(), state.texturingState().setupState(), state.texturingState().clearState()))
-                        .setLineState(new RenderType.LineStateShard(state.lineState().width() == null ? OptionalDouble.empty() : OptionalDouble.of(state.lineState().width())))
-                        .createCompositeState(state.affectOutline())
-        );
+
+        var setup = RenderSetup.builder(pipeline)
+                .setLayeringTransform(switch (state.layeringState().type()) {
+                    case NO -> LayeringTransform.NO_LAYERING;
+                    case VIEW_OFFSET_Z -> LayeringTransform.VIEW_OFFSET_Z_LAYERING;
+                })
+                .setOutputTarget(switch (state.outputState().target()) {
+                    case NO, TRANSLUCENT, PARTICLES -> OutputTarget.MAIN_TARGET;
+                    case OUTLINE -> OutputTarget.OUTLINE_TARGET;
+                    case WEATHER -> OutputTarget.WEATHER_TARGET;
+                    case ITEM_ENTITY -> OutputTarget.ITEM_ENTITY_TARGET;
+                });
+
+        var texture = state.textureState().location();
+        if (texture != null) {
+            setup.withTexture(PRIMARY_SAMPLER, texture.<Identifier>reference());
+        }
+        if (state.lightmapState().lightmap()) {
+            setup.useLightmap();
+        }
+        if (state.overlayState().overlay()) {
+            setup.useOverlay();
+        }
+        if (affectsCrumbling) {
+            setup.affectsCrumbling();
+        }
+        if (sortOnUpload) {
+            setup.sortOnUpload();
+        }
+        if (state.affectOutline()) {
+            setup.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE);
+        }
+
+        var layer = RenderType.create(name, setup.createRenderSetup());
+
         return new RenderLayer() {
             @Override
             public Object refs() {

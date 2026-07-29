@@ -1,7 +1,6 @@
 package dev.huskuraft.universal.neoforge.events;
 
 import com.google.auto.service.AutoService;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 import dev.huskuraft.universal.api.core.InteractionType;
 import dev.huskuraft.universal.api.events.impl.ClientEventRegistry;
@@ -17,12 +16,11 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ConfigureGpuDeviceEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -30,7 +28,6 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public class NeoForgeClientEventRegistry extends ClientEventRegistry {
 
     public NeoForgeClientEventRegistry() {
-        NeoForgeInitializer.EVENT_BUS.addListener(this::onConfigureGpuDevice);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onClientSetup);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onRegisterNetwork);
         NeoForgeInitializer.EVENT_BUS.addListener(this::onRegisterKeyMappings);
@@ -39,9 +36,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
         NeoForge.EVENT_BUS.register(this);
     }
 
-    public void onConfigureGpuDevice(ConfigureGpuDeviceEvent event) {
-        event.enableLogicOp();
-    }
+    // ConfigureGpuDeviceEvent/enableLogicOp were removed in 26.1 along with colour logic ops.
 
     public void onClientSetup(FMLClientSetupEvent event) {
         getClientStartEvent().invoker().onClientStart(new MinecraftClient(Minecraft.getInstance()));
@@ -73,9 +68,14 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
 //        });
     }
 
+    // Since 26.1 level geometry is queued through a SubmitNodeCollector rather than drawn
+    // immediately, so this replaces the old RenderLevelStageEvent hook.
     @SubscribeEvent
-    public void onRenderLevelStage(RenderLevelStageEvent.AfterTranslucentBlocks event) {
-        getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(new PoseStack()), Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    public void onSubmitCustomGeometry(SubmitCustomGeometryEvent event) {
+        var renderer = new MinecraftRenderer(event.getPoseStack(), event.getSubmitNodeCollector());
+        getRenderWorldEvent().invoker().onRenderWorld(
+                renderer,
+                Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     @SubscribeEvent

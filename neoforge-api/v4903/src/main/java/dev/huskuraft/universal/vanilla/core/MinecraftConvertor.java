@@ -1,8 +1,7 @@
 package dev.huskuraft.universal.vanilla.core;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-//
-//
+
 import dev.huskuraft.universal.api.core.BlockInteraction;
 import dev.huskuraft.universal.api.core.BlockPosition;
 import dev.huskuraft.universal.api.core.ChunkPosition;
@@ -19,11 +18,9 @@ import dev.huskuraft.universal.api.math.Vector3d;
 import dev.huskuraft.universal.api.math.Vector3i;
 import dev.huskuraft.universal.api.renderer.BlendFunction;
 import dev.huskuraft.universal.api.renderer.DepthTestFunction;
-import dev.huskuraft.universal.api.renderer.LazyShader;
 import dev.huskuraft.universal.api.renderer.LogicOp;
 import dev.huskuraft.universal.api.renderer.PolygonMode;
 import dev.huskuraft.universal.api.renderer.Shader;
-import dev.huskuraft.universal.api.renderer.ShaderDefines;
 import dev.huskuraft.universal.api.renderer.UniformDescription;
 import dev.huskuraft.universal.api.renderer.UniformType;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
@@ -209,7 +206,7 @@ public final class MinecraftConvertor {
         return switch (format) {
             case BLIT_SCREEN -> null;
             case BLOCK -> com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK;
-            case NEW_ENTITY -> com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY;
+            case NEW_ENTITY -> com.mojang.blaze3d.vertex.DefaultVertexFormat.ENTITY;
             case PARTICLE -> com.mojang.blaze3d.vertex.DefaultVertexFormat.PARTICLE;
             case POSITION -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION;
             case POSITION_COLOR -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR;
@@ -238,14 +235,15 @@ public final class MinecraftConvertor {
     }
 
     public static com.mojang.blaze3d.platform.CompareOp toPlatformDepthTestFunction(DepthTestFunction depthTestFunction) {
+        // Minecraft 26.2 uses reverse-Z depth, so ordered comparisons are inverted.
         return switch (depthTestFunction) {
             case GL_NEVER -> com.mojang.blaze3d.platform.CompareOp.NEVER_PASS;
-            case GL_LESS -> com.mojang.blaze3d.platform.CompareOp.LESS_THAN;
+            case GL_LESS -> com.mojang.blaze3d.platform.CompareOp.GREATER_THAN;
             case GL_EQUAL -> com.mojang.blaze3d.platform.CompareOp.EQUAL;
-            case GL_LEQUAL -> com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL;
-            case GL_GREATER -> com.mojang.blaze3d.platform.CompareOp.GREATER_THAN;
+            case GL_LEQUAL -> com.mojang.blaze3d.platform.CompareOp.GREATER_THAN_OR_EQUAL;
+            case GL_GREATER -> com.mojang.blaze3d.platform.CompareOp.LESS_THAN;
             case GL_NOTEQUAL -> com.mojang.blaze3d.platform.CompareOp.NOT_EQUAL;
-            case GL_GEQUAL -> com.mojang.blaze3d.platform.CompareOp.GREATER_THAN_OR_EQUAL;
+            case GL_GEQUAL -> com.mojang.blaze3d.platform.CompareOp.LESS_THAN_OR_EQUAL;
             case GL_ALWAYS -> com.mojang.blaze3d.platform.CompareOp.ALWAYS_PASS;
         };
     }
@@ -268,12 +266,6 @@ public final class MinecraftConvertor {
         };
     }
 
-    public static com.mojang.blaze3d.platform.LogicOp toPlatformLogicOp(LogicOp logicOp) {
-        return switch (logicOp) {
-            case NO_LOGIC -> com.mojang.blaze3d.platform.LogicOp.NONE;
-            case OR_REVERSE_LOGIC -> com.mojang.blaze3d.platform.LogicOp.OR_REVERSE;
-        };
-    }
 
     public static net.minecraft.client.renderer.UniformValue.Type toPlatformUniformType(UniformType uniformType) {
         return switch (uniformType) {
@@ -289,30 +281,36 @@ public final class MinecraftConvertor {
 
     public static RenderPipeline toPlatformRenderPipeline(Shader shader) {
         var builder = createPlatformRenderPipelineBuilder(shader, shader.getId().reference());
-        applyBlend(builder, shader.getBlendFunction());
-        builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
+        builder.withColorTargetState(toPlatformColorTargetState(shader.getBlendFunction(), shader.getWriteColor(), shader.getWriteAlpha()));
+        builder.withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(
+                toPlatformDepthTestFunction(shader.getDepthTestFunction()),
+                !Boolean.FALSE.equals(shader.getWriteDepth()),
+                shader.getDepthBiasScaleFactor(),
+                shader.getDepthBiasConstant()));
         builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
         builder.withCull(shader.getCull());
-        builder.withColorWrite(shader.getWriteColor(), shader.getWriteAlpha());
-        builder.withDepthWrite(shader.getWriteDepth());
-        builder.withColorLogic(toPlatformLogicOp(shader.getColorLogic()));
-        builder.withVertexFormat(toPlatformVertexFormat(shader.getVertexFormat()), toPlatformVertexFormatMode(shader.getVertexFormatMode()));
-        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        // Minecraft 26.1 removed colour logic ops from the render pipeline, so
+        // Shader#getColorLogic() has no equivalent here and is intentionally ignored.
+        builder.withVertexBinding(0, toPlatformVertexFormat(shader.getVertexFormat()));
+        builder.withPrimitiveTopology(toPlatformVertexFormatMode(shader.getVertexFormatMode()));
         return builder.build();
     }
 
     public static RenderPipeline toPlatformRenderPipeline(String name, Shader shader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, CompositeRenderState state) {
         var location = Identifier.fromNamespaceAndPath("universal", "render_layer/" + name);
         var builder = createPlatformRenderPipelineBuilder(shader, location);
-        applyBlend(builder, state.transparencyState().type());
-        builder.withDepthTestFunction(toPlatformDepthTestFunction(state.depthTestState().function()));
+        var writeColor = state.writeMaskState().writeColor();
+        builder.withColorTargetState(toPlatformColorTargetState(state.transparencyState().type(), writeColor, writeColor));
+        builder.withDepthStencilState(new com.mojang.blaze3d.pipeline.DepthStencilState(
+                toPlatformDepthTestFunction(state.depthTestState().function()),
+                state.writeMaskState().writeDepth(),
+                shader.getDepthBiasScaleFactor(),
+                shader.getDepthBiasConstant()));
         builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
         builder.withCull(state.cullState().cull());
-        builder.withColorWrite(state.writeMaskState().writeColor());
-        builder.withDepthWrite(state.writeMaskState().writeDepth());
-        builder.withColorLogic(toPlatformLogicOp(state.colorLogicState().op()));
-        builder.withVertexFormat(toPlatformVertexFormat(vertexFormat), toPlatformVertexFormatMode(vertexFormatMode));
-        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        // See above: state.colorLogicState() has no 26.1+ equivalent.
+        builder.withVertexBinding(0, toPlatformVertexFormat(vertexFormat));
+        builder.withPrimitiveTopology(toPlatformVertexFormatMode(vertexFormatMode));
         return builder.build();
     }
 
@@ -329,33 +327,46 @@ public final class MinecraftConvertor {
             builder.withShaderDefine(flag);
         }
 
-        for (String sampler : shader.getSamplers()) {
-            builder.withSampler(sampler);
+        // Minecraft 26.1 replaced the flat sampler/uniform lists with Vulkan-style bind
+        // group layouts. Custom samplers get their own layout; the standard uniform
+        // blocks map onto the layouts vanilla already declares in BindGroupLayouts.
+        var samplers = shader.getSamplers();
+        if (!samplers.isEmpty()) {
+            var samplerLayout = com.mojang.blaze3d.pipeline.BindGroupLayout.builder();
+            for (String sampler : samplers) {
+                samplerLayout.withSampler(sampler);
+            }
+            builder.withBindGroupLayout(samplerLayout.build());
         }
 
         var uniformNames = shader.getUniforms().stream().map(UniformDescription::name).toList();
         if (uniformNames.stream().anyMatch(name -> name.equals("ModelViewMat") || name.equals("ColorModulator") || name.equals("ModelOffset") || name.equals("TextureMat") || name.equals("LineWidth"))) {
-            builder.withUniform("DynamicTransforms", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+            builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.DYNAMIC_TRANSFORMS);
         }
         if (uniformNames.contains("ProjMat")) {
-            builder.withUniform("Projection", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+            builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.PROJECTION);
         }
         if (uniformNames.stream().anyMatch(name -> name.startsWith("Fog"))) {
-            builder.withUniform("Fog", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+            builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.FOG);
         }
         if (uniformNames.stream().anyMatch(name -> name.equals("GameTime") || name.equals("ScreenSize"))) {
-            builder.withUniform("Globals", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+            builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.GLOBALS);
         }
         return builder;
     }
 
-    private static void applyBlend(RenderPipeline.Builder builder, BlendFunction blendFunction) {
-        var platformBlendFunction = toPlatformBlendFunction(blendFunction);
-        if (platformBlendFunction == null) {
-            builder.withoutBlend();
-        } else {
-            builder.withBlend(platformBlendFunction);
+    private static com.mojang.blaze3d.pipeline.ColorTargetState toPlatformColorTargetState(BlendFunction blendFunction, Boolean writeColor, Boolean writeAlpha) {
+        var writeMask = 0;
+        if (!Boolean.FALSE.equals(writeColor)) {
+            writeMask |= com.mojang.blaze3d.pipeline.ColorTargetState.WRITE_COLOR;
         }
+        if (!Boolean.FALSE.equals(writeAlpha)) {
+            writeMask |= com.mojang.blaze3d.pipeline.ColorTargetState.WRITE_ALPHA;
+        }
+        return new com.mojang.blaze3d.pipeline.ColorTargetState(
+                java.util.Optional.ofNullable(toPlatformBlendFunction(blendFunction)),
+                com.mojang.blaze3d.pipeline.ColorTargetState.DEFAULT.format(),
+                writeMask);
     }
 
 }

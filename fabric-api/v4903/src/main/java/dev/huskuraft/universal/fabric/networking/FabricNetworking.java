@@ -38,8 +38,8 @@ public class FabricNetworking implements Networking {
                     byteBuf.writeBytes(payload.byteBuf());
                 }
             };
-            PayloadTypeRegistry.playC2S().register(type, codec);
-            PayloadTypeRegistry.playS2C().register(type, codec);
+            PayloadTypeRegistry.serverboundPlay().register(type, codec);
+            PayloadTypeRegistry.clientboundPlay().register(type, codec);
             return type;
         });
         var fabricSide = switch (side) {

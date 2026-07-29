@@ -13,6 +13,11 @@ out float sphericalVertexDistance;
 out float cylindricalVertexDistance;
 out vec4 vertexColor;
 
+// Minecraft 26.1 removed LineWidth from the DynamicTransforms uniform block; vanilla now
+// supplies it as a per-vertex attribute via POSITION_COLOR_NORMAL_LINE_WIDTH. This layer is
+// drawn with POSITION_COLOR_NORMAL and only ever used a single fixed width, so it is a constant.
+const float LineWidth = 1.0;
+
 const float VIEW_SHRINK = 1.0 - (1.0 / 256.0);
 const mat4 VIEW_SCALE = mat4(
     VIEW_SHRINK, 0.0, 0.0, 0.0,

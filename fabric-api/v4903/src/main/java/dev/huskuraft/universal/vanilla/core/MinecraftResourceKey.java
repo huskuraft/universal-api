@@ -14,7 +14,7 @@ public record MinecraftResourceKey<T>(
 
     @Override
     public ResourceLocation location() {
-        return new MinecraftResourceLocation(refs.location());
+        return new MinecraftResourceLocation(refs.identifier());
     }
 
 }
