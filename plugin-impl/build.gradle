@@ -1,33 +1,41 @@
-// Loader-specific implementations of the plugin-api interfaces, registered with @AutoService and
-// resolved at runtime by PlatformLoader. They live here rather than in <loader>-api so those stay
-// free of any third-party integration: the dependency runs impl -> api, never the reverse.
+// Everything for the optional third-party integrations, one directory per integration concern:
 //
-// Layout is plugin-impl/<integration>-<loader>/vNNNN, where NNNN is the lowest data version the
-// variant covers — the same meaning as third-party/ and the loader modules. Far fewer variants are
-// needed than there are Minecraft versions, because these classes only ever *name* Minecraft types
-// (they call no Minecraft method), and both intermediary ids and official class names are stable.
+//   <integration>-stub/vNNNN     compileOnly mirrors of the upstream API, never published
+//   <integration>-<loader>/vNNNN the @AutoService bridge from plugin-api to that stub
+//
+// The interfaces a consumer calls live in plugin-api/ instead, and <loader>-api never references
+// any of this: the dependency runs impl -> api, never the reverse.
+//
+// vNNNN is the lowest Minecraft data version the variant covers, as elsewhere in the repo. Far
+// fewer variants are needed than there are Minecraft versions, because these classes only ever
+// *name* Minecraft types and call no Minecraft method, so intermediary ids and official class
+// names stay valid across a whole era.
 subprojects {
-    // 'subprojects' reaches every descendant, so skip the <integration>-<loader> grouping projects.
-    if (!project.hasProperty('loader_name')) {
+    // 'subprojects' reaches every descendant, so identify the leaves and skip the grouping
+    // projects (:plugin-impl:ftb-chunks-stub, :plugin-impl:ftb-chunks-fabric, ...).
+    def isStub = project.hasProperty('plugin_id')
+    def isImpl = project.hasProperty('loader_name')
+    if (!isStub && !isImpl) {
         return
     }
 
     apply plugin: 'java-library'
-    apply plugin: 'maven-publish'
-    apply plugin: 'com.gradleup.shadow'
 
     def unobfuscated = project.unobfuscated.toBoolean()
-    def integration = project.parent.name - "-${project.loader_name}"
 
     // Loom supplies Minecraft for every loader here, not just Fabric: these modules need the game
-    // only to type-check the stub signatures, and Loom's named mappings are the Mojang official
-    // names that Forge/NeoForge also compile against.
+    // only to type-check signatures, and Loom's named mappings are the Mojang official names that
+    // Forge/NeoForge also compile against. VanillaGradle cannot resolve 26.x, hence Loom; the plain
+    // plugin for unobfuscated Minecraft (26.1+), the remapping one for older versions.
     if (unobfuscated) {
         apply plugin: 'net.fabricmc.fabric-loom'
     } else {
         apply plugin: 'net.fabricmc.fabric-loom-remap'
     }
 
+    // Leaf names repeat across integrations (several have a v0 and a v4764), so scope the group per
+    // parent. With a shared group they resolve to the same GAV and Gradle's conflict resolution
+    // silently replaces one module with the other on a classpath carrying both.
     group = "dev.huskuraft.universal.${project.parent.name}"
     version = rootProject.version
 
@@ -53,13 +61,26 @@ subprojects {
         if (!unobfuscated) {
             mappings loom.officialMojangMappings()
         }
+        // The stubs annotate with @Nonnull/@Nullable; the impls use them too.
+        compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    }
 
-        // The stub variant matching this module's era, and the interfaces being implemented.
-        compileOnly project(":third-party:${integration}-api:${project.name}")
+    if (isStub) {
+        // Nothing further: stubs exist purely to compile against and are never published, which is
+        // what keeps upstream's classes out of the artifacts we ship.
+        return
+    }
+
+    apply plugin: 'maven-publish'
+    apply plugin: 'com.gradleup.shadow'
+
+    def integration = project.parent.name - "-${project.loader_name}"
+
+    dependencies {
+        compileOnly project(":plugin-impl:${integration}-stub:${project.name}")
         implementation project(":plugin-api:${integration}")
         implementation project(':common-api')
 
-        compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
         annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
         compileOnly 'com.google.auto.service:auto-service:1.1.1'
     }
@@ -69,9 +90,10 @@ subprojects {
     }
 
     // Same relocation the loader modules apply, so PlatformLoader still sees a '.fabric.' /
-    // '.forge.' / '.neoforge.' marker in the service class name and picks the right one.
+    // '.forge.' / '.neoforge.' marker in the service entry and picks the right implementation.
     shadowJar {
         configurations = []
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
         mergeServiceFiles()
         relocate 'dev.huskuraft.universal.vanilla', "dev.huskuraft.universal.${project.loader_name}"
         archiveClassifier.set('')
@@ -91,13 +113,11 @@ subprojects {
         }
     }
 
-    def outputJar = needsRemap ? tasks.remapJar : tasks.shadowJar
-
     publishing {
         publications {
             register('maven', MavenPublication) {
                 artifactId = "${project.parent.name}-api"
-                artifact(outputJar) {
+                artifact(needsRemap ? tasks.remapJar : tasks.shadowJar) {
                     classifier "${project.minecraft_version}"
                 }
             }

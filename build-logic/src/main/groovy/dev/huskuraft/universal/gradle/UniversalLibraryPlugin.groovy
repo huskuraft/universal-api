@@ -33,28 +33,6 @@ class UniversalLibraryPlugin implements Plugin<Project> {
     }
 
     /**
-     * Path of the `third-party/<integration>` stub variant that applies to `dataVersion`.
-     *
-     * The stubs mirror Minecraft types in their signatures, so each integration keeps one variant
-     * per era, in a directory named after the lowest data version it covers (e.g. `v4764` for the
-     * 26.1+ `Identifier` rename). The highest variant not above `dataVersion` wins, which keeps
-     * the selector and the directory layout from drifting apart.
-     */
-    static String getStubPath(Project project, String integration) {
-        def dir = new File(project.rootDir, "third-party/$integration")
-        def variants = (dir.listFiles() ?: new File[0])
-            .findAll { it.directory && it.name ==~ /v\d+/ }
-            .collect { it.name.substring(1).toInteger() }
-        def dataVersion = getVersionCode(project)
-        def match = variants.findAll { it <= dataVersion }.max()
-        if (match == null) {
-            throw new IllegalStateException(
-                "No '$integration' stub covers data version $dataVersion; found $variants in $dir")
-        }
-        return ":third-party:$integration:v$match"
-    }
-
-    /**
      * Sibling mod checkouts whose sources are compiled into the loader modules for dogfooding
      * during development, configured via the comma-separated 'universal.devMods' property.
      *

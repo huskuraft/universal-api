@@ -14,12 +14,13 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - `plugin-api/<integration>/` — one published module per optional third-party integration,
   holding the loader- and version-agnostic `dev.huskuraft.universal.api.plugin.*` interfaces
   (`ftb-chunks` → `dev.huskuraft.universal:ftb-chunks-plugin-api`, `open-pac` likewise). Kept out
-  of `common-api` so it stays generic, and out of `third-party/` because these are *our*
-  interfaces and must be publishable. They depend on `common-api` only — never on the stubs.
-- `plugin-impl/<integration>-<loader>/vNNNN` — the `@AutoService` implementations bridging a
-  `plugin-api` interface to a `third-party` stub, published as e.g.
-  `dev.huskuraft.universal:ftb-chunks-fabric-api`. Kept out of the loader modules so those carry no
-  third-party integration at all; the dependency runs impl → api, never the reverse.
+   of `common-api` so it stays generic, and separate from the stubs because these are *our*
+   interfaces and must be publishable. They depend on `common-api` only — never on the stubs.
+- `plugin-impl/` — everything for the optional integrations, one directory per concern:
+  `<integration>-stub/vNNNN` are `compileOnly` mirrors of the upstream API (never published, which
+  is what keeps upstream's classes out of our artifacts), and `<integration>-<loader>/vNNNN` are the
+  `@AutoService` bridges, published as e.g. `dev.huskuraft.universal:ftb-chunks-fabric-api`. Kept
+  out of the loader modules so those carry no third-party integration at all.
 - `fabric-api/`, `quilt-api/`, `forge-api/`, `neoforge-api/` — one Gradle subproject per
   Minecraft version, named after the Minecraft *data version* (e.g. `v4556` = 1.21.10).
   Each implements `common-api` for that loader + MC version.
@@ -27,14 +28,7 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   convention plugin plus per-loader plugins (`UniversalFabricPlugin`, `UniversalQuiltPlugin`,
   `UniversalForgePlugin`, `UniversalNeoForgePlugin`) that wire Loom/ForgeGradle/NeoGradle,
   shadow relocation, and publishing.
-- `third-party/<integration>/vNNNN` — `compileOnly`-only API stubs for optional integrations
-  (FTB Chunks, Open Parties and Claims) so code can compile against them without a hard
-  dependency. The stubs mirror Minecraft types in their signatures, so each integration keeps
-  one variant per era, in a directory named after the **lowest data version it covers** — the
-  same `vNNNN` meaning as the loader modules. Currently
-  `ftb-chunks-api/{v0,v3442,v4764}` (`v0` is the old `ftbchunks.data` API, `v3442` the
-  `ftbchunks.api` one, `v4764` the 26.1+ `Identifier` rename) and `open-pac-api/{v0,v4764}`.
-  See "Third-party stubs" below.
+  Integrations covered: FTB Chunks and Open Parties and Claims. See "Plugin integrations" below.
 - `patch/`, `gradle/patch/patch.gradle` — internal `createPatch` helper that tries to replay a
   hand-made IntelliJ patch for one MC version across other version directories via string
   substitution. Experimental/fragile porting aid, not a general-purpose tool.
@@ -96,34 +90,34 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - night-config is `compileOnly` + `shadow`, never `implementation`: it is bundled relocated, so
   runtime scope would put a second, unrelocated copy on consumers' classpaths.
 
-## Third-party stubs
-- Layout is `third-party/<integration>/vNNNN`, discovered from disk by `settings.gradle:149-163`
-  — no `include` line to add.
-- `UniversalLibraryPlugin.getStubPath` (`:43`) picks the **highest variant not above** the
-  consuming module's data version, so `fabric-api/v4556` gets `ftb-chunks-api/v3442` and
-  `fabric-api/v4903` gets `ftb-chunks-api/v4764`. The directory name *is* the selector; the two
-  cannot drift apart. It throws if no variant covers a module.
-- To add an era: copy the newest variant to `vNNNN` (the first data version that needs it) and
-  adjust its sources + `gradle.properties` (`minecraft_version`, `java_version`,
-  `unobfuscated`). Nothing in `settings.gradle` or `build-logic` changes.
-- **Do not retarget a variant in place.** `da6f702` moved `ftb-chunks-api-v1` from 1.17.1 to
-  26.2/Java 25 instead of branching it, which orphaned the whole 1.21.x band — every module in
-  it failed with *"only compatible with JVM runtime version 25 or newer"*.
-- `third-party/build.gradle` configures stubs via `subprojects`, which reaches every descendant,
-  so it skips any project without a `plugin_id` property (i.e. the `<integration>` grouping
-  projects).
-
 ## Plugin integrations
 Three layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
 
 - `plugin-api/<integration>` — the interfaces a consumer calls. Zero Minecraft and zero
   third-party types, so **one artifact covers every loader and MC version**.
-- `third-party/<integration>-api/vNNNN` — `compileOnly` upstream stubs, never published.
+- `plugin-impl/<integration>-stub/vNNNN` — `compileOnly` mirrors of the upstream API. Never
+  published: that is what keeps upstream's classes out of the jars we ship, and prevents a stub
+  whose every body is `throw new RuntimeException("stub!")` from shadowing the real mod at runtime.
 - `plugin-impl/<integration>-<loader>/vNNNN` — the `@AutoService` bridge. Built with Loom on every
   loader (it only needs Minecraft to type-check stub signatures, and Loom's named mappings are the
   official names Forge/NeoForge compile against), then relocated `vanilla` → `${loader}` so
   `PlatformLoader` still sees a `.fabric.`/`.forge.`/`.neoforge.` marker in the service entry.
   Only Fabric on obfuscated Minecraft gets a `remapJar`.
+
+- Both kinds are discovered from disk by `settings.gradle:35-50` — no `include` line to add. An
+  impl variant takes the stub of the **same** `vNNNN`, so the directory names are the wiring.
+- `plugin-impl/build.gradle` configures both via `subprojects`, which reaches every descendant, so
+  it identifies leaves by property: `plugin_id` means stub, `loader_name` means impl, neither means
+  a grouping project to skip.
+- To add an era: copy the newest stub *and* the matching impl variants to `vNNNN` (the first data
+  version that needs it) and adjust `gradle.properties` (`minecraft_version`, `java_version`,
+  `unobfuscated`). Nothing in `settings.gradle` or `build-logic` changes.
+- **Do not retarget a variant in place.** `da6f702` moved the ftb-chunks stub from 1.17.1 to
+  26.2/Java 25 instead of branching it, which orphaned the whole 1.21.x band — every module in
+  it failed with *"only compatible with JVM runtime version 25 or newer"*.
+- Each `<integration>-<loader>` gets its own Gradle `group`, because leaf names repeat (several
+  have a `v0` and a `v4764`) and a shared group makes them resolve to the same GAV, so Gradle
+  silently substitutes one module for another on a classpath carrying both.
 
 - **Never reintroduce a `dev.ftb.*` / `xaero.pac.*` import into `<loader>-api`.** The impls must not
   touch `vanilla.core.MinecraftConvertor` either — that is an internal, relocated, per-version class,

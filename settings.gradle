@@ -32,8 +32,10 @@ include ':common-api'
 include ':plugin-api:ftb-chunks'
 include ':plugin-api:open-pac'
 
-// plugin-impl/<integration>-<loader>/vNNNN — the @AutoService implementations, discovered from
-// disk exactly like third-party/ below.
+// Everything for the optional integrations, discovered from disk so adding an era or a loader is
+// a directory copy and nothing else: plugin-impl/<integration>-stub/vNNNN holds the compileOnly
+// upstream mirrors, plugin-impl/<integration>-<loader>/vNNNN the @AutoService bridges. NNNN is the
+// lowest data version the variant covers, so the directory name *is* the selector.
 file('plugin-impl').listFiles()
     .findAll { it.directory }
     .sort { it.name }
@@ -165,23 +167,6 @@ def includeVersion = { String loader, String version ->
 ].forEach { version ->
     includeVersion('neoforge', version)
 }
-
-// Third-party stubs are discovered from disk: third-party/<integration>/vNNNN, where NNNN is the
-// lowest Minecraft data version the variant applies to. UniversalLibraryPlugin picks the highest
-// variant not above the module's own data version, so the directory name *is* the selector and
-// the two cannot drift apart. Adding an era means copying a directory, nothing else.
-file('third-party').listFiles()
-    .findAll { it.directory }
-    .sort { it.name }
-    .each { integration ->
-        include ":third-party:${integration.name}"
-        integration.listFiles()
-            .findAll { it.directory && it.name ==~ /v\d+/ }
-            .sort { it.name }
-            .each { variant ->
-                include ":third-party:${integration.name}:${variant.name}"
-            }
-    }
 
 includeBuild 'build-logic'
 
