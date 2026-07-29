@@ -243,3 +243,5 @@ uncommitted `gradle.properties` change.
   `fix`, `build`, `docs`, `chore`, `release`), then a Sentence-case summary and no trailing
   period, e.g. `feat: Support dev mod`. They generally stay short — a handful of words is
   plenty, since the detail belongs in the body.
+- Don't ration the context window: read whole files and full command output rather than
+  narrow slices, and never trade correctness for token savings.
