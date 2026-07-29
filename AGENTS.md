@@ -120,11 +120,13 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
 
 - `plugins/<integration>/plugin` — the interfaces a consumer calls. Zero Minecraft and zero
   third-party types, so **one artifact covers every loader and MC version**.
-- `plugins/<integration>/<loader>/vNNNN` — the `@AutoService` bridge. Built with Loom on every
-  loader (it only needs Minecraft to type-check the upstream signatures, and Loom's named mappings
-  are the official names Forge/NeoForge compile against), then relocated `vanilla` → `${loader}` so
-  `PlatformLoader` still sees a `.fabric.`/`.forge.`/`.neoforge.` marker in the service entry.
-  Only Fabric on obfuscated Minecraft gets a `remapJar`.
+- `plugins/<integration>/<loader>/vNNNN` — the `@AutoService` bridge. Each loader uses its own
+  provider, same as the loader modules — Loom for fabric, NeoGradle for neoforge, ForgeGradle 7
+  for forge — since Minecraft is only needed to type-check the upstream signatures in
+  `src/stub/java`. Output is then relocated `vanilla` → `${loader}` so `PlatformLoader` still sees
+  a `.fabric.`/`.forge.`/`.neoforge.` marker in the service entry. Only Fabric on obfuscated
+  Minecraft gets a `remapJar`, and no loader gets a rename: `src/main/java` here names no
+  Minecraft type at all, and Forge is SRG only in its *members*, never its class names.
 
 - **`src/stub/java` must stay its own source set.** It mirrors the upstream mod's API so the module
   can compile, and `jar`/`shadowJar` package only `main`'s output, so those mirrors never ship.

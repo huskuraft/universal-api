@@ -72,13 +72,18 @@ subprojects {
         def loader = project.loader_name
 
         // Each loader gets its own toolchain, same as build-logic's per-loader plugins.
-        //
-        // Forge is the exception: ForgeGradle 7 provisions Minecraft by decompiling and recompiling
-        // it through Mavenizer, minutes of work these modules have no use for since they only
-        // *name* Minecraft types and call no method on them. Loom stands in as a plain Minecraft
-        // provider — its named mappings are the same Mojang official names Forge compiles against,
-        // so the output is correct either way.
-        if (loader == 'neoforge') {
+        if (loader == 'forge') {
+            apply plugin: 'net.minecraftforge.gradle'
+
+            // Mavenizer has to sit above the Forge maven, and the root build.gradle already seeded
+            // 'repositories' for every project, so insert rather than append.
+            minecraft.mavenizer(repositories)
+
+            // No renamer counterpart to the loader modules': 'main' here names no Minecraft type at
+            // all (only src/stub does, and that is never packaged), so there is nothing for a
+            // named -> SRG pass to rewrite. Forge 1.17+ runs on official class names anyway; it is
+            // only members that are SRG, and these impls call none.
+        } else if (loader == 'neoforge') {
             apply plugin: 'net.neoforged.gradle.userdev'
 
             // These are libraries, so there is nothing to launch. Opting out also avoids an IDE
@@ -122,7 +127,9 @@ subprojects {
         }
 
         dependencies {
-            if (loader == 'neoforge') {
+            if (loader == 'forge') {
+                implementation minecraft.dependency("net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}")
+            } else if (loader == 'neoforge') {
                 implementation "net.neoforged:neoforge:${project.neo_version}"
             } else {
                 minecraft "com.mojang:minecraft:${project.minecraft_version}"
