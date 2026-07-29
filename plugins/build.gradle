@@ -73,13 +73,22 @@ subprojects {
 
         // Each loader gets its own toolchain, same as build-logic's per-loader plugins.
         //
-        // Forge is the exception: ForgeGradle 6 is not Gradle 9 compatible, so it is kept off the
-        // buildscript classpath (build.gradle:4-5) and the whole forge/ tree is commented out of
-        // settings.gradle. Loom stands in as a plain Minecraft provider until that is unblocked —
-        // these modules only *name* Minecraft types, and Loom's named mappings are the same Mojang
-        // official names Forge compiles against, so the output is correct either way.
+        // Forge is the exception: ForgeGradle 6 is not Gradle 9 compatible, so it lives in its own
+        // Gradle build under forge/ and is not on this build's classpath at all. Loom stands in as a
+        // plain Minecraft provider — these modules only *name* Minecraft types, and Loom's named
+        // mappings are the same Mojang official names Forge compiles against, so the output is
+        // correct either way, and it keeps plugins/ inside the single Gradle 9 build.
         if (loader == 'neoforge') {
             apply plugin: 'net.neoforged.gradle.userdev'
+
+            // These are libraries, so there is nothing to launch. Opting out also avoids an IDE
+            // sync failure: NeoGradle names IDEA run configurations from project.getName() alone
+            // (IdeRunIntegrationManager:202), and the run-config container is build-wide, so
+            // ':neoforge:v4903' and both ':plugins:*:neoforge:v4903' would all register
+            // 'V4903: Client'. Only the loader modules should export runs.
+            runs.configureEach {
+                shouldExportToIDE = false
+            }
         } else if (unobfuscated) {
             apply plugin: 'net.fabricmc.fabric-loom'
         } else {
