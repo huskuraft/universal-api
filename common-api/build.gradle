@@ -38,7 +38,11 @@ dependencies {
 }
 
 jar {
-    enabled false
+    // shadowJar drops its classifier below to publish under the plain name, which is the one
+    // 'jar' owns by default. Both would then write build/libs/common-api-<version>.jar, and
+    // Gradle treats that overlap as unattributable output: caching and up-to-date checks are
+    // disabled for both tasks, and Gradle 9 fails outright once the file is consumed.
+    archiveClassifier.set('thin')
 }
 
 shadowJar {
