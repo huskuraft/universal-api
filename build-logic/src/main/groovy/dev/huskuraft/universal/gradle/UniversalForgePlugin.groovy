@@ -36,6 +36,17 @@ class UniversalForgePlugin implements Plugin<Project> {
             runs {
                 configureEach {
                     workingDir.convention project.layout.projectDirectory.dir('run')
+
+                    // Forge's own jvmArgs put bootstraplauncher on the module path, and its
+                    // module-info exports nothing. The java launcher may still run a named
+                    // module's main class, but Slime Launcher is the main class here and reaches
+                    // BootstrapLauncher by reflection from the unnamed module, which the module
+                    // system refuses: 'symbolic reference class is not accessible'. Opening the
+                    // package to ALL-UNNAMED is the only way in short of patching Slime Launcher.
+                    // Harmless on versions that predate the module path — an unknown module is a
+                    // JVM warning, not an error.
+                    jvmArgs '--add-exports', 'cpw.mods.bootstraplauncher/cpw.mods.bootstraplauncher=ALL-UNNAMED'
+
                     systemProperty 'forge.logging.markers', 'REGISTRIES'
                     systemProperty 'forge.logging.console.level', 'debug'
                     systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
