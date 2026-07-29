@@ -4,10 +4,11 @@
 //   plugins/<integration>/<loader>/vNNNN  the @AutoService bridge to the upstream mod
 //
 // The loader modules at the repo root never reference any of this: the dependency runs impl ->
-// api, never the reverse. vNNNN is the lowest Minecraft data version the variant covers, as
-// elsewhere in the repo — far fewer variants are needed than there are Minecraft versions, because
-// the impls only ever *name* Minecraft types and call no Minecraft method, so intermediary ids and
-// official class names stay valid across a whole era.
+// api, never the reverse. vNNNN is the data version of the Minecraft each variant is built
+// against, same as the loader modules, and a variant serves every version from its own up to the
+// next one. Far fewer variants are needed than there are Minecraft versions, because the impls
+// only ever *name* Minecraft types and call no Minecraft method, so intermediary ids and official
+// class names stay valid across a whole era.
 subprojects {
     // 'subprojects' reaches every descendant, so identify the leaves and skip the grouping projects
     // (:plugins:ftb-chunks and :plugins:ftb-chunks:fabric-api).

@@ -107,7 +107,13 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   `sourceSets.main.compileClasspath` for the first half instead of the *configuration* makes
   `compileStubJava` depend on itself.
 - Modules are discovered from disk by `settings.gradle:30-50` — no `include` line to add.
-- To add an era: copy the newest variant to `vNNNN` (the first data version that needs it), update
+- `vNNNN` is the data version of the Minecraft the variant is built against, same as the loader
+  modules, and it serves every version from its own up to the next variant. The boundaries that
+  forced a new variant are **not** the directory names: the FTB Chunks API moved from
+  `ftbchunks.data` to `ftbchunks.api` at 3442, and Minecraft stopped being obfuscated at 4764.
+  So `fabric/v3465` serves 3465–4763 and `fabric/v4903` serves 4764+ — if you ever add a 26.1
+  (4764–4902) loader module, it needs the `v4903` plugin artifact, not `v3465`.
+- To add an era: copy the newest variant to `vNNNN` (the data version it is built against), update
   its `src/stub/java` and `gradle.properties` (`minecraft_version`, `java_version`, `unobfuscated`,
   `plugin_version`). Nothing in `settings.gradle` or `build-logic` changes.
 - **Do not retarget a variant in place.** `da6f702` moved the ftb-chunks stub from 1.17.1 to

@@ -30,7 +30,7 @@ include ':common'
 // Optional third-party integrations, discovered from disk so adding an era or a loader is a
 // directory copy and nothing else: plugins/<integration>/plugin holds the interfaces a
 // consumer calls, plugins/<integration>/<loader>/vNNNN the @AutoService bridges. NNNN is the
-// lowest data version the variant covers, so the directory name *is* the selector.
+// data version of the Minecraft each variant is built against, same as the loader modules.
 file('plugins').listFiles()
     .findAll { it.directory }
     .sort { it.name }
