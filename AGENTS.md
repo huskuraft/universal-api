@@ -99,6 +99,17 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - Mavenizer decompiles and recompiles Minecraft on the first configuration of each MC version
   (~6 min for 1.17.1), cached afterwards under `~/.gradle/caches/minecraftforge/forgegradle`
   and `.gradle/mavenizer`. Only `forge/v2730` has actually been through it so far.
+- **Every project requesting a given Forge GAV must declare the same access transformers.**
+  Mavenizer's output repo is keyed by group/artifact/version alone and is shared by the whole
+  build, so two projects disagreeing on the AT means whichever configures last overwrites the
+  other's Minecraft. `plugins/*/forge/vNNNN` therefore adopts `forge/vNNNN`'s cfg
+  (`plugins/build.gradle:76-88`) even though it has no use for it: without that, `:plugins:*`
+  configures after `:forge:*`, strips the ATs, and `:forge:v2730:compileJava` fails with 24
+  `has protected access` errors that point at the loader module and say nothing about plugins.
+- Configuring `:plugins:*:neoforge:*` downloads Mojang's `version_manifest.json` through
+  NeoGradle, so forge builds fail there intermittently when the network hiccups. It looks like
+  `Uncaught exception while processing replacement of dependency net.neoforged:neoforge` and is
+  unrelated to whatever forge change is in flight — just re-run.
 
 ## The common module's relocated jar
 - `ConfigSerializer` and `ConfigFileStorage` expose night-config types in their signatures, and

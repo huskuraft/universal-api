@@ -79,6 +79,17 @@ subprojects {
             // 'repositories' for every project, so insert rather than append.
             minecraft.mavenizer(repositories)
 
+            // Mavenizer keys its output repo by GAV alone and that repo is shared build-wide
+            // (.gradle/mavenizer), so every project asking for a given Forge artifact must agree on
+            // its access transformers. The loader module of the same data version declares some; if
+            // this module asked for the same GAV with none, whichever configured last would win —
+            // and since ':plugins:*' configures after ':forge:*', it would silently hand the loader
+            // module an untransformed Minecraft and fail its compile on 'has protected access'.
+            def loaderTransformers = rootProject.file("forge/${project.name}/src/main/resources/META-INF/accesstransformer.cfg")
+            if (loaderTransformers.exists()) {
+                minecraft.accessTransformers = files(loaderTransformers)
+            }
+
             // No renamer counterpart to the loader modules': 'main' here names no Minecraft type at
             // all (only src/stub does, and that is never packaged), so there is nothing for a
             // named -> SRG pass to rewrite. Forge 1.17+ runs on official class names anyway; it is
