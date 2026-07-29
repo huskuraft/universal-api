@@ -46,8 +46,8 @@ class UniversalFabricPlugin implements Plugin<Project> {
                 modCompileOnly "org.quiltmc:quilt-loader:${project.quilt_loader_version}"
             }
 
-//            implementation project.project(":third-party:open-pac-api-v0")
-//            implementation project.project(":third-party:ftb-chunks-api-v1")
+//            implementation project.project(":third-party:open-pac-api:v0")
+//            implementation project.project(":third-party:ftb-chunks-api:v3442")
         }
 
         project.jar {

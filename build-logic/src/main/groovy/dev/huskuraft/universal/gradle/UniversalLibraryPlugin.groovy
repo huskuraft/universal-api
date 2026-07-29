@@ -33,6 +33,28 @@ class UniversalLibraryPlugin implements Plugin<Project> {
     }
 
     /**
+     * Path of the `third-party/<integration>` stub variant that applies to `dataVersion`.
+     *
+     * The stubs mirror Minecraft types in their signatures, so each integration keeps one variant
+     * per era, in a directory named after the lowest data version it covers (e.g. `v4764` for the
+     * 26.1+ `Identifier` rename). The highest variant not above `dataVersion` wins, which keeps
+     * the selector and the directory layout from drifting apart.
+     */
+    static String getStubPath(Project project, String integration) {
+        def dir = new File(project.rootDir, "third-party/$integration")
+        def variants = (dir.listFiles() ?: new File[0])
+            .findAll { it.directory && it.name ==~ /v\d+/ }
+            .collect { it.name.substring(1).toInteger() }
+        def dataVersion = getVersionCode(project)
+        def match = variants.findAll { it <= dataVersion }.max()
+        if (match == null) {
+            throw new IllegalStateException(
+                "No '$integration' stub covers data version $dataVersion; found $variants in $dir")
+        }
+        return ":third-party:$integration:v$match"
+    }
+
+    /**
      * Sibling mod checkouts whose sources are compiled into the loader modules for dogfooding
      * during development, configured via the comma-separated 'universal.devMods' property.
      *
@@ -101,18 +123,8 @@ class UniversalLibraryPlugin implements Plugin<Project> {
             // Not 'shadow': the loader jars are libraries that a consumer fuses with common-api,
             // so common-api must stay on the classpath without being bundled.
             implementation commonApi
-            // The stubs mirror Minecraft types in their signatures, so 26.1+ needs its own
-            // variant (Identifier instead of ResourceLocation, Java 25 instead of 17).
-            if (isUnobfuscated(dataVersion)) {
-                compileOnly project.project(':third-party:open-pac-api-v1')
-            } else {
-                compileOnly project.project(':third-party:open-pac-api-v0')
-            }
-            if (dataVersion < 3442) {
-                compileOnly project.project(':third-party:ftb-chunks-api-v0')
-            } else {
-                compileOnly project.project(':third-party:ftb-chunks-api-v1')
-            }
+            compileOnly project.project(getStubPath(project, 'ftb-chunks-api'))
+            compileOnly project.project(getStubPath(project, 'open-pac-api'))
             compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
             annotationProcessor 'com.google.auto.service:auto-service:1.1.1'

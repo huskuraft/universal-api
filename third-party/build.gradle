@@ -1,4 +1,11 @@
 subprojects {
+    // 'subprojects' reaches every descendant, including the per-integration grouping projects
+    // (:third-party:ftb-chunks-api). Those hold no stub metadata — only their vNNNN children
+    // are real modules — so skip anything without a gradle.properties describing a stub.
+    if (!project.hasProperty('plugin_id')) {
+        return
+    }
+
     apply plugin: 'java-library'
 
     // These are compile-only API stubs for optional integrations, so they only need Minecraft
@@ -7,7 +14,10 @@ subprojects {
     def unobfuscated = project.unobfuscated.toBoolean()
     apply plugin: unobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
 
-    group = "dev.huskuraft.universal"
+    // Leaf names repeat across integrations (both have a v4764), so scope the group per
+    // integration. With a shared group they resolve to the same GAV and Gradle's conflict
+    // resolution silently replaces one stub with the other on a classpath carrying both.
+    group = "dev.huskuraft.universal.${project.parent.name}"
     version = version
 
     repositories {

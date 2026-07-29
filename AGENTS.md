@@ -18,8 +18,14 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   convention plugin plus per-loader plugins (`UniversalFabricPlugin`, `UniversalQuiltPlugin`,
   `UniversalForgePlugin`, `UniversalNeoForgePlugin`) that wire Loom/ForgeGradle/NeoGradle,
   shadow relocation, and publishing.
-- `third-party/` — `compileOnly`-only API stubs for optional integrations (FTB Chunks v0/v1,
-  Open Parties and Claims) so code can compile against them without a hard dependency.
+- `third-party/<integration>/vNNNN` — `compileOnly`-only API stubs for optional integrations
+  (FTB Chunks, Open Parties and Claims) so code can compile against them without a hard
+  dependency. The stubs mirror Minecraft types in their signatures, so each integration keeps
+  one variant per era, in a directory named after the **lowest data version it covers** — the
+  same `vNNNN` meaning as the loader modules. Currently
+  `ftb-chunks-api/{v0,v3442,v4764}` (`v0` is the old `ftbchunks.data` API, `v3442` the
+  `ftbchunks.api` one, `v4764` the 26.1+ `Identifier` rename) and `open-pac-api/{v0,v4764}`.
+  See "Third-party stubs" below.
 - `patch/`, `gradle/patch/patch.gradle` — internal `createPatch` helper that tries to replay a
   hand-made IntelliJ patch for one MC version across other version directories via string
   substitution. Experimental/fragile porting aid, not a general-purpose tool.
@@ -65,6 +71,23 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   actual Quilt-flavored implementation (e.g. `QuiltPlatform`) lives inside the matching
   `fabric-api/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
   `PlatformLoader` runtime resolution above.
+
+## Third-party stubs
+- Layout is `third-party/<integration>/vNNNN`, discovered from disk by `settings.gradle:149-163`
+  — no `include` line to add.
+- `UniversalLibraryPlugin.getStubPath` (`:43`) picks the **highest variant not above** the
+  consuming module's data version, so `fabric-api/v4556` gets `ftb-chunks-api/v3442` and
+  `fabric-api/v4903` gets `ftb-chunks-api/v4764`. The directory name *is* the selector; the two
+  cannot drift apart. It throws if no variant covers a module.
+- To add an era: copy the newest variant to `vNNNN` (the first data version that needs it) and
+  adjust its sources + `gradle.properties` (`minecraft_version`, `java_version`,
+  `unobfuscated`). Nothing in `settings.gradle` or `build-logic` changes.
+- **Do not retarget a variant in place.** `da6f702` moved `ftb-chunks-api-v1` from 1.17.1 to
+  26.2/Java 25 instead of branching it, which orphaned the whole 1.21.x band — every module in
+  it failed with *"only compatible with JVM runtime version 25 or newer"*.
+- `third-party/build.gradle` configures stubs via `subprojects`, which reaches every descendant,
+  so it skips any project without a `plugin_id` property (i.e. the `<integration>` grouping
+  projects).
 
 ## Dev-only properties
 Two root `gradle.properties` keys tune the build for local development. Both are **committed

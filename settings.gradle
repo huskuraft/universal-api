@@ -146,11 +146,22 @@ def includeVersion = { String loader, String version ->
     includeVersion('neoforge', version)
 }
 
-include ':third-party:ftb-chunks-api-v0'
-include ':third-party:ftb-chunks-api-v1'
-include ':third-party:open-pac-api-v0'
-// v1 targets 26.1+, where Minecraft renamed ResourceLocation to Identifier.
-include ':third-party:open-pac-api-v1'
+// Third-party stubs are discovered from disk: third-party/<integration>/vNNNN, where NNNN is the
+// lowest Minecraft data version the variant applies to. UniversalLibraryPlugin picks the highest
+// variant not above the module's own data version, so the directory name *is* the selector and
+// the two cannot drift apart. Adding an era means copying a directory, nothing else.
+file('third-party').listFiles()
+    .findAll { it.directory }
+    .sort { it.name }
+    .each { integration ->
+        include ":third-party:${integration.name}"
+        integration.listFiles()
+            .findAll { it.directory && it.name ==~ /v\d+/ }
+            .sort { it.name }
+            .each { variant ->
+                include ":third-party:${integration.name}:${variant.name}"
+            }
+    }
 
 includeBuild 'build-logic'
 
