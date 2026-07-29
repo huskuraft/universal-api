@@ -76,6 +76,41 @@ TRANSLUCENT` — no `INVERT`.
 is ignored in every module except `v4325`/`v4556`, and deleting it there is a real behaviour
 change, not just dead-code removal.
 
+## Delete the dead reflective `MinecraftBlockItem.getPlacementState` helper
+
+The static `getPlacementState(BlockItem, BlockPlaceContext)` helper in
+`*-api/vNNNN/.../vanilla/core/MinecraftBlockItem.java` reflects its way to the method through two
+hardcoded names, falling through to `throw new RuntimeException("Failed to invoke ...")`:
+
+```java
+refs.getClass().getDeclaredMethod("getPlacementState", BlockPlaceContext.class);  // official
+refs.getClass().getDeclaredMethod("m_5965_",           BlockPlaceContext.class);  // Forge SRG
+```
+
+**It is dead** — `rg 'MinecraftBlockItem\.getPlacementState'` returns nothing. The live path is the
+instance method, which calls `refs.getPlacementState(...)` directly and gets access declaratively:
+
+- `fabric.accesswidener` — authored in named, **remapped at build time**
+- `META-INF/accesstransformer.cfg` — authored in SRG by hand, official name only as a `#` comment
+
+That is the correct mechanism, because AW/AT files are remapped per loader while string literals in
+code never are (neither tiny-remapper nor ForgeGradle touch them).
+
+It would also be wrong if it ever ran. The method has **three** names, and the fallback covers two:
+
+| Namespace | Name | Applies to |
+| --- | --- | --- |
+| Mojang official | `getPlacementState` | source, dev env, NeoForge 1.20.2+ production |
+| Forge SRG | `m_5965_` | older Forge production |
+| Fabric intermediary | `method_7707` | **Fabric production — not covered** |
+
+Confirmed from the remapped AW inside the published `fabric-api-0.2.0-1.21.3.jar`:
+`accessible method net/minecraft/class_1747 method_7707 (Lnet/minecraft/class_1750;)Lnet/minecraft/class_2680;`
+
+Scope: 45 files across `fabric-api`, `forge-api` and `neoforge-api` (every `vNNNN`). Deleting the
+helper also removes the only SRG string in the shipped Fabric/NeoForge jars, which currently makes
+them look SRG-mapped when they are not.
+
 ## Follow-ups from the v4903 renderer review (not yet done)
 
 - `MinecraftRenderer` allocates a `ModelBlockRenderer` in **both** constructors, including the
