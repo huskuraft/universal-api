@@ -82,6 +82,7 @@ include ':common-api'
     'v4325', //'1.21.5',
     'v4435', //'1.21.6',
     'v4556', //'1.21.10',
+    'v4903', //'26.2',
 ].forEach { version ->
     include ":quilt-api:${version}"
 }
@@ -106,9 +107,9 @@ include ':common-api'
 //  'v3953', //'1.21',
     'v3955', //'1.21.1',
 //  'v4080', //'1.21.2',
-//    'v4082', //'1.21.3',
-//    'v4189', //'1.21.4',
-//    'v4325', //'1.21.5',
+//  'v4082', //'1.21.3',
+//  'v4189', //'1.21.4',
+//  'v4325', //'1.21.5',
 ].forEach { version ->
     include ":forge-api:${version}"
 }
@@ -123,6 +124,7 @@ include ':common-api'
     'v4325', //'1.21.5',
     'v4435', //'1.21.6',
     'v4556', //'1.21.10',
+    'v4903', //'26.2',
 ].forEach { version ->
     include ":neoforge-api:${version}"
 }
@@ -136,5 +138,3 @@ include ':third-party:open-pac-api-v1'
 includeBuild 'build-logic'
 
 rootProject.name = 'universal-api'
-
-

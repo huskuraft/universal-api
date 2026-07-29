@@ -6,7 +6,16 @@ import org.gradle.api.Project
 class UniversalFabricPlugin implements Plugin<Project> {
     void apply(Project project) {
 
-        project.pluginManager.apply('fabric-loom')
+        def dataVersion = UniversalLibraryPlugin.getVersionCode(project)
+        def unobfuscated = UniversalLibraryPlugin.isUnobfuscated(dataVersion)
+
+        // Minecraft 26.1+ ships unobfuscated: the plain 'net.fabricmc.fabric-loom' plugin does
+        // not remap Minecraft or mods, so there are no mappings and no remapJar task.
+        if (unobfuscated) {
+            project.pluginManager.apply('net.fabricmc.fabric-loom')
+        } else {
+            project.pluginManager.apply('net.fabricmc.fabric-loom-remap')
+        }
 
         project.repositories {
             mavenCentral()
@@ -22,30 +31,52 @@ class UniversalFabricPlugin implements Plugin<Project> {
 
         project.dependencies {
             minecraft "com.mojang:minecraft:${project.minecraft_version}"
-            mappings project.loom.officialMojangMappings() // reserved for fabric loom
 
-            modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-            modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+            if (unobfuscated) {
+                implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+                implementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
 
-            modCompileOnly "org.quiltmc:quilt-loader:${project.quilt_loader_version}"
+                compileOnly "org.quiltmc:quilt-loader:${project.quilt_loader_version}"
+            } else {
+                mappings project.loom.officialMojangMappings() // reserved for fabric loom
+
+                modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+                modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+
+                modCompileOnly "org.quiltmc:quilt-loader:${project.quilt_loader_version}"
+            }
+
+            implementation project.project(':effortless')
+//            implementation project.project(":third-party:open-pac-api-v0")
+//            implementation project.project(":third-party:ftb-chunks-api-v1")
         }
 
         project.jar {
         }
 
-        project.shadowJar {
-            finalizedBy project.remapJar
-        }
+        if (unobfuscated) {
+            // No remap step, the shadowJar (with the vanilla -> fabric relocation) is the final jar.
+            project.shadowJar {
+                archiveClassifier.set('')
+            }
+        } else {
+            project.shadowJar {
+                archiveClassifier.set('dev-shadow')
+                finalizedBy project.remapJar
+            }
 
-        project.remapJar {
-            dependsOn project.shadowJar
-            inputFile = project.shadowJar.archiveFile
+            project.remapJar {
+                dependsOn project.shadowJar
+                inputFile = project.shadowJar.archiveFile
+            }
         }
 
         project.loom {
             accessWidenerPath = project.file("src/main/resources/fabric.accesswidener")
-            mixin {
-                add(project.sourceSets.main, 'fabric.refmap.json')
+            if (!unobfuscated) {
+                mixin {
+                    add(project.sourceSets.main, 'fabric.refmap.json')
+                }
             }
         }
 

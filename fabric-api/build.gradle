@@ -14,13 +14,13 @@ publishing {
     publications {
         register('maven', MavenPublication) {
             artifactId = "${project.loader_name}-api"
-            subprojects.forEach { subproject ->
-                subproject.afterEvaluate {
-                    artifact(subproject.tasks.remapJar) {
-                        classifier "${subproject.minecraft_version}"
+                subprojects.forEach { subproject ->
+                    subproject.afterEvaluate {
+                        artifact(subproject.tasks.findByName('remapJar') ?: subproject.tasks.shadowJar) {
+                            classifier "${subproject.minecraft_version}"
+                        }
                     }
                 }
-            }
         }
     }
     repositories {

@@ -13,15 +13,23 @@ class UniversalLibraryPlugin implements Plugin<Project> {
         return project.name.replace('v', '').toInteger()
     }
 
+    /** First data version that ships unobfuscated and requires Java 25 (26.1 Snapshot 1). */
+    static final int UNOBFUSCATED_DATA_VERSION = 4764
+
     static JavaVersion getJavaVersion(int dataVersion) {
         switch (dataVersion) {
             case 0000..2503: return JavaVersion.VERSION_1_8
             case 2504..2680: return JavaVersion.VERSION_11
             case 2681..2833: return JavaVersion.VERSION_17 // JavaVersion.VERSION_16
             case 2834..3800: return JavaVersion.VERSION_17
-            case 3801..4315: return JavaVersion.VERSION_21
-            default: return JavaVersion.VERSION_21
+            case 3801..4763: return JavaVersion.VERSION_21
+            default: return JavaVersion.VERSION_25
         }
+    }
+
+    /** Minecraft 26.1+ is shipped unobfuscated, so no mapping/remapping step is involved. */
+    static boolean isUnobfuscated(int dataVersion) {
+        return dataVersion >= UNOBFUSCATED_DATA_VERSION
     }
 
     void apply(Project project) {
@@ -135,26 +143,21 @@ class UniversalLibraryPlugin implements Plugin<Project> {
         ]["${project.loader_name}"])
 
 
+        // Unobfuscated Minecraft (26.1+) has no remapJar task, the shadowJar is already final.
+        def outputJar = project.loader_name == 'fabric' && !isUnobfuscated(dataVersion)
+            ? project.tasks.remapJar
+            : project.tasks.shadowJar
+
         project.artifacts {
-            if (project.loader_name == 'fabric') {
-                archives(project.tasks.remapJar)
-            } else {
-                archives(project.tasks.shadowJar)
-            }
+            archives(outputJar)
         }
 
         project.publishing {
             publications {
                 maven(MavenPublication) {
                     artifactId = "${project.loader_name}-api"
-                    if (project.loader_name == 'fabric') {
-                        artifact(project.tasks.remapJar) {
-                            classifier "v${dataVersion}"
-                        }
-                    } else {
-                        artifact(project.tasks.shadowJar) {
-                            classifier "v${dataVersion}"
-                        }
+                    artifact(outputJar) {
+                        classifier "v${dataVersion}"
                     }
                 }
             }
