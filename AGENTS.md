@@ -106,6 +106,14 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   (`plugins/build.gradle:76-88`) even though it has no use for it: without that, `:plugins:*`
   configures after `:forge:*`, strips the ATs, and `:forge:v2730:compileJava` fails with 24
   `has protected access` errors that point at the loader module and say nothing about plugins.
+- `runClient` needs three things ForgeGradle 7 does not supply, all in `UniversalForgePlugin`.
+  `--add-exports cpw.mods.bootstraplauncher/...=ALL-UNNAMED`, because Slime Launcher is the main
+  class and reflects into a module that exports nothing. `-XstartOnFirstThread` on macOS clients,
+  which the vanilla launcher adds and `runs.json` does not. And on Apple Silicon below 1.19, LWJGL
+  substituted to 3.3.3 with its `natives-macos-arm64` dylibs unpacked and passed as
+  `-Dorg.lwjgl.librarypath` — Minecraft pins LWJGL 3.2.x there and arm64 natives only exist from
+  3.3.0. None of that affects the published jar; the LWJGL swap is verified not to change
+  `MinecraftWindow`'s bytecode.
 - Configuring `:plugins:*:neoforge:*` downloads Mojang's `version_manifest.json` through
   NeoGradle, so forge builds fail there intermittently when the network hiccups. It looks like
   `Uncaught exception while processing replacement of dependency net.neoforged:neoforge` and is

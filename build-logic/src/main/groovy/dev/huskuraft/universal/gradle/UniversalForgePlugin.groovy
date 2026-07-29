@@ -4,6 +4,8 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.attributes.Category
 import org.gradle.api.attributes.Usage
+import org.gradle.api.file.RelativePath
+import org.gradle.api.tasks.Sync
 
 class UniversalForgePlugin implements Plugin<Project> {
 
@@ -12,6 +14,24 @@ class UniversalForgePlugin implements Plugin<Project> {
      * compiled jar needs no rename. Everything older is distributed in SRG names.
      */
     static final int OFFICIAL_AT_RUNTIME_DATA_VERSION = 3837 // 1.20.5
+
+    /** First data version whose Minecraft pins an LWJGL new enough to carry macOS arm64 natives. */
+    static final int LWJGL_ARM64_DATA_VERSION = 3105 // 1.19
+
+    /** LWJGL added macOS arm64 natives in 3.3.0; this is the version substituted in below. */
+    static final String LWJGL_ARM64_VERSION = '3.3.3'
+
+    static final List<String> LWJGL_MODULES = [
+        'lwjgl', 'lwjgl-jemalloc', 'lwjgl-openal', 'lwjgl-opengl', 'lwjgl-glfw', 'lwjgl-stb', 'lwjgl-tinyfd'
+    ]
+
+    static boolean isMac() {
+        return System.getProperty('os.name', '').toLowerCase().contains('mac')
+    }
+
+    static boolean isMacArm64() {
+        return isMac() && System.getProperty('os.arch', '') in ['aarch64', 'arm64']
+    }
 
     void apply(Project project) {
 
@@ -52,7 +72,14 @@ class UniversalForgePlugin implements Plugin<Project> {
                     systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
                 }
 
-                register('client')
+                register('client') {
+                    // GLFW has to own the first thread on macOS, and Forge's runs.json does not ask
+                    // for it — the vanilla launcher adds it. Client only: the flag is a hard error
+                    // on JVMs that do not recognise it, and the server never touches GLFW.
+                    if (isMac()) {
+                        jvmArgs '-XstartOnFirstThread'
+                    }
+                }
 
                 register('server') {
                     args '--nogui'
@@ -83,6 +110,66 @@ class UniversalForgePlugin implements Plugin<Project> {
         }
         project.dependencies.add(clientLibraries.name, minecraft)
         project.dependencies.add('compileOnly', project.files(clientLibraries))
+
+        // Minecraft pins LWJGL 3.2.x until 1.19, and LWJGL had no macOS arm64 natives until 3.3.0,
+        // so on Apple Silicon runClient dies in RenderSystem's initialiser with an
+        // UnsatisfiedLinkError naming an 'incompatible architecture'. That is not a Forge problem —
+        // vanilla 1.17.1 cannot run there either, which is why Mojang's launcher puts that era
+        // through Rosetta. Substituting a newer LWJGL is the alternative. It does reach the compile
+        // classpath, so the jar is in principle host-dependent, but MinecraftWindow is the only
+        // class here that touches LWJGL and it uses GLFW constants whose values did not move: its
+        // bytecode still matches the pre-ForgeGradle-7 published jar exactly. Re-check that if this
+        // ever covers more than the dev run.
+        if (isMacArm64() && dataVersion < LWJGL_ARM64_DATA_VERSION) {
+            // Not a resolutionStrategy: the run's Minecraft classpath — the legacyClassPath.file
+            // ModLauncher actually builds the game classloader from — comes out of a *detached*
+            // configuration (MinecraftDependencyImpl.selfConfig) that no configuration-level rule
+            // can reach. A component metadata rule rewrites the Forge module itself, so every
+            // resolution of it agrees.
+            project.dependencies.components.withModule('net.minecraftforge:forge') { details ->
+                details.allVariants {
+                    withDependencies { dependencies ->
+                        dependencies.each { dependency ->
+                            if (dependency.group == 'org.lwjgl') {
+                                dependency.version { require LWJGL_ARM64_VERSION }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // The forced version alone still resolves the 'natives-macos' classifier, which stays
+            // x86_64; arm64 dylibs live under a classifier of their own. Putting that jar on the
+            // classpath is not enough either — Forge boots LWJGL in the module layer, where it
+            // never sees it — so unpack the dylibs and hand LWJGL the directory instead. They are
+            // pinned to the version forced above because LWJGL refuses a natives/classes mismatch.
+            def natives = project.configurations.create('lwjglMacArm64Natives') {
+                canBeConsumed = false
+                canBeResolved = true
+                transitive = false
+            }
+            LWJGL_MODULES.each { module ->
+                project.dependencies.add(natives.name, "org.lwjgl:${module}:${LWJGL_ARM64_VERSION}:natives-macos-arm64")
+            }
+
+            def nativesDir = project.layout.buildDirectory.dir('lwjgl-natives-macos-arm64')
+            def extractNatives = project.tasks.register('extractLwjglMacArm64Natives', Sync) {
+                from(project.provider { natives.collect { project.zipTree(it) } }) {
+                    include 'macos/arm64/org/lwjgl/**'
+                    includeEmptyDirs = false
+                    eachFile { it.relativePath = new RelativePath(true, it.name) }
+                }
+                into nativesDir
+            }
+
+            project.tasks.matching { it.name ==~ /run[A-Z]\w*/ }.configureEach {
+                dependsOn extractNatives
+            }
+
+            project.minecraft.runs.configureEach {
+                systemProperty 'org.lwjgl.librarypath', nativesDir.get().asFile.absolutePath
+            }
+        }
 
         // ForgeGradle 7 has no reobf: the named -> SRG pass is the standalone renamer plugin, fed
         // the mapping file Mavenizer generated for the Minecraft dependency we declared above.
