@@ -91,7 +91,7 @@ class UniversalLibraryPlugin implements Plugin<Project> {
             // Not 'shadow': the loader jars are libraries that a consumer fuses with common-api,
             // so common-api must stay on the classpath without being bundled. Its default variant
             // is already the relocated shadowJar (see common-api/build.gradle).
-            implementation project.project(':common-api')
+            implementation project.project(':common')
             compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 
             annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
@@ -102,8 +102,8 @@ class UniversalLibraryPlugin implements Plugin<Project> {
         // so those go on the classpath only when a dev mod is actually spliced in. The loader
         // module's own sources must never reference them — that is the whole point of plugins/.
         if (!getDevModRoots(project).isEmpty()) {
-            project.dependencies.add('implementation', project.project(':plugins:ftb-chunks:plugin-api'))
-            project.dependencies.add('implementation', project.project(':plugins:open-pac:plugin-api'))
+            project.dependencies.add('implementation', project.project(':plugins:ftb-chunks:plugin'))
+            project.dependencies.add('implementation', project.project(':plugins:open-pac:plugin'))
         }
 
         project.base {

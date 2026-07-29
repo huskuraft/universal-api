@@ -7,19 +7,19 @@ mod codebase target **Fabric, Quilt, Forge, and NeoForge** across many Minecraft
 Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 
 ## Repository layout
-- `common-api/` — pure, loader- and Minecraft-agnostic interfaces
+- `common/` — pure, loader- and Minecraft-agnostic interfaces
   (`dev.huskuraft.universal.api.*`): core game model, events, gui, networking, rendering,
   math, tags, sound, plugin hooks. **Never** let Minecraft or loader-specific classes leak in
   here.
 - `plugins/<integration>/` — everything for one optional third-party integration, grouped by
-  integration then by concern: `plugin-api/` holds the loader- and version-agnostic
+  integration then by concern: `plugin/` holds the loader- and version-agnostic
   `dev.huskuraft.universal.api.plugin.*` interfaces (→ `dev.huskuraft.universal:ftb-chunks-plugin-api`),
-  and `<loader>-api/vNNNN` the `@AutoService` bridges (→ `…:ftb-chunks-fabric-api`). Kept out of
-  `common-api` so it stays generic. Integrations covered: FTB Chunks, Open Parties and Claims.
+  and `<loader>/vNNNN` the `@AutoService` bridges (→ `…:ftb-chunks-fabric-api`). Kept out of
+  `common` so it stays generic. Integrations covered: FTB Chunks, Open Parties and Claims.
   See "Plugin integrations" below.
-- `fabric-api/`, `quilt-api/`, `forge-api/`, `neoforge-api/` — one Gradle subproject per
+- `fabric/`, `quilt/`, `forge/`, `neoforge/` — one Gradle subproject per
   Minecraft version, named after the Minecraft *data version* (e.g. `v4556` = 1.21.10).
-  Each implements `common-api` for that loader + MC version.
+  Each implements `common` for that loader + MC version.
 - `build-logic/` — included build providing the `dev.huskuraft.universal.library`
   convention plugin plus per-loader plugins (`UniversalFabricPlugin`, `UniversalQuiltPlugin`,
   `UniversalForgePlugin`, `UniversalNeoForgePlugin`) that wire Loom/ForgeGradle/NeoGradle,
@@ -34,7 +34,7 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   see "Dev mods" below.
 
 ## Architecture
-- Interfaces live in `common-api` under `dev.huskuraft.universal.api.*`.
+- Interfaces live in `common` under `dev.huskuraft.universal.api.*`.
 - Per-version modules implement them under `dev.huskuraft.universal.vanilla.*` (shared,
   loader-agnostic Minecraft calls), plus loader-specific glue under
   `dev.huskuraft.universal.fabric.*` / `.quilt.*` / `.forge.*` / `.neoforge.*` (events,
@@ -45,7 +45,7 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   `dev.huskuraft.universal.${loader}` (`build-logic/.../UniversalLibraryPlugin.groovy:174`),
   so the same "vanilla" source produces isolated classes per loader.
 - At runtime, `PlatformLoader`
-  (`common-api/src/main/java/dev/huskuraft/universal/api/platform/PlatformLoader.java`) is a
+  (`common/src/main/java/dev/huskuraft/universal/api/platform/PlatformLoader.java`) is a
   bespoke `ServiceLoader`-like resolver: it inspects each service impl's *package name*
   (`.fabric.`, `.quilt.`, `.forge.`, `.neoforge.`, `.vanilla.`) against the *current thread's
   context classloader package* to pick the right implementation (Quilt is allowed to load
@@ -65,32 +65,32 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - To add/re-enable a version: uncomment its entry in `settings.gradle`, make sure the `vNNNN`
   directory + `gradle.properties` exist, then build. Verify with `./gradlew projects`, which
   lists exactly what both filters let through.
-- `quilt-api/vNNNN` directories currently contain only `gradle.properties` (no `src/`); the
+- `quilt/vNNNN` directories currently contain only `gradle.properties` (no `src/`); the
   actual Quilt-flavored implementation (e.g. `QuiltPlatform`) lives inside the matching
-  `fabric-api/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
+  `fabric/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
   `PlatformLoader` runtime resolution above.
 
-## common-api's relocated jar
+## The common module's relocated jar
 - `ConfigSerializer` and `ConfigFileStorage` expose night-config types in their signatures, and
   `shadowJar` relocates `com.electronwill.nightconfig` → `dev.huskuraft.universal.api.nightconfig`
   (needed because NeoForge ships its own night-config). So **every** consumer must see the
   relocated classes, or its imports won't resolve.
-- `common-api/build.gradle:57-69` therefore makes `shadowJar` the artifact of the normal
+- `common/build.gradle:62-74` therefore makes `shadowJar` the artifact of the normal
   `apiElements`/`runtimeElements` variants and **clears their secondary variants**. Without that
   clear, Gradle hands out `build/classes` for compile avoidance on project dependencies — which
   has no relocated night-config — and silently undoes the whole thing.
-- Consequence: `project(':common-api')` and the published `dev.huskuraft.universal:common-api`
+- Consequence: `project(':common')` and the published `dev.huskuraft.universal:common-api`
   mean the same thing. Do not reintroduce a `configuration: 'shadowRuntimeElements'` opt-in;
   that split is what made effortless's `dev.huskuraft.universal.api.nightconfig.*` imports fail.
 - night-config is `compileOnly` + `shadow`, never `implementation`: it is bundled relocated, so
   runtime scope would put a second, unrelocated copy on consumers' classpaths.
 
 ## Plugin integrations
-Two layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
+Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
 
-- `plugins/<integration>/plugin-api` — the interfaces a consumer calls. Zero Minecraft and zero
+- `plugins/<integration>/plugin` — the interfaces a consumer calls. Zero Minecraft and zero
   third-party types, so **one artifact covers every loader and MC version**.
-- `plugins/<integration>/<loader>-api/vNNNN` — the `@AutoService` bridge. Built with Loom on every
+- `plugins/<integration>/<loader>/vNNNN` — the `@AutoService` bridge. Built with Loom on every
   loader (it only needs Minecraft to type-check the upstream signatures, and Loom's named mappings
   are the official names Forge/NeoForge compile against), then relocated `vanilla` → `${loader}` so
   `PlatformLoader` still sees a `.fabric.`/`.forge.`/`.neoforge.` marker in the service entry.
@@ -115,12 +115,12 @@ Two layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
   it failed with *"only compatible with JVM runtime version 25 or newer"*. The stub copies are
   byte-identical siblings, so a fix in one must be replayed into the others.
 - Every module under `plugins/` gets `group = dev.huskuraft.universal.<integration>`, because leaf
-  names repeat (both integrations have a `plugin-api`, several have a `v0` and a `v4764`) and a
+  names repeat (both integrations have a `plugin`, several have a `v0` and a `v4764`) and a
   shared group makes them resolve to the same GAV, so Gradle silently substitutes one module for
   another on a classpath carrying both. The publication pins `groupId` back to
   `dev.huskuraft.universal`, so published coordinates are unaffected.
 
-- **Never reintroduce a `dev.ftb.*` / `xaero.pac.*` import into `<loader>-api`.** The impls must not
+- **Never reintroduce a `dev.ftb.*` / `xaero.pac.*` import into the loader modules.** The impls must not
   touch `vanilla.core.MinecraftConvertor` either — that is an internal, relocated, per-version class,
   and depending on it is what previously forced one impl copy per Minecraft version. Convert
   coordinates through the plugin-api types instead (`world.getDimensionId().reference()`,
@@ -146,7 +146,7 @@ uncommitted `gradle.properties` change.
   universal-api must never hard-depend on one of its consumers, and the consumer's repo must
   not need edits to be usable here.
 - Consequence: dev mod sources compile against the loader module's classpath, which carries
-  common-api's **shadowJar** (`configuration: 'shadowRuntimeElements'`,
+  the common module's **shadowJar** (`configuration: 'shadowRuntimeElements'`,
   `UniversalLibraryPlugin.groovy:90-97`). Night-config is already relocated there, so a dev mod
   must import `dev.huskuraft.universal.api.nightconfig.*`, not `com.electronwill.nightconfig.*`.
 
@@ -167,8 +167,8 @@ uncommitted `gradle.properties` change.
   and `universal.devVersions`); add `-Puniversal.devVersions= -Puniversal.devMods=` for a full,
   dogfood-free build.
 - `./gradlew test` — there are effectively no active tests today (a stub
-  `forge-api/v3955/src/test` exists but that module isn't included in the build).
-- `./gradlew :fabric-api:v4556:runClient` — launch a dev Minecraft client for manual testing
+  `forge/v3955/src/test` exists but that module isn't included in the build).
+- `./gradlew :fabric:v4556:runClient` — launch a dev Minecraft client for manual testing
   (standard Fabric Loom task); equivalent `runClient`/`runServer` tasks exist once
   Forge/NeoForge modules are wired in.
 - `./gradlew publish` — publishes each subproject's shadowJar/remapJar to the Huskuraft Maven
@@ -182,7 +182,7 @@ uncommitted `gradle.properties` change.
   task if the user explicitly asks for it.
 
 ## Adding a new abstraction
-1. Define the interface in `common-api` under the appropriate `dev.huskuraft.universal.api.*`
+1. Define the interface in `common` under the appropriate `dev.huskuraft.universal.api.*`
    package.
 2. Implement it under `dev.huskuraft.universal.vanilla.*` in each active version module,
    annotated with `@AutoService(YourInterface.class)`.
@@ -192,7 +192,7 @@ uncommitted `gradle.properties` change.
    `dev.huskuraft.universal.fabric.mixin` and register it in `fabric.mixins.json`.
 
 ## Conventions
-- Java 17 minimum for `common-api`/`build-logic`; newer Minecraft needs Java 21, and 26.1+
+- Java 17 minimum for `common`/`build-logic`; newer Minecraft needs Java 21, and 26.1+
   (data version >= 4764) needs Java 25 (see mapping in `UniversalLibraryPlugin.groovy:19-28`).
 - 4-space indent, LF line endings, final newline (`.editorconfig`). Java import order: static
   imports, then `java.*`, `javax.*`, `org.*`, `com.*`, then everything else — each group

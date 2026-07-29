@@ -25,11 +25,11 @@ pluginManagement {
     }
 }
 
-include ':common-api'
+include ':common'
 
 // Optional third-party integrations, discovered from disk so adding an era or a loader is a
-// directory copy and nothing else: plugins/<integration>/plugin-api holds the interfaces a
-// consumer calls, plugins/<integration>/<loader>-api/vNNNN the @AutoService bridges. NNNN is the
+// directory copy and nothing else: plugins/<integration>/plugin holds the interfaces a
+// consumer calls, plugins/<integration>/<loader>/vNNNN the @AutoService bridges. NNNN is the
 // lowest data version the variant covers, so the directory name *is* the selector.
 file('plugins').listFiles()
     .findAll { it.directory }
@@ -61,7 +61,7 @@ def devVersions = providers.gradleProperty('universal.devVersions').getOrElse(''
 
 def includeVersion = { String loader, String version ->
     if (devVersions.isEmpty() || devVersions.contains(loader + version.replaceFirst('^v', ''))) {
-        include ":${loader}-api:${version}"
+        include ":${loader}:${version}"
     }
 }
 

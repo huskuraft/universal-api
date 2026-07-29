@@ -1,17 +1,17 @@
 // Optional third-party integrations, grouped by integration then by concern:
 //
-//   plugins/<integration>/plugin-api          the interfaces a consumer calls
-//   plugins/<integration>/<loader>-api/vNNNN  the @AutoService bridge to the upstream mod
+//   plugins/<integration>/plugin          the interfaces a consumer calls
+//   plugins/<integration>/<loader>/vNNNN  the @AutoService bridge to the upstream mod
 //
-// `<loader>-api` at the repo root never references any of this: the dependency runs impl -> api,
-// never the reverse. vNNNN is the lowest Minecraft data version the variant covers, as elsewhere
-// in the repo — far fewer variants are needed than there are Minecraft versions, because the impls
-// only ever *name* Minecraft types and call no Minecraft method, so intermediary ids and official
-// class names stay valid across a whole era.
+// The loader modules at the repo root never reference any of this: the dependency runs impl ->
+// api, never the reverse. vNNNN is the lowest Minecraft data version the variant covers, as
+// elsewhere in the repo — far fewer variants are needed than there are Minecraft versions, because
+// the impls only ever *name* Minecraft types and call no Minecraft method, so intermediary ids and
+// official class names stay valid across a whole era.
 subprojects {
     // 'subprojects' reaches every descendant, so identify the leaves and skip the grouping projects
     // (:plugins:ftb-chunks and :plugins:ftb-chunks:fabric-api).
-    def isPluginApi = project.name == 'plugin-api'
+    def isPluginApi = project.name == 'plugin'
     def isImpl = project.hasProperty('loader_name')
     if (!isPluginApi && !isImpl) {
         return
@@ -47,7 +47,7 @@ subprojects {
 
         dependencies {
             // No Minecraft and no upstream types, so one artifact covers every loader and version.
-            api rootProject.project(':common-api')
+            api rootProject.project(':common')
             compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
         }
 
@@ -112,8 +112,8 @@ subprojects {
                 mappings loom.officialMojangMappings()
             }
 
-            implementation rootProject.project(":plugins:${integration}:plugin-api")
-            implementation rootProject.project(':common-api')
+            implementation rootProject.project(":plugins:${integration}:plugin")
+            implementation rootProject.project(':common')
 
             // The mirrors annotate with @Nonnull/@Nullable, and so do the impls.
             compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
@@ -122,7 +122,7 @@ subprojects {
         }
 
         base {
-            archivesName = "${integration}-${project.parent.name}-${project.minecraft_version}"
+            archivesName = "${integration}-${project.parent.name}-api-${project.minecraft_version}"
         }
 
         // Same relocation the loader modules apply, so PlatformLoader still sees a '.fabric.' /
@@ -153,7 +153,7 @@ subprojects {
             publications {
                 register('maven', MavenPublication) {
                     groupId = 'dev.huskuraft.universal'
-                    artifactId = "${integration}-${project.parent.name}"
+                    artifactId = "${integration}-${project.parent.name}-api"
                     artifact(needsRemap ? tasks.remapJar : tasks.shadowJar) {
                         classifier "${project.minecraft_version}"
                     }

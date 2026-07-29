@@ -7,6 +7,12 @@ plugins {
 group = "dev.huskuraft.universal"
 version = version
 
+// The directory is 'common' but the published artifact stays 'common-api'; pin the name so
+// build/libs matches the coordinate instead of defaulting to the project name.
+base {
+    archivesName = 'common-api'
+}
+
 java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_17
