@@ -100,10 +100,10 @@ class UniversalLibraryPlugin implements Plugin<Project> {
 
         // Dev mod sources are compiled into this module and may use the optional integration APIs,
         // so those go on the classpath only when a dev mod is actually spliced in. The loader
-        // module's own sources must never reference them — that is the whole point of plugin-impl.
+        // module's own sources must never reference them — that is the whole point of plugins/.
         if (!getDevModRoots(project).isEmpty()) {
-            project.dependencies.add('implementation', project.project(':plugin-api:ftb-chunks'))
-            project.dependencies.add('implementation', project.project(':plugin-api:open-pac'))
+            project.dependencies.add('implementation', project.project(':plugins:ftb-chunks:plugin-api'))
+            project.dependencies.add('implementation', project.project(':plugins:open-pac:plugin-api'))
         }
 
         project.base {

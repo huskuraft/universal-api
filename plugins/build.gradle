@@ -1,0 +1,177 @@
+// Optional third-party integrations, grouped by integration then by concern:
+//
+//   plugins/<integration>/plugin-api          the interfaces a consumer calls
+//   plugins/<integration>/<loader>-api/vNNNN  the @AutoService bridge to the upstream mod
+//
+// `<loader>-api` at the repo root never references any of this: the dependency runs impl -> api,
+// never the reverse. vNNNN is the lowest Minecraft data version the variant covers, as elsewhere
+// in the repo — far fewer variants are needed than there are Minecraft versions, because the impls
+// only ever *name* Minecraft types and call no Minecraft method, so intermediary ids and official
+// class names stay valid across a whole era.
+subprojects {
+    // 'subprojects' reaches every descendant, so identify the leaves and skip the grouping projects
+    // (:plugins:ftb-chunks and :plugins:ftb-chunks:fabric-api).
+    def isPluginApi = project.name == 'plugin-api'
+    def isImpl = project.hasProperty('loader_name')
+    if (!isPluginApi && !isImpl) {
+        return
+    }
+
+    def integration = isPluginApi ? project.parent.name : project.parent.parent.name
+
+    apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+
+    // Leaf names repeat across integrations — both have a plugin-api, and several have a v0 and a
+    // v4764 — so scope the group. With a shared group they resolve to the same GAV and Gradle's
+    // conflict resolution silently replaces one module with the other on a classpath carrying both.
+    // The published coordinate is pinned back to dev.huskuraft.universal below.
+    group = "dev.huskuraft.universal.${integration}"
+    version = rootProject.version
+
+    repositories {
+        mavenCentral()
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+    }
+
+    if (isPluginApi) {
+        java {
+            withSourcesJar()
+            // Must stay at the floor of every consumer, including the Java 17 version modules.
+            sourceCompatibility = JavaVersion.VERSION_17
+            targetCompatibility = JavaVersion.VERSION_17
+        }
+
+        dependencies {
+            // No Minecraft and no upstream types, so one artifact covers every loader and version.
+            api rootProject.project(':common-api')
+            compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+        }
+
+        base {
+            archivesName = "${integration}-plugin-api"
+        }
+
+        publishing {
+            publications {
+                register('maven', MavenPublication) {
+                    groupId = 'dev.huskuraft.universal'
+                    artifactId = "${integration}-plugin-api"
+                    from components.java
+                }
+            }
+        }
+    } else {
+        apply plugin: 'com.gradleup.shadow'
+
+        def unobfuscated = project.unobfuscated.toBoolean()
+
+        // Loom supplies Minecraft for every loader here, not just Fabric: these modules need the
+        // game only to type-check the upstream signatures, and Loom's named mappings are the Mojang
+        // official names that Forge/NeoForge also compile against. VanillaGradle cannot resolve
+        // 26.x, hence Loom; the plain plugin for unobfuscated Minecraft (26.1+), the remapping one
+        // for older versions.
+        if (unobfuscated) {
+            apply plugin: 'net.fabricmc.fabric-loom'
+        } else {
+            apply plugin: 'net.fabricmc.fabric-loom-remap'
+        }
+
+        java {
+            def javaVersion = JavaVersion.toVersion(project.java_version)
+            sourceCompatibility = javaVersion
+            targetCompatibility = javaVersion
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(javaVersion.getMajorVersion())
+            }
+        }
+
+        // src/stub/java mirrors the upstream mod's API so this module can compile against it. It is
+        // a separate source set on purpose: 'jar'/'shadowJar' package only main's output, so the
+        // mirrors are never published. That matters twice over — they would republish upstream's
+        // API surface, and since every body is `throw new RuntimeException("stub!")`, a copy on a
+        // shared mod classpath could shadow the real mod and make the integration throw.
+        sourceSets {
+            stub {
+                // The configuration, not sourceSets.main.compileClasspath: main's classpath gains
+                // stub.output below, and going through it would make compileStubJava depend on
+                // itself.
+                compileClasspath += configurations.compileClasspath
+            }
+            main {
+                compileClasspath += sourceSets.stub.output
+            }
+        }
+
+        dependencies {
+            minecraft "com.mojang:minecraft:${project.minecraft_version}"
+            if (!unobfuscated) {
+                mappings loom.officialMojangMappings()
+            }
+
+            implementation rootProject.project(":plugins:${integration}:plugin-api")
+            implementation rootProject.project(':common-api')
+
+            // The mirrors annotate with @Nonnull/@Nullable, and so do the impls.
+            compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+            annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+            compileOnly 'com.google.auto.service:auto-service:1.1.1'
+        }
+
+        base {
+            archivesName = "${integration}-${project.parent.name}-${project.minecraft_version}"
+        }
+
+        // Same relocation the loader modules apply, so PlatformLoader still sees a '.fabric.' /
+        // '.forge.' / '.neoforge.' marker in the service entry and picks the right implementation.
+        shadowJar {
+            configurations = []
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+            mergeServiceFiles()
+            relocate 'dev.huskuraft.universal.vanilla', "dev.huskuraft.universal.${project.loader_name}"
+            archiveClassifier.set('')
+        }
+
+        // Only Fabric on obfuscated Minecraft needs the named -> intermediary remap; Forge/NeoForge
+        // run on official names, and 26.1+ ships unobfuscated.
+        def needsRemap = project.loader_name == 'fabric' && !unobfuscated
+        if (needsRemap) {
+            shadowJar {
+                archiveClassifier.set('dev-shadow')
+                finalizedBy project.tasks.remapJar
+            }
+            remapJar {
+                dependsOn project.tasks.shadowJar
+                inputFile = project.tasks.shadowJar.archiveFile
+            }
+        }
+
+        publishing {
+            publications {
+                register('maven', MavenPublication) {
+                    groupId = 'dev.huskuraft.universal'
+                    artifactId = "${integration}-${project.parent.name}"
+                    artifact(needsRemap ? tasks.remapJar : tasks.shadowJar) {
+                        classifier "${project.minecraft_version}"
+                    }
+                }
+            }
+        }
+    }
+
+    publishing {
+        repositories {
+            maven {
+                name = "Huskuraft"
+                url = "https://repo.huskuraft.dev/releases"
+                credentials {
+                    username = System.getenv("MAVEN_USERNAME")
+                    password = System.getenv("MAVEN_PASSWORD")
+                }
+            }
+        }
+    }
+}

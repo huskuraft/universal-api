@@ -11,15 +11,12 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   (`dev.huskuraft.universal.api.*`): core game model, events, gui, networking, rendering,
   math, tags, sound, plugin hooks. **Never** let Minecraft or loader-specific classes leak in
   here.
-- `plugin-api/<integration>/` — one published module per optional third-party integration,
-  holding the loader- and version-agnostic `dev.huskuraft.universal.api.plugin.*` interfaces
-  (`ftb-chunks` → `dev.huskuraft.universal:ftb-chunks-plugin-api`, `open-pac` likewise). Kept out
-   of `common-api` so it stays generic, and separate from the stubs because these are *our*
-   interfaces and must be publishable. They depend on `common-api` only — never on the stubs.
-- `plugin-impl/<integration>-<loader>/vNNNN` — the `@AutoService` bridges, published as e.g.
-  `dev.huskuraft.universal:ftb-chunks-fabric-api`. Each carries its own `src/stub/java` mirror of
-  the upstream API in a separate source set that is compiled but never packaged. Kept out of the
-  loader modules so those carry no third-party integration at all.
+- `plugins/<integration>/` — everything for one optional third-party integration, grouped by
+  integration then by concern: `plugin-api/` holds the loader- and version-agnostic
+  `dev.huskuraft.universal.api.plugin.*` interfaces (→ `dev.huskuraft.universal:ftb-chunks-plugin-api`),
+  and `<loader>-api/vNNNN` the `@AutoService` bridges (→ `…:ftb-chunks-fabric-api`). Kept out of
+  `common-api` so it stays generic. Integrations covered: FTB Chunks, Open Parties and Claims.
+  See "Plugin integrations" below.
 - `fabric-api/`, `quilt-api/`, `forge-api/`, `neoforge-api/` — one Gradle subproject per
   Minecraft version, named after the Minecraft *data version* (e.g. `v4556` = 1.21.10).
   Each implements `common-api` for that loader + MC version.
@@ -27,7 +24,6 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   convention plugin plus per-loader plugins (`UniversalFabricPlugin`, `UniversalQuiltPlugin`,
   `UniversalForgePlugin`, `UniversalNeoForgePlugin`) that wire Loom/ForgeGradle/NeoGradle,
   shadow relocation, and publishing.
-  Integrations covered: FTB Chunks and Open Parties and Claims. See "Plugin integrations" below.
 - `patch/`, `gradle/patch/patch.gradle` — internal `createPatch` helper that tries to replay a
   hand-made IntelliJ patch for one MC version across other version directories via string
   substitution. Experimental/fragile porting aid, not a general-purpose tool.
@@ -92,9 +88,9 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 ## Plugin integrations
 Two layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
 
-- `plugin-api/<integration>` — the interfaces a consumer calls. Zero Minecraft and zero
+- `plugins/<integration>/plugin-api` — the interfaces a consumer calls. Zero Minecraft and zero
   third-party types, so **one artifact covers every loader and MC version**.
-- `plugin-impl/<integration>-<loader>/vNNNN` — the `@AutoService` bridge. Built with Loom on every
+- `plugins/<integration>/<loader>-api/vNNNN` — the `@AutoService` bridge. Built with Loom on every
   loader (it only needs Minecraft to type-check the upstream signatures, and Loom's named mappings
   are the official names Forge/NeoForge compile against), then relocated `vanilla` → `${loader}` so
   `PlatformLoader` still sees a `.fabric.`/`.forge.`/`.neoforge.` marker in the service entry.
@@ -110,7 +106,7 @@ Two layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
   `sourceSets.main.compileClasspath += sourceSets.stub.output`. Going through
   `sourceSets.main.compileClasspath` for the first half instead of the *configuration* makes
   `compileStubJava` depend on itself.
-- Modules are discovered from disk by `settings.gradle:35-50` — no `include` line to add.
+- Modules are discovered from disk by `settings.gradle:30-50` — no `include` line to add.
 - To add an era: copy the newest variant to `vNNNN` (the first data version that needs it), update
   its `src/stub/java` and `gradle.properties` (`minecraft_version`, `java_version`, `unobfuscated`,
   `plugin_version`). Nothing in `settings.gradle` or `build-logic` changes.
@@ -118,9 +114,11 @@ Two layers, so `<loader>-api` stays free of FTB Chunks / Open PAC entirely:
   26.2/Java 25 instead of branching it, which orphaned the whole 1.21.x band — every module in
   it failed with *"only compatible with JVM runtime version 25 or newer"*. The stub copies are
   byte-identical siblings, so a fix in one must be replayed into the others.
-- Each `<integration>-<loader>` gets its own Gradle `group`, because leaf names repeat (several
-  have a `v0` and a `v4764`) and a shared group makes them resolve to the same GAV, so Gradle
-  silently substitutes one module for another on a classpath carrying both.
+- Every module under `plugins/` gets `group = dev.huskuraft.universal.<integration>`, because leaf
+  names repeat (both integrations have a `plugin-api`, several have a `v0` and a `v4764`) and a
+  shared group makes them resolve to the same GAV, so Gradle silently substitutes one module for
+  another on a classpath carrying both. The publication pins `groupId` back to
+  `dev.huskuraft.universal`, so published coordinates are unaffected.
 
 - **Never reintroduce a `dev.ftb.*` / `xaero.pac.*` import into `<loader>-api`.** The impls must not
   touch `vanilla.core.MinecraftConvertor` either — that is an internal, relocated, per-version class,
