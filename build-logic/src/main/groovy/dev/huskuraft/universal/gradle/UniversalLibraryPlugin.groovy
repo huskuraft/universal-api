@@ -109,20 +109,13 @@ class UniversalLibraryPlugin implements Plugin<Project> {
 
         }
 
-        // The shadowed variant, where night-config is relocated to
-        // dev.huskuraft.universal.api.nightconfig. Dev mod sources are compiled against the same
-        // view that ships at runtime, so their imports resolve. Transitives are dropped because
-        // the shadowJar already embeds them under the relocated package.
-        def commonApi = project.dependencies.project(
-            path: ':common-api',
-            configuration: 'shadowRuntimeElements'
-        )
-        commonApi.transitive = false
-
         project.dependencies {
             // Not 'shadow': the loader jars are libraries that a consumer fuses with common-api,
-            // so common-api must stay on the classpath without being bundled.
-            implementation commonApi
+            // so common-api must stay on the classpath without being bundled. Its default variant
+            // is already the relocated shadowJar (see common-api/build.gradle).
+            implementation project.project(':common-api')
+            implementation project.project(':plugin-api:ftb-chunks')
+            implementation project.project(':plugin-api:open-pac')
             compileOnly project.project(getStubPath(project, 'ftb-chunks-api'))
             compileOnly project.project(getStubPath(project, 'open-pac-api'))
             compileOnly 'com.google.code.findbugs:jsr305:3.0.2'

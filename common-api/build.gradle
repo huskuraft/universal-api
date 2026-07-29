@@ -25,9 +25,11 @@ dependencies {
     annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
     compileOnly 'com.google.auto.service:auto-service:1.1.1'
 
-    implementation 'com.electronwill.night-config:core:3.6.7'
-    implementation 'com.electronwill.night-config:toml:3.6.7'
-    implementation 'com.electronwill.night-config:json:3.6.7'
+    // compileOnly, not implementation: shadowJar relocates these into the jar below, so keeping
+    // them at runtime scope would ship consumers a second, unrelocated copy via the POM.
+    compileOnly 'com.electronwill.night-config:core:3.6.7'
+    compileOnly 'com.electronwill.night-config:toml:3.6.7'
+    compileOnly 'com.electronwill.night-config:json:3.6.7'
 
     shadow 'com.electronwill.night-config:core:3.6.7'
     shadow 'com.electronwill.night-config:toml:3.6.7'
@@ -50,6 +52,21 @@ shadowJar {
     mergeServiceFiles()
     relocate 'com.electronwill.nightconfig', 'dev.huskuraft.universal.api.nightconfig'
     archiveClassifier.set('')
+}
+
+// ConfigSerializer and friends expose night-config types in their signatures, so every consumer
+// has to see the *relocated* ones. Hand out shadowJar from the normal variants instead of
+// publishing a parallel 'shadowRuntimeElements' that each consumer must request by name.
+//
+// Clearing the secondary variants matters as much as the artifact swap: 'classes'/'resources'
+// expose build/classes, which has no relocated night-config, and Gradle prefers them for compile
+// avoidance on project dependencies — so leaving them would silently undo this.
+['apiElements', 'runtimeElements'].each { name ->
+    configurations.named(name).configure {
+        outgoing.artifacts.clear()
+        outgoing.variants.clear()
+        outgoing.artifact(tasks.shadowJar)
+    }
 }
 
 publishing {

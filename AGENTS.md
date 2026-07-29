@@ -11,6 +11,11 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   (`dev.huskuraft.universal.api.*`): core game model, events, gui, networking, rendering,
   math, tags, sound, plugin hooks. **Never** let Minecraft or loader-specific classes leak in
   here.
+- `plugin-api/<integration>/` — one published module per optional third-party integration,
+  holding the loader- and version-agnostic `dev.huskuraft.universal.api.plugin.*` interfaces
+  (`ftb-chunks` → `dev.huskuraft.universal:ftb-chunks-plugin-api`, `open-pac` likewise). Kept out
+  of `common-api` so it stays generic, and out of `third-party/` because these are *our*
+  interfaces and must be publishable. They depend on `common-api` only — never on the stubs.
 - `fabric-api/`, `quilt-api/`, `forge-api/`, `neoforge-api/` — one Gradle subproject per
   Minecraft version, named after the Minecraft *data version* (e.g. `v4556` = 1.21.10).
   Each implements `common-api` for that loader + MC version.
@@ -71,6 +76,21 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   actual Quilt-flavored implementation (e.g. `QuiltPlatform`) lives inside the matching
   `fabric-api/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
   `PlatformLoader` runtime resolution above.
+
+## common-api's relocated jar
+- `ConfigSerializer` and `ConfigFileStorage` expose night-config types in their signatures, and
+  `shadowJar` relocates `com.electronwill.nightconfig` → `dev.huskuraft.universal.api.nightconfig`
+  (needed because NeoForge ships its own night-config). So **every** consumer must see the
+  relocated classes, or its imports won't resolve.
+- `common-api/build.gradle:57-69` therefore makes `shadowJar` the artifact of the normal
+  `apiElements`/`runtimeElements` variants and **clears their secondary variants**. Without that
+  clear, Gradle hands out `build/classes` for compile avoidance on project dependencies — which
+  has no relocated night-config — and silently undoes the whole thing.
+- Consequence: `project(':common-api')` and the published `dev.huskuraft.universal:common-api`
+  mean the same thing. Do not reintroduce a `configuration: 'shadowRuntimeElements'` opt-in;
+  that split is what made effortless's `dev.huskuraft.universal.api.nightconfig.*` imports fail.
+- night-config is `compileOnly` + `shadow`, never `implementation`: it is bundled relocated, so
+  runtime scope would put a second, unrelocated copy on consumers' classpaths.
 
 ## Third-party stubs
 - Layout is `third-party/<integration>/vNNNN`, discovered from disk by `settings.gradle:149-163`

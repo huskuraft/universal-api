@@ -27,6 +27,11 @@ pluginManagement {
 
 include ':common-api'
 
+// Per-integration interface modules, published separately so a consumer only depends on the
+// integrations it actually uses.
+include ':plugin-api:ftb-chunks'
+include ':plugin-api:open-pac'
+
 // Second filter on top of the version lists below: a comma-separated set of '<loader><dataVersion>'
 // entries, e.g. universal.devVersions=fabric4903,neoforge4903. Only listed modules are included,
 // which keeps configuration fast while working on a single target. Empty means "everything below".

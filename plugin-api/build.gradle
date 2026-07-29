@@ -1,0 +1,50 @@
+// One module per optional third-party integration: the loader- and version-agnostic interfaces
+// a consumer talks to (dev.huskuraft.universal.api.plugin.*). These deliberately do not depend
+// on third-party/, which holds verbatim upstream API stubs that are compileOnly and never
+// published; the *Impl classes in the loader modules are what bridge the two.
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'maven-publish'
+
+    group = "dev.huskuraft.universal"
+    version = rootProject.version
+
+    java {
+        withSourcesJar()
+        // Must stay at the floor of every consumer, including the Java 17 version modules.
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencies {
+        api rootProject.project(':common-api')
+        compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    }
+
+    base {
+        archivesName = "${project.name}-plugin-api"
+    }
+
+    publishing {
+        publications {
+            register('maven', MavenPublication) {
+                artifactId = "${project.name}-plugin-api"
+                from components.java
+            }
+        }
+        repositories {
+            maven {
+                name = "Huskuraft"
+                url = "https://repo.huskuraft.dev/releases"
+                credentials {
+                    username = System.getenv("MAVEN_USERNAME")
+                    password = System.getenv("MAVEN_PASSWORD")
+                }
+            }
+        }
+    }
+}
