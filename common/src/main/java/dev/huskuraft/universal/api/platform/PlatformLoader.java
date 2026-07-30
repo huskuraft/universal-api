@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.Spliterators;
 import java.util.stream.Stream;
@@ -52,11 +53,19 @@ public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S
         return PlatformLoader.load(service, prev);
     }
 
-    public static <S> S getSingleton(Class<S> service) {
+    /**
+     * Resolves an optional service. A missing provider is cached as absent, so callers on a hot
+     * path do not rescan the classpath on every lookup.
+     */
+    public static <S> Optional<S> findSingleton(Class<S> service) {
         if (!INSTANCES.containsKey(service)) {
-            INSTANCES.put(service, load(service).get());
+            INSTANCES.put(service, load(service).find().map(Loader::get).orElse(null));
         }
-        return service.cast(INSTANCES.get(service));
+        return Optional.ofNullable(service.cast(INSTANCES.get(service)));
+    }
+
+    public static <S> S getSingleton(Class<S> service) {
+        return findSingleton(service).orElseThrow(() -> new NoSuchElementException("No provider registered for " + service.getName()));
     }
 
     public static <S> S getSingleton(S... typeGetter) {
@@ -71,8 +80,12 @@ public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S
         return StreamSupport.stream(Spliterators.spliteratorUnknownSize(iterator(), 0), false);
     }
 
+    public Optional<Loader<S>> find() {
+        return stream().filter(Loader::isPresent).findFirst().or(() -> stream().filter(Loader::isCompatible).findFirst());
+    }
+
     public Loader<S> findFirst() {
-        return stream().filter(Loader::isPresent).findFirst().orElseGet(() -> stream().filter(Loader::isCompatible).findFirst().orElseThrow());
+        return find().orElseThrow(() -> new NoSuchElementException("No provider registered for " + service.getName()));
     }
 
     public S get() {
