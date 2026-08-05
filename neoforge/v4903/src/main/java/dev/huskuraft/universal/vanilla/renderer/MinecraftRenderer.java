@@ -2,6 +2,8 @@ package dev.huskuraft.universal.vanilla.renderer;
 
 import java.util.List;
 
+import org.joml.Matrix4f;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import dev.huskuraft.universal.api.core.BlockEntity;
@@ -23,8 +25,10 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.feature.TextFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -143,19 +147,39 @@ public class MinecraftRenderer extends Renderer {
             minecraftRendererProvider.text(minecraftTypeface, minecraftText, x, y, color, shadow);
             return minecraftTypeface.width(minecraftText);
         }
-        // Since 26.1 level-space text is queued through the submit node collector rather than
-        // written straight into a buffer source.
-        minecraftSubmitNodeCollector.submitText(
-                minecraftMatrixStack,
-                x,
-                y,
-                minecraftText.getVisualOrderText(),
-                shadow,
-                seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
-                lightMap,
-                color,
-                backgroundColor,
-                0);
+        // Universal callers use the legacy world-text winding; 26.2 expects the opposite X winding.
+        minecraftMatrixStack.pushPose();
+        minecraftMatrixStack.scale(-1.0F, 1.0F, 1.0F);
+        var displayMode = seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL;
+        if (seeThrough) {
+            // Preview geometry is submitted after normal text in 26.2, so use the final pass as well
+            // as the depth-free text pipeline to keep overlays from being painted over afterward.
+            var collection = (SubmitNodeCollection) minecraftSubmitNodeCollector.order(0);
+            collection.alwaysOnTop.submit(new TextFeatureRenderer.Submit(
+                    new Matrix4f(minecraftMatrixStack.last().pose()),
+                    x,
+                    y,
+                    minecraftText.getVisualOrderText(),
+                    shadow,
+                    displayMode,
+                    lightMap,
+                    color,
+                    backgroundColor,
+                    0));
+        } else {
+            minecraftSubmitNodeCollector.submitText(
+                    minecraftMatrixStack,
+                    x,
+                    y,
+                    minecraftText.getVisualOrderText(),
+                    shadow,
+                    displayMode,
+                    lightMap,
+                    color,
+                    backgroundColor,
+                    0);
+        }
+        minecraftMatrixStack.popPose();
         return minecraftTypeface.width(minecraftText);
     }
 
