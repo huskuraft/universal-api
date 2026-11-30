@@ -3,7 +3,7 @@
 ## Overview
 Universal API (`dev.huskuraft.universal`) is a Java library that lets a single Minecraft
 mod codebase target **Fabric, Quilt, Forge, and NeoForge** across many Minecraft versions
-(1.17.1 through 1.21.6+) through one shared set of interfaces. It is built and maintained by
+(1.17.1 through 26.3) through one shared set of interfaces. It is built and maintained by
 Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 
 ## Repository layout
@@ -68,6 +68,39 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   actual Quilt-flavored implementation (e.g. `QuiltPlatform`) lives inside the matching
   `fabric/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
   `PlatformLoader` runtime resolution above.
+
+## Minecraft 26.3 (`v5023`)
+26.3 replaced GLFW with SDL3 and moved rendering into `com.mojang.renderpearl`. Three
+consequences that a straight copy of `v4903` does not survive:
+
+- **Input is SDL, the API is GLFW.** Minecraft now speaks SDL scancodes (`InputConstants.KEY_A == 4`),
+  1-based mouse buttons ordered left/middle/right, `SDL_KMOD_*` modifiers and `REPEAT == -1`, while
+  `KeyCodes`, `InputKey`, `Window#isKeyDown` and every GUI widget (`button == 0` is a left click) keep
+  GLFW values. Every crossing goes through `vanilla/input/MinecraftInputConvertor` — key mappings,
+  `MinecraftKey#getValue`, `MinecraftWindow`, `MinecraftProxyScreen`, the fabric `KeyboardMixin` and
+  NeoForge's `InputEvent.Key`. lwjgl-glfw is not on the classpath, so `GLFW.*` cannot be referenced.
+- **SDL only sends text while text input is started**, and Minecraft starts it from its own
+  `EditBox` focus. `MinecraftProxyScreen` starts it in `added()` and stops it in `removed()`, or the
+  API's `EditBox` never receives `onCharTyped`.
+- **Shaders go straight to SPIR-V through shaderc.** `#moj_import` is gone (use `#include`), every
+  stage `in`/`out` needs `layout(location = N)`, add
+  `#extension GL_ARB_separate_shader_objects : require`, and `gl_VertexID` is `gl_VertexIndex`. The
+  `v4903` shaders do not compile on 26.3. `ShaderManager#apply` no longer sees the resource manager,
+  so the fabric `ShaderManagerMixin` hooks the head of `reload` instead.
+- **Pipelines are validated against the shader.** Every sampler or uniform block the GLSL uses must
+  be in a bind group layout, and every vertex input must be in the vertex format, or compilation
+  fails. A failing *required* pipeline aborts the whole resource reload. The API's `Shaders` don't
+  satisfy this: `ENTITY_TRANSLUCENT` samples `Sampler2` without listing it, and `LINES` declares
+  `POSITION_COLOR` but reads `Normal`. So `v5023` no longer registers the per-shader pipelines
+  (nothing draws with them), and `MinecraftConvertor` also declares whatever samplers a layer's
+  `RenderSetup` binds. Compile every layer pipeline at the title screen via
+  `RenderSystem.getCompiledPipelineNullable(renderType.pipeline())` to check a change; that covers
+  both the OpenGL and Vulkan (`preferredGraphicsBackend` in `run/options.txt`) backends.
+- **"Improved transparency" (OIT, on with the Fabulous preset) crashes on our layers.** It sends
+  every blended custom-geometry submit to the OIT phase, which throws
+  *"Render type … does not have OIT pipelines set up"* since the API's layers have no
+  `OitPipelineSet`. `MinecraftBufferSource#submitCustomGeometry` routes those into the solid phase
+  instead; always submit level geometry through it, never `SubmitNodeCollector` directly.
 
 ## Forge runs on ForgeGradle 7
 - ForgeGradle 6 tops out at Gradle 8.14.4 — it targets the Gradle 8.1 API through Artifactural,
