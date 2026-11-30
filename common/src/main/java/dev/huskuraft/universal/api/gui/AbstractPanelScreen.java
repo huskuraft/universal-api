@@ -126,6 +126,7 @@ public abstract class AbstractPanelScreen extends AbstractScreen {
         renderer.setRsShaderColor(1.0F, 1.0F, 1.0F, getAnimationFactor());
         renderer.renderSprite(DEMO_BACKGROUND_SPRITE, getLeft(), getTop(), getWidth(), getHeight());
         super.renderWidget(renderer, mouseX, mouseY, deltaTick);
+        renderer.setRsShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         renderer.popPose();
     }
 

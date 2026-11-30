@@ -31,6 +31,7 @@ import net.minecraft.world.level.Level;
 public class MinecraftRenderer extends Renderer {
 
     private static final Random RAND = new Random();
+    private static final int FONT_ALPHA_MASK = 0xFC000000;
     private final Minecraft minecraftClient;
     private final PoseStack minecraftMatrixStack;
     private final MultiBufferSource.BufferSource minecraftBufferSource;
@@ -82,31 +83,54 @@ public class MinecraftRenderer extends Renderer {
     protected int renderTextInternal(Typeface typeface, Text text, int x, int y, int color, int backgroundColor, boolean shadow, boolean seeThrough, int lightMap) {
         var minecraftTypeface = (Font) typeface.reference();
         var minecraftText = (Component) text.reference();
-        return minecraftTypeface.drawInBatch(minecraftText,
+        var shaderColor = RenderSystem.getShaderColor().clone();
+        var textColor = multiplyColor((color & FONT_ALPHA_MASK) == 0 ? color | 0xFF000000 : color, shaderColor);
+        if ((textColor & FONT_ALPHA_MASK) == 0) {
+            return x + minecraftTypeface.width(minecraftText) + (shadow ? 1 : 0);
+        }
+        var endX = minecraftTypeface.drawInBatch(minecraftText,
                 x,
                 y,
-                color,
+                textColor,
                 shadow,
                 minecraftMatrixStack.last().pose(),
                 minecraftBufferSource,
                 seeThrough,
-                backgroundColor,
+                multiplyColor(backgroundColor, shaderColor),
                 lightMap);
+        minecraftBufferSource.endBatch();
+        setShaderColor(shaderColor);
+        return endX;
     }
 
     @Override
     public void renderItem(ItemStack stack, int x, int y) {
+        var shaderColor = RenderSystem.getShaderColor().clone();
         RenderSystem.getModelViewStack().pushPose();
         RenderSystem.getModelViewStack().mulPoseMatrix(minecraftMatrixStack.last().pose());
         RenderSystem.applyModelViewMatrix();
         minecraftClient.getItemRenderer().renderGuiItem(stack.reference(), x, y);
         RenderSystem.getModelViewStack().popPose();
         RenderSystem.applyModelViewMatrix();
+        setShaderColor(shaderColor);
     }
 
     @Override
     public void renderTooltip(Typeface typeface, List<Text> list, int x, int y) {
+        var shaderColor = RenderSystem.getShaderColor().clone();
         minecraftRendererProvider.renderTooltip(minecraftMatrixStack, list.stream().map(text -> (Component) text.reference()).toList(), Optional.empty(), x, y);
+        setShaderColor(shaderColor);
+    }
+
+    private static void setShaderColor(float[] color) {
+        RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
+    }
+
+    private static int multiplyColor(int color, float[] shaderColor) {
+        return (int) ((color >>> 24) * shaderColor[3]) << 24
+                | (int) ((color >> 16 & 0xFF) * shaderColor[0]) << 16
+                | (int) ((color >> 8 & 0xFF) * shaderColor[1]) << 8
+                | (int) ((color & 0xFF) * shaderColor[2]);
     }
 
     @Override
