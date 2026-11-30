@@ -468,7 +468,7 @@ public class EditBox extends AbstractWidget {
             i = this.getX() + this.getWidth();
         }
 
-        renderer.renderRect(RenderLayers.GUI_TEXT_HIGHLIGHT, i, j, k, l, 0xFF0000FF);
+        renderer.renderRect(RenderLayers.GUI_TEXT_HIGHLIGHT, i, j, k, l, 0x800000FF);
     }
 
     private int getMaxLength() {
