@@ -147,11 +147,9 @@ public class MinecraftRenderer extends Renderer {
             minecraftRendererProvider.text(minecraftTypeface, minecraftText, x, y, color, shadow);
             return minecraftTypeface.width(minecraftText);
         }
-        // The texts phase draws before translucent geometry, so see-through text goes last instead.
         var collection = (SubmitNodeCollection) minecraftSubmitNodeCollector.order(0);
         var phase = seeThrough ? collection.alwaysOnTop : collection.texts;
         phase.submit(new TextFeatureRenderer.Submit(
-                // Universal callers use the legacy world-text winding; 26.2 expects the opposite X winding.
                 new Matrix4f(minecraftMatrixStack.last().pose()).scale(-1.0F, 1.0F, 1.0F),
                 x,
                 y,
