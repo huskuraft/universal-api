@@ -147,39 +147,21 @@ public class MinecraftRenderer extends Renderer {
             minecraftRendererProvider.text(minecraftTypeface, minecraftText, x, y, color, shadow);
             return minecraftTypeface.width(minecraftText);
         }
-        // Universal callers use the legacy world-text winding; 26.2 expects the opposite X winding.
-        minecraftMatrixStack.pushPose();
-        minecraftMatrixStack.scale(-1.0F, 1.0F, 1.0F);
-        var displayMode = seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL;
-        if (seeThrough) {
-            // Preview geometry is submitted after normal text in 26.2, so use the final pass as well
-            // as the depth-free text pipeline to keep overlays from being painted over afterward.
-            var collection = (SubmitNodeCollection) minecraftSubmitNodeCollector.order(0);
-            collection.alwaysOnTop.submit(new TextFeatureRenderer.Submit(
-                    new Matrix4f(minecraftMatrixStack.last().pose()),
-                    x,
-                    y,
-                    minecraftText.getVisualOrderText(),
-                    shadow,
-                    displayMode,
-                    lightMap,
-                    color,
-                    backgroundColor,
-                    0));
-        } else {
-            minecraftSubmitNodeCollector.submitText(
-                    minecraftMatrixStack,
-                    x,
-                    y,
-                    minecraftText.getVisualOrderText(),
-                    shadow,
-                    displayMode,
-                    lightMap,
-                    color,
-                    backgroundColor,
-                    0);
-        }
-        minecraftMatrixStack.popPose();
+        // The texts phase draws before translucent geometry, so see-through text goes last instead.
+        var collection = (SubmitNodeCollection) minecraftSubmitNodeCollector.order(0);
+        var phase = seeThrough ? collection.alwaysOnTop : collection.texts;
+        phase.submit(new TextFeatureRenderer.Submit(
+                // Universal callers use the legacy world-text winding; 26.2 expects the opposite X winding.
+                new Matrix4f(minecraftMatrixStack.last().pose()).scale(-1.0F, 1.0F, 1.0F),
+                x,
+                y,
+                minecraftText.getVisualOrderText(),
+                shadow,
+                seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
+                lightMap,
+                color,
+                backgroundColor,
+                0));
         return minecraftTypeface.width(minecraftText);
     }
 
