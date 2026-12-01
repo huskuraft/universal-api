@@ -54,6 +54,27 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   wildcard) in `src/main/resources/fabric.mixins.json`, split into a common `mixins` list and
   a `client`-only list.
 
+## Contracts every version module keeps
+Minecraft changed each of these under the API at some point; the modules hide the change, so a
+consumer sees the same thing everywhere. The visual test (`visual-test/`) is how they were found.
+
+- **`Camera#rotation` is the pre-1.21 orientation.** 1.21 builds it as
+  `rotationYXZ(PI - yaw, -pitch, 0)`, the old view turned 180 degrees about its own Y axis;
+  `MinecraftCamera` turns it back. Passed through, everything a consumer turned to face the camera
+  faced away, and culled world text vanished (1.21.1-26.1.2).
+- **World text keeps vanilla's z.** From 1.21.2 vanilla draws the text background on the side of
+  the glyphs that only works with its own name-tag pose, which is the API's camera-facing pose
+  with z flipped, so the world-text path flips z (`textPose()`, or a `scale(1, 1, -1)` around the
+  26.x submit). 1.21.1 still works unflipped; GUI text never flips (its shadow sits along -z).
+- **`Renderer#renderText` returns where the text ends**, `x + width + (shadow ? 1 : 0)`, as
+  `Font#drawInBatch` did up to 1.21.5. 1.21.6 made that void; returning the width instead put
+  `EditBox`'s text after the cursor on top of the text before it.
+- **Tooltips are placed inside the window.** Up to 1.19.4 they go through a vanilla `Screen`, which
+  keeps them inside its own size: it must be `init` with the GUI-scaled window size, not 0x0.
+- **`block_tinted` discards texels below alpha 0.1**, like vanilla's cutout shaders: the layer
+  writes depth, and transparent planes (flowers, rails, torches up to 1.21.1) otherwise hide the
+  rest of their own model.
+
 ## Version modules
 - Directory name `vNNNN` = Minecraft's data/world version (e.g. `v4556` → 1.21.10). Each
   module's `gradle.properties` sets `minecraft_version` and loader version.
