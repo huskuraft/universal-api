@@ -82,6 +82,9 @@ public class Shaders {
                     .withUniform("FogColor", UniformType.VEC4)
 
                     .withSampler("Sampler0")
+                    // core/block samples the lightmap; an undeclared sampler is left unbound and
+                    // reads texture unit 0 (the block atlas) on the 1.21.5+ pipeline modules.
+                    .withSampler("Sampler2")
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withDepthWrite(false)
                     .withCull(false)
