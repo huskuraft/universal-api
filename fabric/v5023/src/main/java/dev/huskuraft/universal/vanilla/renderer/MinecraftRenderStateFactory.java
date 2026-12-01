@@ -2,7 +2,6 @@ package dev.huskuraft.universal.vanilla.renderer;
 
 import com.google.auto.service.AutoService;
 
-import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.renderer.OutputTarget;
 import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.RenderStateFactory;
@@ -33,7 +32,9 @@ import net.minecraft.resources.Identifier;
  *       ({@code DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH}) rather than pipeline state.</li>
  * </ul>
  * {@code TexturingState}'s setup/clear callbacks are likewise gone; the closest analogue is a
- * {@link TextureTransform} matrix, so the builder's default transform is left in place.
+ * {@link TextureTransform} matrix, so the builder's default transform is left in place. The one
+ * thing those callbacks were used for, a tint uniform, is read off them once by
+ * {@link MinecraftRenderLayer#captureTint} and applied as vertex colour instead.
  */
 @AutoService(RenderStateFactory.class)
 public final class MinecraftRenderStateFactory implements RenderStateFactory {
@@ -91,17 +92,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
 
         var layer = RenderType.create(name, setup.createRenderSetup());
 
-        return new RenderLayer() {
-            @Override
-            public Object refs() {
-                return layer;
-            }
-
-            @Override
-            public ResourceLocation texture() {
-                return state.textureState().location();
-            }
-        };
+        return new MinecraftRenderLayer(layer, state.textureState().location(), MinecraftRenderLayer.captureTint(shader, state));
     }
 
 }

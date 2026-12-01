@@ -11,7 +11,7 @@ public record MinecraftBufferSource(
 
     @Override
     public VertexBuffer getBuffer(RenderLayer renderLayer) {
-        return new MinecraftVertexBuffer(refs.getBuffer(renderLayer.reference()));
+        return new MinecraftVertexBuffer(MinecraftRenderLayer.tint(renderLayer, refs.getBuffer(renderLayer.reference())));
     }
 
     @Override

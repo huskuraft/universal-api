@@ -179,7 +179,7 @@ public class MinecraftRenderer extends Renderer {
                 minecraftBlockState,
                 minecraftBlockPosition,
                 minecraftMatrixStack,
-                minecraftBufferSource.getBuffer(minecraftRenderLayer),
+                MinecraftRenderLayer.tint(renderLayer, minecraftBufferSource.getBuffer(minecraftRenderLayer)),
                 false,
 //                RAND,
 //                minecraftBlockState.getSeed(minecraftBlockPosition),

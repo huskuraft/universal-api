@@ -194,22 +194,25 @@ public class MinecraftRenderer extends Renderer {
         minecraftSubmitNodeCollector.submitCustomGeometry(
                 minecraftMatrixStack,
                 minecraftRenderLayer,
-                (pose, buffer) -> minecraftBlockRenderer.tesselateBlock(
-                        (x, y, z, quad, instance) -> {
-                            // Pose#set copies the submitted normal matrix verbatim, unlike
-                            // PoseStack#mulPose which throws it away and recomputes it.
-                            blockQuadPose.set(pose);
-                            blockQuadPose.translate(x, y, z);
-                            buffer.putBakedQuad(blockQuadPose, quad, instance);
-                        },
-                        0,
-                        0,
-                        0,
-                        minecraftWorld,
-                        minecraftBlockPosition,
-                        minecraftBlockState,
-                        minecraftBlockModel,
-                        seed));
+                (pose, buffer) -> {
+                    var consumer = MinecraftRenderLayer.tint(renderLayer, buffer);
+                    minecraftBlockRenderer.tesselateBlock(
+                            (x, y, z, quad, instance) -> {
+                                // Pose#set copies the submitted normal matrix verbatim, unlike
+                                // PoseStack#mulPose which throws it away and recomputes it.
+                                blockQuadPose.set(pose);
+                                blockQuadPose.translate(x, y, z);
+                                consumer.putBakedQuad(blockQuadPose, quad, instance);
+                            },
+                            0,
+                            0,
+                            0,
+                            minecraftWorld,
+                            minecraftBlockPosition,
+                            minecraftBlockState,
+                            minecraftBlockModel,
+                            seed);
+                });
     }
 
     @Override

@@ -5,7 +5,6 @@ import java.util.OptionalDouble;
 import com.google.auto.service.AutoService;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 
-import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.RenderStateFactory;
 import dev.huskuraft.universal.api.renderer.Shaders;
@@ -63,17 +62,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                         .setLineState(new RenderType.LineStateShard(state.lineState().width() == null ? OptionalDouble.empty() : OptionalDouble.of(state.lineState().width())))
                         .createCompositeState(state.affectOutline())
         );
-        return new RenderLayer() {
-            @Override
-            public Object refs() {
-                return layer;
-            }
-
-            @Override
-            public ResourceLocation texture() {
-                return state.textureState().location();
-            }
-        };
+        return new MinecraftRenderLayer(layer, state.textureState().location(), MinecraftRenderLayer.captureTint(shader, state));
     }
 
 }

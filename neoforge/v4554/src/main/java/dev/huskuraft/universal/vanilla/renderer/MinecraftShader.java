@@ -1,8 +1,5 @@
 package dev.huskuraft.universal.vanilla.renderer;
 
-import com.mojang.blaze3d.opengl.GlRenderPipeline;
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import dev.huskuraft.universal.api.core.ResourceLocation;
 import dev.huskuraft.universal.api.renderer.BlendFunction;
 import dev.huskuraft.universal.api.renderer.DepthTestFunction;
@@ -100,6 +97,6 @@ public record MinecraftShader(
     }
 
     public Uniform getUniform(String param) {
-        return new MinecraftUniform(((GlRenderPipeline) RenderSystem.getDevice().precompilePipeline(refs)).program().getUniform(param));
+        return new MinecraftUniform(param);
     }
 }

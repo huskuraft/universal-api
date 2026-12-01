@@ -54,8 +54,9 @@ public final class MinecraftBufferSource implements BufferSource {
         return new MinecraftVertexBuffer(buffered.computeIfAbsent((RenderType) renderLayer.reference(), renderType -> {
             var vertices = new ArrayList<MinecraftVertexBuffer.Vertex>();
             submitCustomGeometry(refs, IDENTITY, renderType, (pose, consumer) -> {
+                var tinted = MinecraftRenderLayer.tint(renderLayer, consumer);
                 for (var vertex : vertices) {
-                    vertex.emit(consumer);
+                    vertex.emit(tinted);
                 }
             });
             return vertices;
