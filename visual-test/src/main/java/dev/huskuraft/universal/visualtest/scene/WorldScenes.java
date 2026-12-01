@@ -27,7 +27,9 @@ public final class WorldScenes {
 
     /**
      * Block previews through the tinted layer: opaque, cutout, translucent and biome-tinted
-     * models, each in the three colours effortless uses (place, break, interact).
+     * models, each in the three colours effortless uses (place, break, interact). The poppy is
+     * crossed transparent planes on every version (the torch only until 1.21.2), which only render
+     * whole if transparent texels write no depth.
      */
     static final class Blocks implements WorldScene {
 
@@ -38,7 +40,7 @@ public final class WorldScenes {
 
         @Override
         public void render(Renderer renderer, World world) {
-            Items[] items = {Items.STONE, Items.GLASS, Items.GRASS_BLOCK, Items.OAK_LEAVES, Items.TORCH};
+            Items[] items = {Items.STONE, Items.GLASS, Items.GRASS_BLOCK, Items.OAK_LEAVES, Items.TORCH, Items.POPPY};
             int[] colors = {WHITE, RED, YELLOW};
             for (var row = 0; row < colors.length; row++) {
                 var layer = VisualTestLayers.tinted(colors[row]);
