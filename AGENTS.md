@@ -94,6 +94,14 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
 - Check mixin `INVOKE` owners, not only method names: 1.21.8's `pickBlock` calls
   `Screen.hasControlDown()`, 1.21.9+ `Minecraft.hasControlDown()`. Loom no longer runs the mixin
   AP, so nothing catches a wrong target before `runClient` crashes at class load.
+- **From 1.21.6 a `Uniform#set` never reaches the GPU.** Uniforms are buffers Minecraft fills per
+  draw, with a fixed white `ColorModulator`, and from 1.21.11 `TexturingState` callbacks are not run
+  at all. The one uniform anything sets, `TintColor` on `Shaders.TINTED_OUTLINE` (effortless's
+  operation-coloured block previews), is therefore read once when the layer is created:
+  `MinecraftRenderLayer.captureTint` runs the texturing setup while `MinecraftUniform` records, and
+  `MinecraftRenderLayer.tint` multiplies it into vertex colour in `renderBlockState` and
+  `MinecraftBufferSource#getBuffer`. `block_tinted.fsh` no longer reads `TintColor` there.
+  Block entities go through vanilla's own render types (1.21.5 too), so they were never tinted.
 
 ## Minecraft 26.3 (`v5023`)
 26.3 replaced GLFW with SDL3 and moved rendering into `com.mojang.renderpearl`. Three
@@ -116,8 +124,8 @@ consequences that a straight copy of `v4903` does not survive:
 - **Pipelines are validated against the shader.** Every sampler or uniform block the GLSL uses must
   be in a bind group layout, and every vertex input must be in the vertex format, or compilation
   fails. A failing *required* pipeline aborts the whole resource reload. The API's `Shaders` don't
-  satisfy this: `ENTITY_TRANSLUCENT` samples `Sampler2` without listing it, and `LINES` declares
-  `POSITION_COLOR` but reads `Normal`. So `v5023` no longer registers the per-shader pipelines
+  satisfy this: `LINES` declares `POSITION_COLOR` but reads `Normal` (`ENTITY_TRANSLUCENT` used to
+  sample an unlisted `Sampler2` too, fixed in common). So `v5023` no longer registers the per-shader pipelines
   (nothing draws with them), and `MinecraftConvertor` also declares whatever samplers a layer's
   `RenderSetup` binds. Compile every layer pipeline at the title screen via
   `RenderSystem.getCompiledPipelineNullable(renderType.pipeline())` to check a change; that covers
