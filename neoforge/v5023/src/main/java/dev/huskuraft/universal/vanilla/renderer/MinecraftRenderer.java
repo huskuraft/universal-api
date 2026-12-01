@@ -146,7 +146,9 @@ public class MinecraftRenderer extends Renderer {
         // 26.3 routes SEE_THROUGH text into its own pass, drawn after translucent geometry
         // without depth, so the plain collector call keeps it on top.
         minecraftMatrixStack.pushPose();
-        minecraftMatrixStack.scale(-1.0F, 1.0F, 1.0F);
+        // Vanilla's 1.21.2+ world text is the API's camera-facing pose with z flipped (see
+        // MinecraftCamera#rotation); only that way does its background sit behind the glyphs.
+        minecraftMatrixStack.scale(1.0F, 1.0F, -1.0F);
         minecraftSubmitNodeCollector.submitText(
                 minecraftMatrixStack,
                 x,

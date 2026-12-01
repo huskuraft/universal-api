@@ -146,6 +146,10 @@ public class MinecraftRenderer extends Renderer {
         // 26.1 draws every submit order in turn through one shared buffer source, so see-through
         // text goes to a later order to land after the translucent geometry it labels.
         var collector = seeThrough ? minecraftSubmitNodeCollector.order(1) : minecraftSubmitNodeCollector;
+        minecraftMatrixStack.pushPose();
+        // Vanilla's 1.21.2+ world text is the API's camera-facing pose with z flipped (see
+        // MinecraftCamera#rotation); only that way does its background sit behind the glyphs.
+        minecraftMatrixStack.scale(1.0F, 1.0F, -1.0F);
         collector.submitText(
                 minecraftMatrixStack,
                 x,
@@ -157,6 +161,7 @@ public class MinecraftRenderer extends Renderer {
                 color,
                 backgroundColor,
                 0);
+        minecraftMatrixStack.popPose();
         return minecraftTypeface.width(minecraftText);
     }
 

@@ -150,7 +150,7 @@ public class MinecraftRenderer extends Renderer {
         var collection = (SubmitNodeCollection) minecraftSubmitNodeCollector.order(0);
         var phase = seeThrough ? collection.alwaysOnTop : collection.texts;
         phase.submit(new TextFeatureRenderer.Submit(
-                new Matrix4f(minecraftMatrixStack.last().pose()).scale(-1.0F, 1.0F, 1.0F),
+                new Matrix4f(minecraftMatrixStack.last().pose()).scale(1.0F, 1.0F, -1.0F), // see MinecraftCamera#rotation: vanilla's z for world text
                 x,
                 y,
                 minecraftText.getVisualOrderText(),

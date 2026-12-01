@@ -75,7 +75,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             return;
         }
-        getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(new PoseStack()), event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(new PoseStack(), true), event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     @SubscribeEvent
