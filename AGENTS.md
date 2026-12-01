@@ -68,6 +68,29 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   actual Quilt-flavored implementation (e.g. `QuiltPlatform`) lives inside the matching
   `fabric/vNNNN` module, since Quilt can load Fabric's compiled services directly — see
   `PlatformLoader` runtime resolution above.
+- A module builds against the newest release of its group and lists the older ones in
+  `minecraft_version_list` (`v4440` = 1.21.8 for 1.21.6–1.21.8, `v4790` = 26.1.2 for 26.1–26.1.2).
+  Check a group by temporarily pointing `minecraft_version`/`fabric_version` at each older release
+  and compiling; Fabric API builds only accept their own Minecraft version, so its API must hold too.
+- 1.21.9 (`v4554`) is a copy of `v4556` (the vanilla sources are identical apart from block and
+  entity hotfixes) with one difference: Fabric API for 1.21.9 has no `WorldRenderEvents` at all.
+  `fabric/v4554`'s own `LevelRendererMixin` fires `ClientRenderEvents.WORLD` where 1.21.10's
+  fabric-rendering-v1 fires `AFTER_ENTITIES`, inside the main pass lambda `method_62214` (unnamed
+  in Mojang's mappings, so the intermediary name holds in dev and at runtime). NeoForge only ever
+  shipped betas for 1.21.9, so `neoforge/v4554` builds on `21.9.16-beta`.
+- Neighbouring versions sit on different sides of several API breaks, so a new module is a mix of
+  its neighbours rather than a copy of one:
+  - **1.21.6–1.21.8 (`v4440`)**: GUI render state like 1.21.10, but int-based input, immediate-mode
+    world rendering, `GameProfile` getters and old FML like 1.21.5. `RenderType#pipeline()` came
+    in 1.21.9, so the GUI reads the widened `CompositeRenderType#renderPipeline`.
+  - **1.21.11 (`v4671`)**: still obfuscated, but already has `Identifier`, `RenderSetup` and a
+    sampler-taking `TextureSetup`, and no `LINE_STRIP` or `DynamicTransforms.LineWidth`.
+  - **26.1.x (`v4790`)**: like 26.2 except flat `withSampler`/`withUniform` lists, `VertexFormat.Mode`,
+    a HUD still in `Gui`, and forward depth. Reverse-Z starts in 26.2, which is the only reason
+    `v4903`/`v5023` invert their depth comparisons.
+- Check mixin `INVOKE` owners, not only method names: 1.21.8's `pickBlock` calls
+  `Screen.hasControlDown()`, 1.21.9+ `Minecraft.hasControlDown()`. Loom no longer runs the mixin
+  AP, so nothing catches a wrong target before `runClient` crashes at class load.
 
 ## Minecraft 26.3 (`v5023`)
 26.3 replaced GLFW with SDL3 and moved rendering into `com.mojang.renderpearl`. Three
