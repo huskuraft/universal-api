@@ -14,6 +14,11 @@ out vec4 fragColor;
 
 void main() {
     vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;
+    // Fully transparent texels must not write depth: torches (until 1.21.2), flowers and rails
+    // are mostly transparent planes that would otherwise hide the rest of the model.
+    if (color.a < 0.1) {
+        discard;
+    }
 #ifdef ALPHA_CUTOUT
     if (color.a < ALPHA_CUTOUT) {
         discard;
