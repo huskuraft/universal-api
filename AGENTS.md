@@ -284,6 +284,50 @@ uncommitted `gradle.properties` change.
 - **It also narrows what `build` and `publish` produce**, so release runs need
   `-Puniversal.devVersions=` to restore the full set.
 
+## Visual test (`visual-test/`)
+One harness, written against the common API only, shoots the same scenes on every version; the
+report compares each version's screenshots with a reference version's. Fabric only so far (the run
+configuration lives in `UniversalFabricPlugin`).
+
+- Run: `./gradlew visualTest -Puniversal.devVersions=fabric4325,fabric5023` (always list the
+  modules: configuring every forge module runs Mavenizer). The reference must be among them; it
+  defaults to `fabric/v4325`, override with `-Puniversal.visualTest.reference=fabric/vNNNN`. Report:
+  `build/visual-test/report/index.html`. `-Puniversal.visualTest.strict=true` fails on any FAIL.
+  About 25-40 s per module once Minecraft is cached.
+- Switched on by `-Puniversal.visualTest[=mode]` or any requested task containing `visualTest`.
+  While on, `universal.devMods` is ignored: the harness must be the only client entrance, and the
+  pictures should show the API alone. `compileJava` takes the spliced source set as an input, so
+  toggling recompiles from a clean output; incrementally, AutoService keeps stale
+  `META-INF/services` entries and the next launch dies with a `ClassNotFoundException`.
+- Layout: `src/main/java` is the runner (`VisualTestRunner`: a list of steps advanced on client
+  ticks) and the scenes; `versions/vNNNN` the only Minecraft-facing code (`VisualTestHooks`: open a
+  world, screenshot, hide the HUD, run a command, answer prompts), the newest folder at or below
+  the module's data version, **named after the first data version it serves** (`v2730` 1.17.1,
+  `v2860` 1.18, `v3105` 1.19, `v3698` 1.20.3, `v3837` 1.20.5, `v4435` 1.21.6, `v4903` 26.2: the
+  world-open call, screenshot signature and screen/HUD accessors changed at each); `template/` the
+  `options.txt` and world copied into the module's `run-visual/` before each run. Compile every
+  module with `-Puniversal.visualTest` before a long run: a hook that stops compiling ends the run.
+- Scenes: each is shot off and on, and the report compares only the pixels that differ between the
+  two, so vanilla's own drift (textures, sky) does not count. World scenes draw an opaque backdrop
+  and use absolute coordinates in front of a camera at (0.5, 100, 0.5) looking north; GUI screens
+  paint their own background and pin the mouse off-screen. The layers copy effortless's.
+  Scene names are matched across versions, so never rename one casually.
+- `template/saves/visual-test/level.dat` comes from 1.17.1, since worlds only upgrade:
+  `./gradlew :fabric:v2730:runVisualTest -Puniversal.visualTest=bootstrap -Puniversal.devVersions=fabric2730`
+  recreates it. `options.txt` is in 1.17.1 format with `version:2730`, so newer versions convert
+  it, plus keys only newer versions read; the report shows each run's resulting options (up to
+  1.21.1 the game does not rewrite the file, so those columns show the template).
+- Things a run must not rely on, each found the hard way:
+  - The player saved in `level.dat`: 26.1+ keeps player data per UUID and a dev run gets a new
+    one each launch, so the runner places the camera with `/gamemode` and `/tp` on every version.
+  - Opening without prompts: 26.1+ asks to back up any pre-26.1 world, then "World upgraded,
+    join now?". `VisualTestHooks.answerPrompt` answers exactly those.
+  - A grabbed mouse: it turns the camera whenever it moves, so it is released every tick.
+  - `Screenshot.grab` creating its folder: it uses `mkdir`, not `mkdirs`.
+- Repeat runs of one version are pixel-identical or well under 1% apart, so a WARN or FAIL between
+  versions is a real difference. Root `build.gradle` looks the run tasks up with `tasks.names`:
+  NeoGradle answers `findByName('runSomething')` by trying to create that run.
+
 ## Build & run
 - Requires JDKs 17, 21, and 25 available; Gradle toolchains auto-select per MC version
   (`UniversalLibraryPlugin.groovy:19-28`). CI installs them (`.github/workflows/build.yml`).
