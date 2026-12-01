@@ -138,6 +138,16 @@ public class MinecraftRenderer extends Renderer {
         }
     }
 
+    /**
+     * Where the text ends, which is what {@code renderText} has always returned: up to 1.21.5 it
+     * passed on {@code Font#drawInBatch}'s {@code (int) endX + (shadow ? 1 : 0)}. 1.21.6 made that
+     * method void, and returning the bare width put the API's {@code EditBox} text after the cursor
+     * at the left edge, on top of the text before it.
+     */
+    private static int endX(Font font, Component text, int x, boolean shadow) {
+        return x + font.width(text) + (shadow ? 1 : 0);
+    }
+
     @Override
     protected int renderTextInternal(Typeface typeface, Text text, int x, int y, int color, int backgroundColor, boolean shadow, boolean seeThrough, int lightMap) {
         var minecraftTypeface = (Font) typeface.reference();
@@ -145,7 +155,7 @@ public class MinecraftRenderer extends Renderer {
         if (minecraftRendererProvider != null) {
             color = ARGB.multiply(color, minecraftGuiBufferSource.getShaderColor());
             minecraftRendererProvider.text(minecraftTypeface, minecraftText, x, y, color, shadow);
-            return minecraftTypeface.width(minecraftText);
+            return endX(minecraftTypeface, minecraftText, x, shadow);
         }
         var collection = (SubmitNodeCollection) minecraftSubmitNodeCollector.order(0);
         var phase = seeThrough ? collection.alwaysOnTop : collection.texts;
@@ -160,7 +170,7 @@ public class MinecraftRenderer extends Renderer {
                 color,
                 backgroundColor,
                 0));
-        return minecraftTypeface.width(minecraftText);
+        return endX(minecraftTypeface, minecraftText, x, shadow);
     }
 
     @Override

@@ -122,6 +122,16 @@ public class MinecraftRenderer extends Renderer {
     }
 
     /**
+     * Where the text ends, which is what {@code renderText} has always returned: up to 1.21.5 it
+     * passed on {@code Font#drawInBatch}'s {@code (int) endX + (shadow ? 1 : 0)}. 1.21.6 made that
+     * method void, and returning the bare width put the API's {@code EditBox} text after the cursor
+     * at the left edge, on top of the text before it.
+     */
+    private static int endX(Font font, Component text, int x, boolean shadow) {
+        return x + font.width(text) + (shadow ? 1 : 0);
+    }
+
+    /**
      * The pose world text is drawn with. Since 1.21 vanilla turns text to the camera as
      * {@code rotation * scale(s, -s, s)} (name tags); with the API's pre-1.21 camera
      * ({@link MinecraftCamera#rotation}) that is a caller's usual {@code rotation * scale(-s, -s, s)}
@@ -140,7 +150,7 @@ public class MinecraftRenderer extends Renderer {
         if (minecraftRendererProvider != null) {
             color = ARGB.multiply(color, minecraftGuiBufferSource.getShaderColor());
             minecraftRendererProvider.drawString(minecraftTypeface, minecraftText, x, y, color, shadow);
-            return minecraftTypeface.width(minecraftText);
+            return endX(minecraftTypeface, minecraftText, x, shadow);
         }
         minecraftTypeface.drawInBatch(minecraftText,
                 x,
@@ -152,7 +162,7 @@ public class MinecraftRenderer extends Renderer {
                 seeThrough ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL,
                 backgroundColor,
                 lightMap);
-        return minecraftTypeface.width(minecraftText);
+        return endX(minecraftTypeface, minecraftText, x, shadow);
     }
 
     @Override
