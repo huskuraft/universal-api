@@ -82,7 +82,10 @@ Huskuraft and is the foundation of the `effortless` mod. License: LGPLv3.
   its neighbours rather than a copy of one:
   - **1.21.6–1.21.8 (`v4440`)**: GUI render state like 1.21.10, but int-based input, immediate-mode
     world rendering, `GameProfile` getters and old FML like 1.21.5. `RenderType#pipeline()` came
-    in 1.21.9, so the GUI reads the widened `CompositeRenderType#renderPipeline`.
+    in 1.21.9, so the GUI reads the widened `CompositeRenderType#renderPipeline`. `neoforge/v4440`
+    only claims 1.21.7–1.21.8: NeoForge 21.6 has no `ConfigureGpuDeviceEvent` or
+    `ClientPacketDistributor`. Check a NeoForge group by looking up every NeoForge class the
+    module imports in each release's universal jar, since only the newest one is compiled against.
   - **1.21.11 (`v4671`)**: still obfuscated, but already has `Identifier`, `RenderSetup` and a
     sampler-taking `TextureSetup`, and no `LINE_STRIP` or `DynamicTransforms.LineWidth`.
   - **26.1.x (`v4790`)**: like 26.2 except flat `withSampler`/`withUniform` lists, `VertexFormat.Mode`,
