@@ -87,7 +87,15 @@ public final class GuiScenes {
 
         @Override
         public void render(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
+            // Under the screen's own translucent background (renderWidgetBackground), so what
+            // shows through it never depends on the world behind.
             renderer.renderRect(0, 0, getScreenWidth(), getScreenHeight(), BACKGROUND);
+            super.render(renderer, NO_MOUSE, NO_MOUSE, deltaTick);
+        }
+
+        /** Content goes after the background, where a real screen draws it. */
+        @Override
+        public void renderWidget(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
             if (content) {
                 renderer.renderRect(290, 16, 390, 66, 0xFF3366CC);
                 renderer.renderRect(320, 36, 410, 86, 0x80FFCC00);
@@ -100,9 +108,11 @@ public final class GuiScenes {
                 renderer.renderItem(Items.GRASS_BLOCK.item().getDefaultStack(), 60, 120);
                 renderer.renderItem(Items.TORCH.item().getDefaultStack(), 80, 120);
                 renderer.renderItem(Items.CHEST.item().getDefaultStack(), 100, 120);
+            }
+            super.renderWidget(renderer, mouseX, mouseY, deltaTick);
+            if (content) {
                 renderer.renderTooltip(getTypeface(), List.of(Text.text("Tooltip"), Text.text("Second line")), 20, 160);
             }
-            super.render(renderer, NO_MOUSE, NO_MOUSE, deltaTick);
         }
     }
 
