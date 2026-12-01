@@ -168,6 +168,7 @@ def includeVersion = { String loader, String version ->
     'v4325', //'1.21.5',
 //  'v4435', //'1.21.6', no module on disk
     'v4556', //'1.21.10',
+    'v4671', //'1.21.11',
     'v4903', //'26.2',
     'v5023', //'26.3',
 ].forEach { version ->

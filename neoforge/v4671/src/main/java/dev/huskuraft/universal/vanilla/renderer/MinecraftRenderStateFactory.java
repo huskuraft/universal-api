@@ -1,0 +1,107 @@
+package dev.huskuraft.universal.vanilla.renderer;
+
+import com.google.auto.service.AutoService;
+
+import dev.huskuraft.universal.api.core.ResourceLocation;
+import dev.huskuraft.universal.api.renderer.RenderLayer;
+import dev.huskuraft.universal.api.renderer.RenderStateFactory;
+import dev.huskuraft.universal.api.renderer.Shaders;
+import dev.huskuraft.universal.api.renderer.VertexFormat;
+import dev.huskuraft.universal.api.renderer.programs.CompositeRenderState;
+import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.OutputTarget;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.TextureTransform;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Builds {@link RenderType}s for Minecraft 1.21.11.
+ *
+ * <p>1.21.11 removed the old {@code RenderType.CompositeState} builder and its
+ * {@code *StateShard} classes. Their replacement is {@link RenderSetup}, which folds most of the
+ * shard state into plain flags plus a {@link com.mojang.blaze3d.pipeline.RenderPipeline}.
+ *
+ * <p>Two pieces of the old model have no 1.21.11 equivalent and are therefore dropped:
+ * <ul>
+ *   <li>{@code TextureState#mipmap} - mipmapping is a property of the sampler.</li>
+ *   <li>{@code LineState#width} - line width is now a vertex attribute
+ *       ({@code DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH}) rather than pipeline state.</li>
+ * </ul>
+ * {@code TexturingState}'s setup/clear callbacks are likewise gone; the closest analogue is a
+ * {@link TextureTransform} matrix, so the builder's default transform is left in place.
+ */
+@AutoService(RenderStateFactory.class)
+public final class MinecraftRenderStateFactory implements RenderStateFactory {
+
+    /** Sampler slot the mod's shaders declare for their primary texture. */
+    private static final String PRIMARY_SAMPLER = "Sampler0";
+
+    @Override
+    public RenderLayer createCompositeRenderLayer(String name,
+                                                  VertexFormat vertexFormat,
+                                                  VertexFormat.Mode vertexFormatMode,
+                                                  int bufferSize,
+                                                  boolean affectsCrumbling,
+                                                  boolean sortOnUpload,
+                                                  CompositeRenderState state) {
+
+        var shader = state.shaderState().shader();
+        if (shader == null) {
+            throw new IllegalArgumentException("Render layer '" + name + "' has no shader");
+        }
+        var pipeline = shader == Shaders.POSITION_TEX
+                ? RenderPipelines.GUI_TEXTURED
+                : MinecraftConvertor.toPlatformRenderPipeline(name, shader, vertexFormat, vertexFormatMode, state);
+
+        var setup = RenderSetup.builder(pipeline)
+                .bufferSize(bufferSize)
+                .setLayeringTransform(switch (state.layeringState().type()) {
+                    case NO -> LayeringTransform.NO_LAYERING;
+                    case VIEW_OFFSET_Z -> LayeringTransform.VIEW_OFFSET_Z_LAYERING;
+                })
+                .setOutputTarget(switch (state.outputState().target()) {
+                    case NO, TRANSLUCENT, PARTICLES -> OutputTarget.MAIN_TARGET;
+                    case OUTLINE -> OutputTarget.OUTLINE_TARGET;
+                    case WEATHER -> OutputTarget.WEATHER_TARGET;
+                    case ITEM_ENTITY -> OutputTarget.ITEM_ENTITY_TARGET;
+                });
+
+        var texture = state.textureState().location();
+        if (texture != null) {
+            setup.withTexture(PRIMARY_SAMPLER, texture.<Identifier>reference());
+        }
+        if (state.lightmapState().lightmap()) {
+            setup.useLightmap();
+        }
+        if (state.overlayState().overlay()) {
+            setup.useOverlay();
+        }
+        if (affectsCrumbling) {
+            setup.affectsCrumbling();
+        }
+        if (sortOnUpload) {
+            setup.sortOnUpload();
+        }
+        if (state.affectOutline()) {
+            setup.setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE);
+        }
+
+        var layer = RenderType.create(name, setup.createRenderSetup());
+
+        return new RenderLayer() {
+            @Override
+            public Object refs() {
+                return layer;
+            }
+
+            @Override
+            public ResourceLocation texture() {
+                return state.textureState().location();
+            }
+        };
+    }
+
+}
