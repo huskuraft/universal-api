@@ -154,9 +154,9 @@ public class Shaders {
                     .withUniform("ModelOffset", UniformType.VEC3)
                     .withUniform("ColorModulator", UniformType.VEC4)
 
-                    .withBlend(BlendFunction.TRANSLUCENT)
+                    // Additive, like vanilla's own text highlight since 1.21.6; see RenderLayers.GUI_TEXT_HIGHLIGHT.
+                    .withBlend(BlendFunction.ADDITIVE)
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
-                    .withColorLogic(LogicOp.OR_REVERSE_LOGIC)
 
                     .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
                     .withId(ResourceLocation.universal("gui_text_highlight"))
