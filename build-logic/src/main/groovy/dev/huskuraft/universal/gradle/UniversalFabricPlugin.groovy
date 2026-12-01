@@ -78,6 +78,19 @@ class UniversalFabricPlugin implements Plugin<Project> {
             }
         }
 
+        if (VisualTestSupport.isEnabled(project)) {
+            // Its own run directory, so the template options.txt and world never touch run/.
+            project.loom.runs.register('visualTest') {
+                client()
+                runDir('run-visual')
+                ideConfigGenerated(false)
+                property(VisualTestSupport.PROPERTY, VisualTestSupport.getMode(project))
+                property("${VisualTestSupport.PROPERTY}.module", "${project.loader_name}/v${dataVersion}")
+                programArgs('--width', '854', '--height', '480')
+            }
+            VisualTestSupport.configureRun(project, dataVersion, 'runVisualTest', project.file('run-visual'))
+        }
+
     }
 
 }

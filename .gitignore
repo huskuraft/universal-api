@@ -34,5 +34,6 @@ replay_*.log
 
 # Minecraft
 run/
+run-visual/
 # NeoGradle 7 generates run configs here
 runs/

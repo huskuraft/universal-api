@@ -20,6 +20,27 @@ plugins {
 
 apply from: 'gradle/patch/patch.gradle'
 
+// Cross-version visual test (visual-test/): every included module that has a 'runVisualTest' run
+// shoots the same scenes, then the report compares them with the reference module. Narrow the
+// modules with universal.devVersions; the reference must be among them.
+def visualTestReport = tasks.register('visualTestReport', dev.huskuraft.universal.gradle.VisualTestReportTask) {
+    group = 'visual test'
+    description = 'Compares the visual test screenshots of every module with the reference module.'
+    resultsDir = layout.buildDirectory.dir('visual-test')
+    reportDir = layout.buildDirectory.dir('visual-test/report')
+    reference = providers.gradleProperty('universal.visualTest.reference').orElse('fabric/v4325')
+    strict = providers.gradleProperty('universal.visualTest.strict').map { it.toBoolean() }.orElse(false)
+}
+
+tasks.register('visualTest') {
+    group = 'visual test'
+    description = 'Runs the visual test on every included module, then writes the report.'
+    // tasks.names, not findByName: NeoGradle answers any unknown 'run<Name>' lookup by trying to
+    // create that run, which fails the build.
+    dependsOn { subprojects.findAll { it.tasks.names.contains('runVisualTest') }.collect { it.tasks.named('runVisualTest') } }
+    finalizedBy visualTestReport
+}
+
 allprojects {
     repositories {
         maven {
