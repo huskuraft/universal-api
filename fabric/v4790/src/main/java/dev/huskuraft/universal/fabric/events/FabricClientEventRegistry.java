@@ -1,0 +1,75 @@
+package dev.huskuraft.universal.fabric.events;
+
+import com.google.auto.service.AutoService;
+
+import dev.huskuraft.universal.api.core.InteractionType;
+import dev.huskuraft.universal.api.events.impl.ClientEventRegistry;
+import dev.huskuraft.universal.api.events.lifecycle.ClientTick;
+import dev.huskuraft.universal.api.input.InputKey;
+import dev.huskuraft.universal.api.renderer.Shaders;
+import dev.huskuraft.universal.fabric.events.common.ClientRenderEvents;
+import dev.huskuraft.universal.fabric.events.common.ClientShadersEvents;
+import dev.huskuraft.universal.fabric.events.common.InteractionInputEvents;
+import dev.huskuraft.universal.fabric.events.common.KeyboardInputEvents;
+import dev.huskuraft.universal.fabric.events.common.PlatformLifecycleEvents;
+import dev.huskuraft.universal.fabric.networking.FabricNetworking;
+import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
+import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
+import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
+import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.*;
+import net.minecraft.resources.Identifier;
+
+@AutoService(ClientEventRegistry.class)
+public class FabricClientEventRegistry extends ClientEventRegistry {
+
+    public FabricClientEventRegistry() {
+        PlatformLifecycleEvents.CLIENT_START.register(() -> {
+            getClientStartEvent().invoker().onClientStart(new MinecraftClient(Minecraft.getInstance()));
+            getRegisterNetworkEvent().invoker().onRegisterNetwork(FabricNetworking::register);
+
+            getRegisterKeysEvent().invoker().onRegisterKeys(key1 -> {
+                KeyMappingHelper.registerKeyMapping(key1.getKeyBinding().reference());
+            });
+        });
+
+        ClientShadersEvents.REGISTER.register((provider, sink) -> {
+            getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> sink.register(MinecraftConvertor.toPlatformRenderPipeline(shader), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
+        });
+
+        ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
+            getClientTickEvent().invoker().onClientTick(new MinecraftClient(minecraft), ClientTick.Phase.START);
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+            getClientTickEvent().invoker().onClientTick(new MinecraftClient(minecraft), ClientTick.Phase.END);
+        });
+
+        LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+            var renderer = new MinecraftRenderer(context.poseStack(), context.submitNodeCollector());
+            getRenderWorldEvent().invoker().onRenderWorld(renderer, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        });
+
+        ClientRenderEvents.GUI.register((guiGraphics, f) -> {
+            getRenderGuiEvent().invoker().onRenderGui(new MinecraftRenderer(guiGraphics), f);
+        });
+
+        KeyboardInputEvents.KEY_INPUT.register((key, scanCode, action, modifiers) -> {
+            getKeyInputEvent().invoker().onKeyInput(new InputKey(key, scanCode, action, modifiers));
+        });
+
+        InteractionInputEvents.ATTACK.register((player, hand) -> {
+            return getInteractionInputEvent().invoker().onInteractionInput(InteractionType.ATTACK, MinecraftConvertor.fromPlatformInteractionHand(hand)).interruptsFurtherEvaluation();
+        });
+
+        InteractionInputEvents.USE_ITEM.register((player, hand) -> {
+            return getInteractionInputEvent().invoker().onInteractionInput(InteractionType.USE_ITEM, MinecraftConvertor.fromPlatformInteractionHand(hand)).interruptsFurtherEvaluation();
+        });
+
+    }
+
+}
