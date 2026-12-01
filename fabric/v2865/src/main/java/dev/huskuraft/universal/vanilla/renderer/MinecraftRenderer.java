@@ -41,8 +41,10 @@ public class MinecraftRenderer extends Renderer {
         this.minecraftClient = Minecraft.getInstance();
         this.minecraftMatrixStack = minecraftMatrixStack;
         this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        // Sized like a real screen: vanilla keeps tooltips inside the screen it renders them for,
+        // and a 0x0 one pushed every tooltip off the top left.
         this.minecraftRendererProvider = new Screen(Component.nullToEmpty(null)) {{
-            init(Minecraft.getInstance(), 0, 0);
+            init(Minecraft.getInstance(), Minecraft.getInstance().getWindow().getGuiScaledWidth(), Minecraft.getInstance().getWindow().getGuiScaledHeight());
         }};
     }
 
