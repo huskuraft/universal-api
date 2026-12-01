@@ -1,0 +1,357 @@
+package dev.huskuraft.universal.vanilla.core;
+
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+
+import dev.huskuraft.universal.api.core.BlockInteraction;
+import dev.huskuraft.universal.api.core.BlockPosition;
+import dev.huskuraft.universal.api.core.ChunkPosition;
+import dev.huskuraft.universal.api.core.Direction;
+import dev.huskuraft.universal.api.core.EntityInteraction;
+import dev.huskuraft.universal.api.core.Interaction;
+import dev.huskuraft.universal.api.core.InteractionHand;
+import dev.huskuraft.universal.api.core.InteractionResult;
+import dev.huskuraft.universal.api.core.Player;
+import dev.huskuraft.universal.api.math.Matrix3f;
+import dev.huskuraft.universal.api.math.Matrix4f;
+import dev.huskuraft.universal.api.math.Quaternionf;
+import dev.huskuraft.universal.api.math.Vector3d;
+import dev.huskuraft.universal.api.math.Vector3i;
+import dev.huskuraft.universal.api.renderer.BlendFunction;
+import dev.huskuraft.universal.api.renderer.DepthTestFunction;
+import dev.huskuraft.universal.api.renderer.LogicOp;
+import dev.huskuraft.universal.api.renderer.PolygonMode;
+import dev.huskuraft.universal.api.renderer.Shader;
+import dev.huskuraft.universal.api.renderer.UniformDescription;
+import dev.huskuraft.universal.api.renderer.UniformType;
+import dev.huskuraft.universal.api.renderer.VertexFormat;
+import dev.huskuraft.universal.api.renderer.programs.CompositeRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+public final class MinecraftConvertor {
+
+    public static Quaternionf fromPlatformQuaternion(org.joml.Quaternionf quaternion) {
+        return new Quaternionf(quaternion.x(), quaternion.y(), quaternion.z(), quaternion.w());
+    }
+
+    public static org.joml.Quaternionf toPlatformQuaternion(Quaternionf quaternion) {
+        return new org.joml.Quaternionf(quaternion.x(), quaternion.y(), quaternion.z(), quaternion.w());
+    }
+
+    public static Matrix3f fromPlatformMatrix3f(org.joml.Matrix3f matrix) {
+        return new Matrix3f(
+                matrix.m00(), matrix.m01(), matrix.m02(),
+                matrix.m10(), matrix.m11(), matrix.m12(),
+                matrix.m20(), matrix.m21(), matrix.m22()
+        );
+    }
+
+    public static org.joml.Matrix3f toPlatformMatrix3f(Matrix3f matrix) {
+        return new org.joml.Matrix3f(
+                matrix.m00(), matrix.m01(), matrix.m02(),
+                matrix.m10(), matrix.m11(), matrix.m12(),
+                matrix.m20(), matrix.m21(), matrix.m22()
+        );
+    }
+
+    public static Matrix4f fromPlatformMatrix4f(org.joml.Matrix4f matrix) {
+        return new Matrix4f(
+                matrix.m00(), matrix.m01(), matrix.m02(), matrix.m03(),
+                matrix.m10(), matrix.m11(), matrix.m12(), matrix.m13(),
+                matrix.m20(), matrix.m21(), matrix.m22(), matrix.m23(),
+                matrix.m30(), matrix.m31(), matrix.m32(), matrix.m33()
+        );
+    }
+
+    public static org.joml.Matrix4f toPlatformMatrix4f(Matrix4f matrix) {
+        return new org.joml.Matrix4f(
+                matrix.m00(), matrix.m01(), matrix.m02(), matrix.m03(),
+                matrix.m10(), matrix.m11(), matrix.m12(), matrix.m13(),
+                matrix.m20(), matrix.m21(), matrix.m22(), matrix.m23(),
+                matrix.m30(), matrix.m31(), matrix.m32(), matrix.m33()
+        );
+    }
+
+    public static BlockPos toPlatformBlockPosition(BlockPosition blockPosition) {
+        return new BlockPos(blockPosition.x(), blockPosition.y(), blockPosition.z());
+    }
+
+    public static ChunkPos toPlatformChunkPosition(ChunkPosition chunkPosition) {
+        return new ChunkPos(chunkPosition.x(), chunkPosition.z());
+    }
+
+    public static Vec3i toPlatformVector3i(Vector3i vector) {
+        return new Vec3i(vector.x(), vector.y(), vector.z());
+    }
+
+    public static Vec3 toPlatformVector3d(Vector3d vector) {
+        return new Vec3(vector.x(), vector.y(), vector.z());
+    }
+
+    public static BlockPosition toPlatformBlockPosition(BlockPos vector) {
+        return new BlockPosition(vector.getX(), vector.getY(), vector.getZ());
+    }
+
+    public static Vector3d fromPlatformVector3d(Vec3 vector) {
+        return new Vector3d(vector.x(), vector.y(), vector.z());
+    }
+
+    public static Vector3i fromPlatformVector3i(Vec3i vector) {
+        return new Vector3i(vector.getX(), vector.getY(), vector.getZ());
+    }
+
+    public static Interaction fromPlatformInteraction(HitResult hitResult) {
+        if (hitResult == null) {
+            return null;
+        }
+        if (hitResult instanceof BlockHitResult blockHitResult) {
+            return fromPlatformBlockInteraction(blockHitResult);
+        }
+        if (hitResult instanceof EntityHitResult entityHitResult) {
+            return fromPlatformEntityInteraction(entityHitResult);
+        }
+        throw new IllegalArgumentException("Unknown Interaction: " + hitResult);
+    }
+
+    public static EntityInteraction fromPlatformEntityInteraction(EntityHitResult entityHitResult) {
+        if (entityHitResult == null) {
+            return null;
+        }
+        return new EntityInteraction(fromPlatformVector3d(entityHitResult.getLocation()), null);
+    }
+
+    public static BlockInteraction fromPlatformBlockInteraction(BlockHitResult blockHitResult) {
+        if (blockHitResult == null) {
+            return null;
+        }
+        return new BlockInteraction(fromPlatformVector3d(blockHitResult.getLocation()), fromPlatformDirection(blockHitResult.getDirection()), toPlatformBlockPosition(blockHitResult.getBlockPos()), blockHitResult.isInside(), blockHitResult.getType() == BlockHitResult.Type.MISS);
+    }
+
+    public static BlockHitResult toPlatformBlockInteraction(BlockInteraction blockInteraction) {
+        if (blockInteraction == null) {
+            return null;
+        }
+        return new BlockHitResult(
+                toPlatformVector3d(blockInteraction.getPosition()),
+                toPlatformDirection(blockInteraction.getDirection()),
+                toPlatformBlockPosition(blockInteraction.getBlockPosition()),
+                blockInteraction.isInside());
+    }
+
+    public static InteractionHand fromPlatformInteractionHand(net.minecraft.world.InteractionHand interactionHand) {
+        return switch (interactionHand) {
+            case MAIN_HAND -> InteractionHand.MAIN;
+            case OFF_HAND -> InteractionHand.OFF;
+        };
+    }
+
+    public static net.minecraft.world.InteractionHand toPlatformInteractionHand(InteractionHand interactionHand) {
+        return switch (interactionHand) {
+            case MAIN -> net.minecraft.world.InteractionHand.MAIN_HAND;
+            case OFF -> net.minecraft.world.InteractionHand.OFF_HAND;
+        };
+    }
+
+    public static Direction fromPlatformDirection(net.minecraft.core.Direction direction) {
+        return switch (direction) {
+            case DOWN -> Direction.DOWN;
+            case UP -> Direction.UP;
+            case NORTH -> Direction.NORTH;
+            case SOUTH -> Direction.SOUTH;
+            case WEST -> Direction.WEST;
+            case EAST -> Direction.EAST;
+        };
+    }
+
+    public static net.minecraft.core.Direction toPlatformDirection(Direction direction) {
+        return switch (direction) {
+            case DOWN -> net.minecraft.core.Direction.DOWN;
+            case UP -> net.minecraft.core.Direction.UP;
+            case NORTH -> net.minecraft.core.Direction.NORTH;
+            case SOUTH -> net.minecraft.core.Direction.SOUTH;
+            case WEST -> net.minecraft.core.Direction.WEST;
+            case EAST -> net.minecraft.core.Direction.EAST;
+        };
+    }
+
+
+    public static InteractionResult fromPlatformInteractionResult(net.minecraft.world.InteractionResult interactionResult) {
+        if (interactionResult instanceof net.minecraft.world.InteractionResult.Success) return InteractionResult.SUCCESS;
+        if (interactionResult.consumesAction()) return InteractionResult.CONSUME;
+        if (interactionResult instanceof net.minecraft.world.InteractionResult.Pass) return InteractionResult.PASS;
+        if (interactionResult instanceof net.minecraft.world.InteractionResult.Fail) return InteractionResult.FAIL;
+        if (interactionResult instanceof net.minecraft.world.InteractionResult.TryEmptyHandInteraction) return InteractionResult.PASS;
+        return InteractionResult.PASS;
+        ////
+        ////
+    }
+
+    public static BlockPlaceContext toPlatformBlockPlaceContext(Player player, BlockInteraction blockInteraction) {
+        return new BlockPlaceContext(
+                player.reference(),
+                toPlatformInteractionHand(blockInteraction.getHand()),
+                player.getItemStack(blockInteraction.getHand()).reference(),
+                toPlatformBlockInteraction(blockInteraction)
+        );
+    }
+
+    public static com.mojang.blaze3d.vertex.VertexFormat toPlatformVertexFormat(VertexFormat format) {
+        return switch (format) {
+            case BLIT_SCREEN -> null;
+            case BLOCK -> com.mojang.blaze3d.vertex.DefaultVertexFormat.BLOCK;
+            case NEW_ENTITY -> com.mojang.blaze3d.vertex.DefaultVertexFormat.NEW_ENTITY;
+            case PARTICLE -> com.mojang.blaze3d.vertex.DefaultVertexFormat.PARTICLE;
+            case POSITION -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION;
+            case POSITION_COLOR -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR;
+            case POSITION_COLOR_NORMAL -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_NORMAL;
+            case POSITION_COLOR_LIGHTMAP -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_LIGHTMAP;
+            case POSITION_TEX -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX;
+            case POSITION_TEX_COLOR -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR;
+            case POSITION_COLOR_TEX_LIGHTMAP -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
+            case POSITION_TEX_LIGHTMAP_COLOR -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR;
+            case POSITION_TEX_COLOR_NORMAL -> com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL;
+        };
+    }
+
+    public static com.mojang.blaze3d.vertex.VertexFormat.Mode toPlatformVertexFormatMode(VertexFormat.Mode mode) {
+        return switch (mode) {
+            case LINES -> com.mojang.blaze3d.vertex.VertexFormat.Mode.LINES;
+            case LINE_STRIP -> com.mojang.blaze3d.vertex.VertexFormat.Mode.LINE_STRIP;
+            case DEBUG_LINES -> com.mojang.blaze3d.vertex.VertexFormat.Mode.DEBUG_LINES;
+            case DEBUG_LINE_STRIP -> com.mojang.blaze3d.vertex.VertexFormat.Mode.DEBUG_LINE_STRIP;
+            case TRIANGLES -> com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES;
+            case TRIANGLE_STRIP -> com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLE_STRIP;
+            case TRIANGLE_FAN -> com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLE_FAN;
+            case QUADS -> com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS;
+        };
+    }
+
+    public static com.mojang.blaze3d.platform.DepthTestFunction toPlatformDepthTestFunction(DepthTestFunction depthTestFunction) {
+        return switch(depthTestFunction) {
+            case GL_NEVER -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
+            case GL_LESS -> com.mojang.blaze3d.platform.DepthTestFunction.LESS_DEPTH_TEST;
+            case GL_EQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.EQUAL_DEPTH_TEST;
+            case GL_LEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST;
+            case GL_GREATER -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
+            case GL_NOTEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
+            case GL_GEQUAL -> com.mojang.blaze3d.platform.DepthTestFunction.GREATER_DEPTH_TEST;
+            case GL_ALWAYS -> com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST;
+        };
+    }
+
+    public static com.mojang.blaze3d.platform.PolygonMode toPlatformPolygonMode(PolygonMode polygonMode) {
+        return switch (polygonMode) {
+            case FILL -> com.mojang.blaze3d.platform.PolygonMode.FILL;
+            case WIREFRAME -> com.mojang.blaze3d.platform.PolygonMode.WIREFRAME;
+        };
+    }
+
+    public static com.mojang.blaze3d.pipeline.BlendFunction toPlatformBlendFunction(BlendFunction blendFunction) {
+        return switch (blendFunction) {
+            case NO -> null;
+            case ADDITIVE -> com.mojang.blaze3d.pipeline.BlendFunction.ADDITIVE;
+            case LIGHTNING -> com.mojang.blaze3d.pipeline.BlendFunction.LIGHTNING;
+            case GLINT -> com.mojang.blaze3d.pipeline.BlendFunction.GLINT;
+            case OVERLAY -> com.mojang.blaze3d.pipeline.BlendFunction.OVERLAY;
+            case TRANSLUCENT -> com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT;
+        };
+    }
+
+    public static com.mojang.blaze3d.platform.LogicOp toPlatformLogicOp(LogicOp logicOp) {
+        return switch (logicOp) {
+            case NO_LOGIC -> com.mojang.blaze3d.platform.LogicOp.NONE;
+            case OR_REVERSE_LOGIC -> com.mojang.blaze3d.platform.LogicOp.OR_REVERSE;
+        };
+    }
+
+    public static net.minecraft.client.renderer.UniformValue.Type toPlatformUniformType(UniformType uniformType) {
+        return switch (uniformType) {
+            case INT -> net.minecraft.client.renderer.UniformValue.Type.INT;
+            case IVEC3 -> net.minecraft.client.renderer.UniformValue.Type.IVEC3;
+            case FLOAT -> net.minecraft.client.renderer.UniformValue.Type.FLOAT;
+            case VEC2 -> net.minecraft.client.renderer.UniformValue.Type.VEC2;
+            case VEC3 -> net.minecraft.client.renderer.UniformValue.Type.VEC3;
+            case VEC4 -> net.minecraft.client.renderer.UniformValue.Type.VEC4;
+            case MATRIX4X4 -> net.minecraft.client.renderer.UniformValue.Type.MATRIX4X4;
+        };
+    }
+
+    public static RenderPipeline toPlatformRenderPipeline(Shader shader) {
+        var builder = createPlatformRenderPipelineBuilder(shader, shader.getId().reference());
+        applyBlend(builder, shader.getBlendFunction());
+        builder.withDepthTestFunction(toPlatformDepthTestFunction(shader.getDepthTestFunction()));
+        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
+        builder.withCull(shader.getCull());
+        builder.withColorWrite(shader.getWriteColor(), shader.getWriteAlpha());
+        builder.withDepthWrite(shader.getWriteDepth());
+        builder.withColorLogic(toPlatformLogicOp(shader.getColorLogic()));
+        builder.withVertexFormat(toPlatformVertexFormat(shader.getVertexFormat()), toPlatformVertexFormatMode(shader.getVertexFormatMode()));
+        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        return builder.build();
+    }
+
+    public static RenderPipeline toPlatformRenderPipeline(String name, Shader shader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, CompositeRenderState state) {
+        var location = ResourceLocation.fromNamespaceAndPath("universal", "render_layer/" + name);
+        var builder = createPlatformRenderPipelineBuilder(shader, location);
+        applyBlend(builder, state.transparencyState().type());
+        builder.withDepthTestFunction(toPlatformDepthTestFunction(state.depthTestState().function()));
+        builder.withPolygonMode(toPlatformPolygonMode(shader.getPolygonMode()));
+        builder.withCull(state.cullState().cull());
+        builder.withColorWrite(state.writeMaskState().writeColor());
+        builder.withDepthWrite(state.writeMaskState().writeDepth());
+        builder.withColorLogic(toPlatformLogicOp(state.colorLogicState().op()));
+        builder.withVertexFormat(toPlatformVertexFormat(vertexFormat), toPlatformVertexFormatMode(vertexFormatMode));
+        builder.withDepthBias(shader.getDepthBiasScaleFactor(), shader.getDepthBiasConstant());
+        return builder.build();
+    }
+
+    private static RenderPipeline.Builder createPlatformRenderPipelineBuilder(Shader shader, ResourceLocation location) {
+        var builder = RenderPipeline.builder();
+        builder.withLocation(location);
+        builder.withVertexShader(shader.getShader().<ResourceLocation>reference());
+        builder.withFragmentShader(shader.getShader().<ResourceLocation>reference());
+
+        for (var entry : shader.getShaderDefines().values().entrySet()) {
+            builder.withShaderDefine(entry.getKey(), Float.parseFloat(entry.getValue()));
+        }
+        for (String flag : shader.getShaderDefines().flags()) {
+            builder.withShaderDefine(flag);
+        }
+
+        for (String sampler : shader.getSamplers()) {
+            builder.withSampler(sampler);
+        }
+
+        var uniformNames = shader.getUniforms().stream().map(UniformDescription::name).toList();
+        if (uniformNames.stream().anyMatch(name -> name.equals("ModelViewMat") || name.equals("ColorModulator") || name.equals("ModelOffset") || name.equals("TextureMat") || name.equals("LineWidth"))) {
+            builder.withUniform("DynamicTransforms", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        if (uniformNames.contains("ProjMat")) {
+            builder.withUniform("Projection", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        if (uniformNames.stream().anyMatch(name -> name.startsWith("Fog"))) {
+            builder.withUniform("Fog", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        if (uniformNames.stream().anyMatch(name -> name.equals("GameTime") || name.equals("ScreenSize"))) {
+            builder.withUniform("Globals", com.mojang.blaze3d.shaders.UniformType.UNIFORM_BUFFER);
+        }
+        return builder;
+    }
+
+    private static void applyBlend(RenderPipeline.Builder builder, BlendFunction blendFunction) {
+        var platformBlendFunction = toPlatformBlendFunction(blendFunction);
+        if (platformBlendFunction == null) {
+            builder.withoutBlend();
+        } else {
+            builder.withBlend(platformBlendFunction);
+        }
+    }
+
+}
