@@ -19,6 +19,7 @@ import javax.imageio.ImageIO;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
@@ -58,6 +59,13 @@ public abstract class VisualTestReportTask extends DefaultTask {
     /** {@code <loader>/v<dataVersion>}, e.g. {@code fabric/v4325}. */
     @Internal
     public abstract Property<String> getReference();
+
+    /**
+     * The modules of this build ({@code <loader>/v<dataVersion>}); results left in the directory by
+     * earlier runs of other modules are ignored. Empty reports everything found.
+     */
+    @Internal
+    public abstract ListProperty<String> getModules();
 
     /** Fail the build when any scene fails, for CI. */
     @Internal
@@ -169,6 +177,10 @@ public abstract class VisualTestReportTask extends DefaultTask {
                 }
                 modules.add(new Module(loader.getName() + "/" + version.getName(), version, result));
             }
+        }
+        var included = getModules().getOrElse(List.of());
+        if (!included.isEmpty()) {
+            modules.removeIf(module -> !included.contains(module.id()));
         }
         modules.sort(Comparator.comparing((Module module) -> module.id().substring(0, module.id().indexOf('/')))
                 .thenComparingInt(module -> Integer.parseInt(module.id().substring(module.id().indexOf("/v") + 2))));

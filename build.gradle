@@ -30,6 +30,7 @@ def visualTestReport = tasks.register('visualTestReport', dev.huskuraft.universa
     reportDir = layout.buildDirectory.dir('visual-test/report')
     reference = providers.gradleProperty('universal.visualTest.reference').orElse('fabric/v4325')
     strict = providers.gradleProperty('universal.visualTest.strict').map { it.toBoolean() }.orElse(false)
+    modules = provider { subprojects.findAll { it.tasks.names.contains('runVisualTest') }.collect { it.path.substring(1).replace(':', '/') } }
 }
 
 tasks.register('visualTest') {
