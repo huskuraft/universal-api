@@ -19,7 +19,8 @@ import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Prediction;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.item.component.SwingAnimation;
 
 public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) implements Player {
 
@@ -75,17 +76,24 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
 
     @Override
     public void drop(ItemStack itemStack, boolean dropAround, boolean includeThrowerName) {
-        if (!dropAround) {
-            // Nothing predicted this drop on the client, so the swing is sent to the player too.
-            refs.drop(itemStack.reference(), includeThrowerName, Prediction.SERVER_ONLY);
+        // 26.3's drop() lost the scatter flag and now swings the arm on the server as well, so this
+        // spells out what drop(stack, dropAround, includeThrowerName) did up to 26.2.
+        var minecraftItemStack = itemStack.<net.minecraft.world.item.ItemStack>reference();
+        if (minecraftItemStack.isEmpty()) {
             return;
         }
-        // 26.3 removed the scatter flag from drop(); spawn the scattered entity the way it used to.
-        if (!refs.level().isClientSide()) {
-            var entity = refs.createItemStackToDrop(itemStack.reference(), true, includeThrowerName);
-            if (entity != null) {
-                refs.level().addFreshEntity(entity);
-            }
+        if (refs.level().isClientSide()) {
+            refs.swing(net.minecraft.world.InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
+            return;
+        }
+        var entity = refs.createItemStackToDrop(minecraftItemStack, dropAround, includeThrowerName);
+        if (entity == null) {
+            return;
+        }
+        refs.level().addFreshEntity(entity);
+        if (includeThrowerName && refs instanceof ServerPlayer serverPlayer && !entity.getItem().isEmpty()) {
+            serverPlayer.awardStat(Stats.ITEM_DROPPED.get(entity.getItem().getItem()), minecraftItemStack.getCount());
+            serverPlayer.awardStat(Stats.DROP);
         }
     }
 
