@@ -89,7 +89,7 @@ def includeVersion = { String loader, String version ->
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
     'v4440', //'1.21.8',
-//  'v4554', //'1.21.9', Fabric API 1.21.9 has no WorldRenderEvents, superseded by 1.21.10
+    'v4554', //'1.21.9',
     'v4556', //'1.21.10',
     'v4671', //'1.21.11',
     'v4903', //'26.2',
@@ -122,7 +122,7 @@ def includeVersion = { String loader, String version ->
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
     'v4440', //'1.21.8',
-//  'v4554', //'1.21.9', Fabric API 1.21.9 has no WorldRenderEvents, superseded by 1.21.10
+    'v4554', //'1.21.9',
     'v4556', //'1.21.10',
     'v4671', //'1.21.11',
     'v4903', //'26.2',
@@ -167,6 +167,7 @@ def includeVersion = { String loader, String version ->
     'v4189', //'1.21.4',
     'v4325', //'1.21.5',
     'v4440', //'1.21.8',
+    'v4554', //'1.21.9',
     'v4556', //'1.21.10',
     'v4671', //'1.21.11',
     'v4903', //'26.2',
