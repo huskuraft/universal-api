@@ -3,6 +3,7 @@ package dev.huskuraft.universal.api.gui.button;
 import dev.huskuraft.universal.api.platform.Entrance;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
+import dev.huskuraft.universal.api.texture.TextureFactory;
 
 public class Checkbox extends Button {
 
@@ -30,26 +31,19 @@ public class Checkbox extends Button {
         return CHECKBOX_SIZE;
     }
 
+    /**
+     * A square box with the label beside it. Deliberately not {@code super.renderWidget}: a button
+     * stretches its background over the whole width (label included) and centres its message on
+     * it, which drew the label a second time, on top of this one.
+     */
     @Override
     public void renderWidget(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
-        super.renderWidget(renderer, mouseX, mouseY, deltaTick);
-        // TODO: 8/10/23
-//        this.setHovered(mouseX >= this.getX() && mouseY >= this.getY() && mouseX < this.getX() + this.boxWidth && mouseY < this.getY() + this.getHeight());
-        // TODO: 27/9/23 render
-//            ScreenUtils.blitWithBorder(renderer, AbstractButton.WIDGETS_LOCATION, this.getX(), this.getY(), 0, 46, this.boxWidth, this.getHeight(), 200, 20, 2, 3, 2, 2, this.getBlitOffset());
-        var color = 0xffe0e0e0;
-        var packedFGColor = 0;
-        // FIXME: 8/9/22
-        if (packedFGColor != 0) {
-            color = packedFGColor;
-        } else if (!this.isActive()) {
-            color = 0xffa0a0a0;
+        var box = getCheckboxSize();
+        renderer.renderSprite(TextureFactory.getInstance().getButtonTextureSprite(isActive(), isHoveredOrFocused()), getX(), getY(), box, box);
+        if (this.isChecked) {
+            renderer.renderTextFromCenter(getTypeface(), "x", getX() + box / 2 + 1, getY() + 1, 0xffe0e0e0, true);
         }
-
-        if (this.isChecked)
-            renderer.renderTextFromCenter(getTypeface(), "x", this.getX() + this.getCheckboxSize() / 2 + 1, this.getY() + 1, 0xffe0e0e0, true);
-
-        renderer.renderTextFromStart(getTypeface(), getMessage(), this.getX() + this.getCheckboxSize() + 2, this.getY() + 2, color, true);
+        renderer.renderTextFromStart(getTypeface(), getMessage(), getX() + box + 2, getY() + 2, isActive() ? 0xffe0e0e0 : 0xffa0a0a0, true);
     }
 
     @Override
