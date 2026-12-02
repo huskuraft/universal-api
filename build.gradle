@@ -82,6 +82,8 @@ tasks.register('verify') {
     group = 'verification'
     description = 'Runs the local unit tests and static checks (not part of build or CI).'
     dependsOn ':common:localTest', 'staticCheck'
+    // The dev mods' own tests, when universal.devMods names one (see dev-mods/build.gradle).
+    dependsOn { findProject(':dev-mods') ? [':dev-mods:localTest'] : [] }
 }
 
 allprojects {

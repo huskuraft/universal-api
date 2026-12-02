@@ -179,6 +179,17 @@ def includeVersion = { String loader, String version ->
     includeVersion('neoforge', version)
 }
 
+// Unit tests of the dev mods named by universal.devMods (src/localTest/java in each checkout).
+// They only ever compile against this repo's common, spliced in, so their tests build here too.
+// Only included when a dev mod is present, so a plain clone and CI never see this project.
+def devModRoots = providers.gradleProperty('universal.devMods').getOrElse('')
+    .split(',').collect { it.trim() }.findAll { !it.isEmpty() && new File(rootDir, it).isDirectory() }
+def visualTestRequested = providers.gradleProperty('universal.visualTest').isPresent()
+    || gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('visualtest') }
+if (!devModRoots.isEmpty() && !visualTestRequested) {
+    include ':dev-mods'
+}
+
 includeBuild 'build-logic'
 
 rootProject.name = 'universal-api'

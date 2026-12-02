@@ -1,0 +1,76 @@
+// The dev mods' (universal.devMods) own sources and their unit tests, compiled against common.
+// A dev mod never builds on its own against the published common-api it declares, only spliced
+// into this repo, so its tests live in its checkout (src/localTest/java) and build here. Nothing
+// here is an artifact: run ./gradlew :dev-mods:localTest, or ./gradlew verify.
+plugins {
+    id 'java'
+}
+
+def roots = (findProperty('universal.devMods') ?: '').toString()
+    .split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+    .collect { rootProject.file(it) }.findAll { it.directory }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+}
+
+sourceSets {
+    main {
+        java.srcDirs = roots.collect { new File(it, 'src/main/java') }
+        resources.srcDirs = roots.collect { new File(it, 'src/main/resources') }
+    }
+    localTest {
+        java.srcDirs = roots.collect { new File(it, 'src/localTest/java') }
+        resources.srcDirs = roots.collect { new File(it, 'src/localTest/resources') }
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    localTestImplementation.extendsFrom implementation, compileOnly
+    localTestRuntimeOnly.extendsFrom runtimeOnly, compileOnly
+}
+
+dependencies {
+    // common's normal variants are its shadowJar, with night-config relocated, which is what the
+    // dev mods import (dev.huskuraft.universal.api.nightconfig.*).
+    implementation project(':common')
+    // The integration APIs the loader modules add for dev mods (UniversalLibraryPlugin).
+    implementation project(':plugins:ftb-chunks:plugin')
+    implementation project(':plugins:open-pac:plugin')
+
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    compileOnly 'io.netty:netty-all:4.1.109.Final'
+    compileOnly 'org.slf4j:slf4j-api:2.0.13'
+    compileOnly 'com.google.auto.service:auto-service:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+    localTestAnnotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+
+    localTestImplementation platform('org.junit:junit-bom:5.11.4')
+    localTestImplementation 'org.junit.jupiter:junit-jupiter'
+    localTestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    localTestRuntimeOnly 'org.slf4j:slf4j-simple:2.0.13'
+}
+
+// Not an artifact: keep 'build' (and so a dev machine's full build) from packaging it.
+tasks.named('jar') {
+    enabled = false
+}
+
+tasks.register('localTest', Test) {
+    group = 'verification'
+    description = 'Runs the unit tests of the dev mods (universal.devMods); not part of build or CI.'
+    testClassesDirs = sourceSets.localTest.output.classesDirs
+    classpath = sourceSets.localTest.runtimeClasspath
+    useJUnitPlatform()
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}
