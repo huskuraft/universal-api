@@ -168,13 +168,26 @@ public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S
 
         public S get() {
             if (!isPresent() && !isCompatible()) {
-                throw new ServiceConfigurationError("Cannot find " + getLoaderTypeByName() + " class " + clazz.getName() + " using loader " + getLoaderTypeByThread());
+                throw new ServiceConfigurationError("Cannot find " + getLoaderTypeByName() + " class " + clazz.getName() + " using loader " + describeThreadLoader());
             }
             try {
                 return create();
             } catch (Exception e) {
                 e.printStackTrace();
-                throw new ServiceConfigurationError("Cannot load " + getLoaderTypeByName() + " class " + clazz.getName() + " using loader " + getLoaderTypeByThread());
+                throw new ServiceConfigurationError("Cannot load " + getLoaderTypeByName() + " class " + clazz.getName() + " using loader " + describeThreadLoader(), e);
+            }
+        }
+
+        /**
+         * For error messages only. getLoaderTypeByThread() throws on a thread whose context class
+         * loader it does not know, and that must not replace the ServiceConfigurationError callers
+         * such as Entrance.findPlugin rely on catching.
+         */
+        private static String describeThreadLoader() {
+            try {
+                return getLoaderTypeByThread().toString();
+            } catch (IllegalStateException e) {
+                return Thread.currentThread().getContextClassLoader().getClass().getName();
             }
         }
 
