@@ -112,7 +112,9 @@ public class Shaders {
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withCull(false)
 
-                    .withVertexFormat(VertexFormat.POSITION_COLOR, VertexFormat.Mode.LINES)
+                    // core/lines reads Normal (the line's direction), as every lines.json declares and
+                    // vanilla's own lines use; POSITION_COLOR left it unbound.
+                    .withVertexFormat(VertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES)
                     .withId(ResourceLocation.universal("lines"))
                     .withShader(ResourceLocation.universal("core/lines"))
                     .build();
