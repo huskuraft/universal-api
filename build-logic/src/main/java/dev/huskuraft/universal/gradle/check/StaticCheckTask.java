@@ -2,8 +2,14 @@ package dev.huskuraft.universal.gradle.check;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,6 +68,44 @@ public abstract class StaticCheckTask extends DefaultTask {
         Files.createDirectories(report.getParentFile().toPath());
         Files.writeString(report.toPath(), text, StandardCharsets.UTF_8);
         getLogger().lifecycle(text.toString().trim());
+    }
+
+    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build();
+
+    /** Downloads a URL, retrying: the release mirrors these checks read are not always reliable. */
+    protected byte[] fetch(String url) throws Exception {
+        Exception last = null;
+        for (var attempt = 0; attempt < 5; attempt++) {
+            try {
+                var response = http.send(HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "huskuraft/universal-api static check").timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofByteArray());
+                if (response.statusCode() == 200) {
+                    return response.body();
+                }
+                last = new IOException("HTTP " + response.statusCode() + " for " + url);
+                if (response.statusCode() == 404) {
+                    break;
+                }
+            } catch (IOException e) {
+                last = e;
+            }
+            Thread.sleep(2000L * (attempt + 1));
+        }
+        throw last;
+    }
+
+    /**
+     * A download kept in {@code ~/.gradle/caches/universal-static-check/<path>}, fetched once. Only
+     * use it for immutable files such as released jars.
+     */
+    protected File cached(String url, String path) throws Exception {
+        var file = new File(System.getProperty("user.home"), ".gradle/caches/universal-static-check/" + path);
+        if (!file.isFile()) {
+            Files.createDirectories(file.getParentFile().toPath());
+            var temp = new File(file.getParentFile(), file.getName() + ".part");
+            Files.write(temp.toPath(), fetch(url));
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+        return file;
     }
 
     protected static String read(File file) {

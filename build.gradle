@@ -50,6 +50,7 @@ def staticChecks = [
     checkMixins    : dev.huskuraft.universal.gradle.check.MixinCheckTask,
     checkLoaderApis: dev.huskuraft.universal.gradle.check.LoaderApiCheckTask,
     checkPluginJars: dev.huskuraft.universal.gradle.check.PluginJarCheckTask,
+    checkPluginApis: dev.huskuraft.universal.gradle.check.PluginApiCheckTask,
 ]
 staticChecks.each { name, type ->
     tasks.register(name, type) {
@@ -59,10 +60,17 @@ staticChecks.each { name, type ->
     }
 }
 
+// Plugin modules are discovered from disk, so universal.devVersions does not narrow these.
+def pluginJars = { subprojects.findAll { it.path.startsWith(':plugins:') && it.tasks.names.contains('jar') }.collect { it.tasks.named('assemble') } }
+
 tasks.named('checkPluginJars') {
     description = 'Builds the plugins/ jars and checks that none ships the upstream API stubs.'
-    // Plugin modules are discovered from disk, so universal.devVersions does not narrow these.
-    dependsOn { subprojects.findAll { it.path.startsWith(':plugins:') && it.tasks.names.contains('jar') }.collect { it.tasks.named('assemble') } }
+    dependsOn pluginJars
+}
+
+tasks.named('checkPluginApis') {
+    description = 'Builds the plugins/ jars and links them against the real FTB Chunks and Open PAC releases.'
+    dependsOn pluginJars
 }
 
 tasks.register('staticCheck') {

@@ -2,13 +2,7 @@ package dev.huskuraft.universal.gradle.check;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,7 +31,6 @@ public abstract class LoaderApiCheckTask extends StaticCheckTask {
             "net.minecraftforge.api.distmarker.",
             "net.neoforged.fml.", "net.neoforged.bus.", "net.neoforged.neoforgespi.", "net.neoforged.api.distmarker.");
 
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build();
     private final Map<String, List<String>> metadata = new HashMap<>();
 
     @Override
@@ -163,7 +156,7 @@ public abstract class LoaderApiCheckTask extends StaticCheckTask {
                 ? "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
                 : "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml";
         if (!metadata.containsKey(url)) {
-            var xml = new String(get(url), java.nio.charset.StandardCharsets.UTF_8);
+            var xml = new String(fetch(url), java.nio.charset.StandardCharsets.UTF_8);
             var versions = new ArrayList<String>();
             var matcher = Pattern.compile("<version>([^<]+)</version>").matcher(xml);
             while (matcher.find()) {
@@ -176,35 +169,10 @@ public abstract class LoaderApiCheckTask extends StaticCheckTask {
 
     private File download(boolean neoforge, String version) throws Exception {
         var name = (neoforge ? "neoforge-" : "forge-") + version + "-universal.jar";
-        var cache = new File(System.getProperty("user.home"), ".gradle/caches/universal-static-check/" + (neoforge ? "neoforge" : "forge"));
-        var file = new File(cache, name);
-        if (!file.isFile()) {
-            Files.createDirectories(cache.toPath());
-            var url = neoforge
-                    ? "https://maven.neoforged.net/releases/net/neoforged/neoforge/" + version + "/" + name
-                    : "https://maven.minecraftforge.net/net/minecraftforge/forge/" + version + "/" + name;
-            var temp = new File(cache, name + ".part");
-            Files.write(temp.toPath(), get(url));
-            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        }
-        return file;
-    }
-
-    private byte[] get(String url) throws Exception {
-        Exception last = null;
-        for (var attempt = 0; attempt < 5; attempt++) {
-            try {
-                var response = http.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofByteArray());
-                if (response.statusCode() == 200) {
-                    return response.body();
-                }
-                last = new IOException("HTTP " + response.statusCode() + " for " + url);
-            } catch (IOException e) {
-                last = e;
-            }
-            Thread.sleep(2000L * (attempt + 1));
-        }
-        throw last;
+        var url = neoforge
+                ? "https://maven.neoforged.net/releases/net/neoforged/neoforge/" + version + "/" + name
+                : "https://maven.minecraftforge.net/net/minecraftforge/forge/" + version + "/" + name;
+        return cached(url, (neoforge ? "neoforge/" : "forge/") + name);
     }
 
     private static Set<String> classes(File jar) throws IOException {
