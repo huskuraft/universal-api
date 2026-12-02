@@ -15,6 +15,12 @@ class UniversalForgePlugin implements Plugin<Project> {
      */
     static final int OFFICIAL_AT_RUNTIME_DATA_VERSION = 3837 // 1.20.5
 
+    /** First data version (1.20.2) whose Forge dev runs need classes and resources in one folder. */
+    static final int MERGED_OUTPUT_DATA_VERSION = 3578
+
+    /** First data version (1.20.3) whose Forge dev runs start from ForgeBootstrap and the plain classpath. */
+    static final int FORGE_BOOTSTRAP_DATA_VERSION = 3698
+
     /** First data version whose Minecraft pins an LWJGL new enough to carry macOS arm64 natives. */
     static final int LWJGL_ARM64_DATA_VERSION = 3105 // 1.19
 
@@ -86,6 +92,25 @@ class UniversalForgePlugin implements Plugin<Project> {
                 }
 
                 register('gameTestServer')
+            }
+        }
+
+        // Forge up to 1.20.1 is told which folders form a dev mod by MOD_CLASSES from its runs.json.
+        // 1.20.2's runs.json dropped it (see below), and 1.20.3+ (ForgeBootstrap) makes every
+        // classpath folder a module of its own, so build/classes and build/resources split the mod
+        // in two ("constructed 0 mods"). Forge's MDK compiles both into one folder for the same
+        // reason; the jars are unchanged, they package the source set's output either way.
+        if (dataVersion >= MERGED_OUTPUT_DATA_VERSION) {
+            def output = project.layout.buildDirectory.dir('sourceSets/main').get().asFile
+            project.sourceSets.main.output.resourcesDir = output
+            project.sourceSets.main.java.destinationDirectory.set(output)
+            if (dataVersion < FORGE_BOOTSTRAP_DATA_VERSION) {
+                // 1.20.2's loader still reads MOD_CLASSES (modid%%path), but its runs.json, unlike
+                // 1.20.1's, no longer sets it, so ForgeGradle passes nothing and the mod is never
+                // found. Set it on the run tasks directly.
+                project.tasks.withType(org.gradle.api.tasks.JavaExec).matching { it.name ==~ /run[A-Z]\w*/ }.configureEach {
+                    environment('MOD_CLASSES', "${project.mod_id}%%${output.absolutePath}")
+                }
             }
         }
 
