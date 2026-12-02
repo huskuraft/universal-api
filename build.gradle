@@ -42,6 +42,48 @@ tasks.register('visualTest') {
     finalizedBy visualTestReport
 }
 
+// Local verification, never run by CI (which runs 'build' and 'test'): none of these is attached
+// to 'check'. './gradlew verify' runs the common unit tests and every static check; the checks
+// need no running game and each writes build/static-check/<name>.txt.
+def staticChecks = [
+    checkShaders   : dev.huskuraft.universal.gradle.check.ShaderCheckTask,
+    checkMixins    : dev.huskuraft.universal.gradle.check.MixinCheckTask,
+    checkLoaderApis: dev.huskuraft.universal.gradle.check.LoaderApiCheckTask,
+    checkPluginJars: dev.huskuraft.universal.gradle.check.PluginJarCheckTask,
+]
+staticChecks.each { name, type ->
+    tasks.register(name, type) {
+        group = 'verification'
+        root = layout.projectDirectory
+        report = layout.buildDirectory.file("static-check/${name}.txt")
+    }
+}
+
+tasks.named('checkPluginJars') {
+    description = 'Builds the plugins/ jars and checks that none ships the upstream API stubs.'
+    // Plugin modules are discovered from disk, so universal.devVersions does not narrow these.
+    dependsOn { subprojects.findAll { it.path.startsWith(':plugins:') && it.tasks.names.contains('jar') }.collect { it.tasks.named('assemble') } }
+}
+
+tasks.register('staticCheck') {
+    group = 'verification'
+    description = 'Runs every static check, then fails if any found a problem.'
+    dependsOn staticChecks.keySet()
+    def reports = staticChecks.keySet().collect { layout.buildDirectory.file("static-check/${it}.txt") }
+    doLast {
+        def failed = reports.collect { it.get().asFile }.findAll { it.text.contains('  PROBLEM ') }
+        if (failed) {
+            throw new GradleException("Static checks failed: ${failed*.name.join(', ')} (see build/static-check)")
+        }
+    }
+}
+
+tasks.register('verify') {
+    group = 'verification'
+    description = 'Runs the local unit tests and static checks (not part of build or CI).'
+    dependsOn ':common:localTest', 'staticCheck'
+}
+
 allprojects {
     repositories {
         maven {
