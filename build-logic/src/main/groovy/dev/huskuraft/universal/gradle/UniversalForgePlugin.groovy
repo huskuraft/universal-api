@@ -89,6 +89,25 @@ class UniversalForgePlugin implements Plugin<Project> {
             }
         }
 
+        if (VisualTestSupport.isEnabled(project)) {
+            // ForgeGradle 7 takes a run's launch configuration from Forge's runs.json by the run's
+            // name, so a run called anything but 'client' has no main class and cannot start.
+            // Visual test mode reconfigures 'client' itself instead, and 'runVisualTest' runs it.
+            def runDir = project.file('run-visual')
+            project.minecraft.runs.named('client') {
+                workingDir.set(runDir)
+                systemProperty VisualTestSupport.PROPERTY, VisualTestSupport.getMode(project)
+                systemProperty "${VisualTestSupport.PROPERTY}.module", "${project.loader_name}/v${dataVersion}"
+                args '--width', '854', '--height', '480'
+            }
+            project.tasks.register('runVisualTest') {
+                group = 'visual test'
+                description = 'Runs the visual test client (the reconfigured runClient).'
+                dependsOn 'runClient'
+            }
+            VisualTestSupport.configureRun(project, dataVersion, 'runClient', runDir)
+        }
+
         def minecraft = project.minecraft.dependency("net.minecraftforge:forge:${project.minecraft_version}-${project.forge_version}")
 
         project.dependencies {

@@ -104,7 +104,12 @@ class VisualTestSupport {
             task.finalizedBy(mode == 'bootstrap' ? saveTemplate : collect)
             // A crash or timeout still leaves a result.json behind; the report shows it instead
             // of one module stopping the whole matrix.
-            task.ignoreExitValue = true
+            if (task.hasProperty('ignoreExitValue')) {
+                task.ignoreExitValue = true
+            }
+            // The harness quits the game itself and has its own watchdog, but neither exists when
+            // the mod fails to load: the client then sits on an error or title screen for good.
+            task.timeout = java.time.Duration.ofMinutes(2)
         }
     }
 
