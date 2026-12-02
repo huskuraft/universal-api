@@ -18,7 +18,7 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 public final class VisualTestHooks {
 
     /** Confirmations on the way into a world that only ever lead into it. */
-    private static final java.util.Set<String> JOIN_PROMPTS = java.util.Set.of("upgradeWorld.done", "selectWorld.warning.lowDiskSpace.title");
+    private static final java.util.Set<String> PROCEED_PROMPTS = java.util.Set.of("upgradeWorld.done", "selectWorld.warning.lowDiskSpace.title", "selectWorld.backupQuestion.experimental");
 
     private VisualTestHooks() {
     }
@@ -49,7 +49,7 @@ public final class VisualTestHooks {
         // 26.1+ follows the file upgrade with "World upgraded, join now?".
         if (minecraft().screen instanceof ConfirmScreen confirm
                 && confirm.getTitle().getContents() instanceof TranslatableContents title
-                && JOIN_PROMPTS.contains(title.getKey())) {
+                && PROCEED_PROMPTS.contains(title.getKey())) {
             try {
                 for (var field : ConfirmScreen.class.getDeclaredFields()) {
                     if (field.getType() == BooleanConsumer.class) {

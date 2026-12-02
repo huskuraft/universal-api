@@ -7,12 +7,18 @@ import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 /**
  * The calls the visual test needs that the common API does not offer, for Minecraft 1.20.3–1.20.4.
  */
 public final class VisualTestHooks {
+
+    /** Confirmations on the way into a world that only ever lead into it. */
+    private static final java.util.Set<String> PROCEED_PROMPTS = java.util.Set.of("selectWorld.backupQuestion.experimental");
 
     private VisualTestHooks() {
     }
@@ -40,6 +46,22 @@ public final class VisualTestHooks {
      * Only the run's own copy of the template is involved, so there is nothing to back up.
      */
     public static boolean answerPrompt() {
+        // Forge answers a world with experimental settings with its own ConfirmScreen (Proceed/Cancel).
+        if (minecraft().screen instanceof ConfirmScreen confirm
+                && confirm.getTitle().getContents() instanceof TranslatableContents title
+                && PROCEED_PROMPTS.contains(title.getKey())) {
+            try {
+                for (var field : ConfirmScreen.class.getDeclaredFields()) {
+                    if (field.getType() == BooleanConsumer.class) {
+                        field.setAccessible(true);
+                        ((BooleanConsumer) field.get(confirm)).accept(true);
+                        return true;
+                    }
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot answer " + title.getKey(), e);
+            }
+        }
         if (!(minecraft().screen instanceof BackupConfirmScreen prompt)) {
             return false;
         }

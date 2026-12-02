@@ -162,9 +162,10 @@ final class VisualTestRunner {
 
     private boolean inWorld() {
         // 26.1+ asks to back up any world saved before it; recorded, since it is a real difference.
+        var prompt = VisualTestHooks.screenName();
         if (VisualTestHooks.answerPrompt()) {
-            prompts.add(VisualTestHooks.screenName() == null ? "backup prompt" : "backup prompt (" + VisualTestHooks.screenName() + ")");
-            log("answered the backup prompt");
+            prompts.add(prompt);
+            log("answered " + prompt);
         }
         var client = client();
         joined = client != null && client.getWorld() != null && client.getPlayer() != null && VisualTestHooks.screenName() == null;
