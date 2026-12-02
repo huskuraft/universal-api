@@ -69,6 +69,12 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - **`Renderer#renderText` returns where the text ends**, `x + width + (shadow ? 1 : 0)`, as
   `Font#drawInBatch` did up to 1.21.5. 1.21.6 made that void; returning the width instead put
   `EditBox`'s text after the cursor on top of the text before it.
+- **`ClientTick` fires both phases once per tick.** NeoForge splits the tick into
+  `ClientTickEvent.Pre`/`Post`, and only `Pre` was wired, so `Phase.END` never fired on NeoForge;
+  Forge 1.20.6 reported `START` for both halves of its combined event. Effortless ticks on `END`.
+- **The world render event's draws reach the frame.** Forge 1.17.1 (`RenderWorldLastEvent`) and
+  1.18.1 (`RenderLevelLastEvent`) fire after vanilla's last flush, so the event ends with
+  `bufferSource().endBatch()`; without it the last layer a consumer drew was lost.
 - **Tooltips are placed inside the window.** Up to 1.19.4 they go through a vanilla `Screen`, which
   keeps them inside its own size: it must be `init` with the GUI-scaled window size, not 0x0.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
@@ -311,8 +317,10 @@ uncommitted `gradle.properties` change.
 
 ## Visual test (`visual-test/`)
 One harness, written against the common API only, shoots the same scenes on every version; the
-report compares each version's screenshots with a reference version's. Fabric only so far (the run
-configuration lives in `UniversalFabricPlugin`).
+report compares each version's screenshots with a reference version's. Every loader has a
+`runVisualTest`: a Loom run (fabric), a NeoGradle `visualTest` run of type `client` (neoforge), and
+on forge a reconfigured `client` run, because ForgeGradle 7 looks a run's launch settings up in
+Forge's runs.json by the run's own name.
 
 - Run: `./gradlew visualTest -Puniversal.devVersions=fabric4325,fabric5023` (always list the
   modules: configuring every forge module runs Mavenizer). The reference must be among them; it
@@ -349,6 +357,23 @@ configuration lives in `UniversalFabricPlugin`).
     join now?". `VisualTestHooks.answerPrompt` answers exactly those.
   - A grabbed mouse: it turns the camera whenever it moves, so it is released every tick.
   - `Screenshot.grab` creating its folder: it uses `mkdir`, not `mkdirs`.
+- NeoForge and Forge specifics:
+  - NeoForge's dev runs only put a classpath jar in the game layer if its manifest says
+    `FMLModType`; `common-api` carries `GAMELIBRARY`, or the loader modules fail with
+    `NoClassDefFoundError: .../platform/Entrance`.
+  - The run task has a 2-minute Gradle timeout, since a client whose mod fails to load sits on its
+    error screen and the harness never starts. Asset downloads count against it: Forge's launcher
+    fills `~/Library/Application Support/minecraft/assets`, NeoGradle its `ng_execute` cache, and
+    both can be seeded from Loom's `~/.gradle/caches/fabric-loom/assets/objects` (files are named
+    by hash). A broken NeoGradle step can come from a truncated file or another checkout's path in
+    `~/.gradle/caches/ng_execute`, which it copies back on every build.
+  - Forge 1.17.1-1.18.2 on Apple Silicon: every LWJGL with arm64 natives bundles GLFW 3.4, which
+    makes the icon call fatal ("GLFW error 65548: Regular windows do not have icons on macOS"),
+    so the window never opens. GLFW 3.3 cannot stand in (those LWJGLs require 3.4 functions); pass
+    a GLFW 3.4 build whose `_glfwSetWindowIconCocoa` is empty with
+    `-Puniversal.glfwLibrary=<libglfw.3.dylib>`. Build it from the official 3.4 source with
+    Command Line Tools clang (`SDKROOT`/`CC` under `/Library/Developer/CommandLineTools`) and
+    CMake, `-DBUILD_SHARED_LIBS=ON -DCMAKE_OSX_ARCHITECTURES=arm64`.
 - Repeat runs of one version are pixel-identical or well under 1% apart, so a WARN or FAIL between
   versions is a real difference. Root `build.gradle` looks the run tasks up with `tasks.names`:
   NeoGradle answers `findByName('runSomething')` by trying to create that run.
