@@ -25,6 +25,9 @@ import com.google.gson.JsonParser;
  */
 public abstract class ShaderCheckTask extends StaticCheckTask {
 
+    /** 1.21.5: shaders are built into render pipelines from Shaders.java; JSON programs before. */
+    private static final int PIPELINE_DATA_VERSION = 4325;
+
     private static final Pattern UNIFORM = Pattern.compile("^\\s*(?:layout\\s*\\([^)]*\\)\\s*)?uniform\\s+(\\w+)\\s+(\\w+)", Pattern.MULTILINE);
     private static final Pattern INCLUDE = Pattern.compile("#(?:moj_import|include)\\s*[<\"]([^>\"]+)[>\"]");
     private static final Pattern INPUT = Pattern.compile("^\\s*(?:layout\\s*\\([^)]*\\)\\s*)?in\\s+\\w+\\s+(\\w+)\\s*;", Pattern.MULTILINE);
@@ -58,11 +61,16 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
                 continue;
             }
             var jsons = core.listFiles(file -> file.getName().endsWith(".json"));
-            if (jsons != null && jsons.length > 0) {
-                for (var json : jsons) {
+            if (dataVersion(module) < PIPELINE_DATA_VERSION) {
+                for (var json : jsons == null ? new File[0] : jsons) {
                     checkJson(module, json);
                 }
             } else {
+                // Decided by version, not by what files exist: pipeline modules may still carry
+                // the JSON programs of the module they were copied from, which nothing reads.
+                if (jsons != null && jsons.length > 0) {
+                    note(relative(core) + ": " + jsons.length + " JSON shader program(s) unused since 1.21.5");
+                }
                 for (var definition : definitions) {
                     checkDefinition(module, core, definition);
                 }
