@@ -185,6 +185,19 @@ class UniversalForgePlugin implements Plugin<Project> {
                 dependsOn extractNatives
             }
 
+            // Every LWJGL with arm64 natives bundles GLFW 3.4, which reports glfwSetWindowIcon as
+            // GLFW error 65548 ("Regular windows do not have icons on macOS"). Minecraft below
+            // 1.19 sets the icon while its window-creation error handler is installed, so the
+            // window never opens. GLFW 3.3 would ignore the call, but these LWJGL versions require
+            // 3.4 functions. 'universal.glfwLibrary' points LWJGL at a GLFW 3.4 build whose macOS
+            // icon function is a no-op instead (Prism Launcher's "use system GLFW").
+            def glfwLibrary = project.findProperty('universal.glfwLibrary')
+            if (glfwLibrary) {
+                project.minecraft.runs.configureEach {
+                    systemProperty 'org.lwjgl.glfw.libname', project.file(glfwLibrary).absolutePath
+                }
+            }
+
             project.minecraft.runs.configureEach {
                 systemProperty 'org.lwjgl.librarypath', nativesDir.get().asFile.absolutePath
             }
