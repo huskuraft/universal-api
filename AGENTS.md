@@ -323,6 +323,39 @@ uncommitted `gradle.properties` change.
 - **It also narrows what `build` and `publish` produce**, so release runs need
   `-Puniversal.devVersions=` to restore the full set.
 
+## Local tests (`./gradlew verify`)
+Never run by CI, by request: CI runs `build` and `test`, which only pick up `src/test` and what
+`check` depends on, so every test here has a source set and task of its own. Keep it that way;
+do not attach any of them to `check`, `test` or `build`. `./gradlew verify --continue` runs all of
+it (about 7 minutes; add `-Puniversal.devVersions=fabric4325` to keep configuration small, the
+checks read every module from disk regardless).
+
+- `:common:localTest` — JUnit 5 in `common/src/localTest`: math, positions and directions,
+  network encoding (VarInt/VarLong, strings, `NetByteBuf`), `Style`/`ChatFormatting`, colours,
+  `PlatformLoader`. Platform services are faked through ordinary service files
+  (`testing/FakeContentFactory`, whose package carries no loader marker); `FakeText` follows
+  Minecraft's semantics where they matter (`getString` includes the siblings).
+- `:dev-mods:localTest` — the dev mods' own tests (`<checkout>/src/localTest/java`, e.g.
+  effortless's structure builders, undo stack and pattern contexts). A dev mod declares the
+  published `common-api`, which lags this repo, so it never compiles alone; `:dev-mods` compiles
+  its sources against `:common` and the integration APIs instead, and only exists when
+  `universal.devMods` names a checkout (settings.gradle), so a plain clone and CI never see it.
+- `staticCheck` — no game needed; each check writes `build/static-check/<name>.txt` and
+  `staticCheck` fails once at the end:
+  - `checkShaders`: every sampler/uniform the GLSL uses is declared (the JSON up to 1.21.4, the
+    `Shaders.java` definitions on pipeline modules), and pipeline vertex inputs come from the
+    declared vertex format.
+  - `checkMixins`: every Fabric mixin's target class, injected method, `@At` call/field,
+    `@Shadow` and `@Accessor`/`@Invoker` exists in every version of `minecraft_version_list`,
+    read with ASM from Loom's cached named jars (an uncached version is noted, not failed).
+  - `checkLoaderApis`: Forge/NeoForge classes a module imports exist in the newest loader
+    release of every older version it claims (the loader's own jar only; FML, the event bus and
+    `distmarker` ship separately and are skipped). Jars cache in `~/.gradle/caches/universal-static-check`.
+  - `checkPluginJars`: builds every `plugins/` jar and fails if one ships `dev/ftb/` or `xaero/`.
+- Each check was proven able to fail by planting a known past bug (`Minecraft.hasControlDown` in
+  the 1.21.8 pick-block mixin, NeoForge 21.6 for `neoforge/v4440`, a used sampler missing from a
+  JSON shader). After changing a check, plant one again before trusting an "ok".
+
 ## Visual test (`visual-test/`)
 One harness, written against the common API only, shoots the same scenes on every version; the
 report compares each version's screenshots with a reference version's. Every loader has a
@@ -417,8 +450,9 @@ Forge's runs.json by the run's own name.
 - `./gradlew build` — compiles every module that survives both filters (`settings.gradle` arrays
   and `universal.devVersions`); add `-Puniversal.devVersions= -Puniversal.devMods=` for a full,
   dogfood-free build.
-- `./gradlew test` — there are effectively no active tests today (a stub
-  `forge/v3955/src/test` exists, and that module has no test wiring).
+- `./gradlew test` — runs nothing: CI runs `build` and `test`, so the real tests are kept out
+  of both (see "Local tests"). An empty `forge/v3955/src/test` exists with no test wiring.
+- `./gradlew verify` — the local tests and static checks; see "Local tests".
 - `./gradlew :fabric:v4556:runClient` — launch a dev Minecraft client for manual testing
   (standard Fabric Loom task); the forge modules get `runClient`/`runServer`/`runGameTestServer`
   from ForgeGradle 7's `minecraft { runs { register(...) } }` block.
