@@ -221,6 +221,13 @@ class UniversalForgePlugin implements Plugin<Project> {
                 project.minecraft.runs.configureEach {
                     systemProperty 'org.lwjgl.glfw.libname', project.file(glfwLibrary).absolutePath
                 }
+            } else {
+                project.tasks.matching { it.name ==~ /run(Client|VisualTest)/ }.configureEach {
+                    doFirst {
+                        logger.warn("Minecraft ${project.minecraft_version} cannot open its window on Apple Silicon with the stock GLFW " +
+                            "(GLFW error 65548). Set universal.glfwLibrary to a patched GLFW; see AGENTS.md, 'Forge 1.17.1-1.18.2 on Apple Silicon'.")
+                    }
+                }
             }
 
             project.minecraft.runs.configureEach {
