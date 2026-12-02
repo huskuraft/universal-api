@@ -194,9 +194,17 @@ consequences that a straight copy of `v4903` does not survive:
   `minecraftClientLibraries` configuration re-resolves the Minecraft dependency with
   `Usage.JAVA_RUNTIME` and folds it into `compileOnly`; that stays correct across versions
   without pinning an LWJGL version per module.
-- Mavenizer decompiles and recompiles Minecraft on the first configuration of each MC version
-  (~6 min for 1.17.1), cached afterwards under `~/.gradle/caches/minecraftforge/forgegradle`
-  and `.gradle/mavenizer`. Only `forge/v2730` has actually been through it so far.
+- Mavenizer decompiles and recompiles Minecraft on the first configuration of each MC version,
+  cached afterwards under `~/.gradle/caches/minecraftforge/forgegradle` (per machine) and
+  `.gradle/mavenizer` (per checkout). Every forge module has been through it. It costs ~3.5 min
+  per version on top of the downloads: ~1 min ForgeFlower decompile, ~1.3 min patch and
+  recompile, the rest merging, renaming and writing the repo. No option skips the decompile;
+  Forge's userdev ships source patches. The downloads (client/server jars, mappings) are the slow
+  part when Mojang is (4.5 of 1.17.1's 6 min). Mavenizer keeps them in
+  `.../mavenizer/caches/minecraft_tasks/<version>/` next to `<file>.cache` markers reading
+  `manifest=<SHA-1 of the version in Mojang's version_manifest_v2.json>`, and accepts files put
+  there by hand, so Loom's byte-identical `~/.gradle/caches/fabric-loom/<version>/minecraft-{client,server}.jar`
+  can stand in. Check each file's SHA-1 against `version.json` first.
 - **Every project requesting a given Forge GAV must declare the same access transformers.**
   Mavenizer's output repo is keyed by group/artifact/version alone and is shared by the whole
   build, so two projects disagreeing on the AT means whichever configures last overwrites the
@@ -367,13 +375,38 @@ Forge's runs.json by the run's own name.
     both can be seeded from Loom's `~/.gradle/caches/fabric-loom/assets/objects` (files are named
     by hash). A broken NeoGradle step can come from a truncated file or another checkout's path in
     `~/.gradle/caches/ng_execute`, which it copies back on every build.
+  - How a Forge dev run finds the mod changed twice, and `UniversalForgePlugin` covers each:
+    up to 1.20.1 Forge's runs.json sets `MOD_CLASSES={source_roots}`; 1.20.2's loader still reads
+    `MOD_CLASSES` but its runs.json dropped it, so the run tasks set it themselves; 1.20.3+
+    (ForgeBootstrap) makes every classpath folder a module, so from 1.20.2 classes and resources
+    compile into one folder, `build/sourceSets/main`, as Forge's MDK does. Without this `runClient`
+    finds no mod (1.20.2) or "constructed 0 mods" (1.20.4+). FG7's `mods { }` block does not help.
+  - Forge 1.19.x asks "Worlds using Experimental Settings are not supported" with its own
+    `ConfirmScreen` (title `selectWorld.backupQuestion.experimental`), not vanilla's
+    `BackupConfirmScreen`; `answerPrompt` proceeds through it.
   - Forge 1.17.1-1.18.2 on Apple Silicon: every LWJGL with arm64 natives bundles GLFW 3.4, which
     makes the icon call fatal ("GLFW error 65548: Regular windows do not have icons on macOS"),
-    so the window never opens. GLFW 3.3 cannot stand in (those LWJGLs require 3.4 functions); pass
-    a GLFW 3.4 build whose `_glfwSetWindowIconCocoa` is empty with
-    `-Puniversal.glfwLibrary=<libglfw.3.dylib>`. Build it from the official 3.4 source with
-    Command Line Tools clang (`SDKROOT`/`CC` under `/Library/Developer/CommandLineTools`) and
-    CMake, `-DBUILD_SHARED_LIBS=ON -DCMAKE_OSX_ARCHITECTURES=arm64`.
+    so the window never opens. GLFW 3.3 cannot stand in (those LWJGLs require 3.4 functions), so
+    `runClient`/`runVisualTest` take an opt-in `-Puniversal.glfwLibrary=<path>` (passed as
+    `-Dorg.lwjgl.glfw.libname`, like Prism Launcher's "use system GLFW") pointing at a GLFW 3.4
+    whose macOS icon call is a no-op. Not built by Gradle, so nobody needs CMake to build the
+    repo. Build it once (needs Command Line Tools and `brew install cmake ninja`; going through
+    the CLT paths works even when the Xcode license is not accepted):
+    ```sh
+    curl -LO https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip
+    echo "b5ec004b2712fd08e8861dc271428f048775200a2df719ccf575143ba749a3e9  glfw-3.4.zip" | shasum -a 256 -c
+    unzip -q glfw-3.4.zip
+    perl -0pi -e 's/_glfwInputError\(GLFW_FEATURE_UNAVAILABLE,\s*"Cocoa: Regular windows do not have icons on macOS"\);/\/\/ Ignored, as in GLFW 3.3./' glfw-3.4/src/cocoa_window.m
+    CLT=/Library/Developer/CommandLineTools
+    SDKROOT=$CLT/SDKs/MacOSX.sdk CC=$CLT/usr/bin/clang cmake -S glfw-3.4 -B glfw-build -G Ninja \
+        -DBUILD_SHARED_LIBS=ON -DGLFW_BUILD_EXAMPLES=OFF -DGLFW_BUILD_TESTS=OFF -DGLFW_BUILD_DOCS=OFF \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+    SDKROOT=$CLT/SDKs/MacOSX.sdk cmake --build glfw-build
+    ```
+    then put `universal.glfwLibrary=<absolute path>/glfw-build/src/libglfw.3.dylib` in
+    `~/.gradle/gradle.properties` (per machine; never in the repo's `gradle.properties`). The
+    `perl` line must leave no "Regular windows do not have icons" in `cocoa_window.m`. Without
+    the property the run logs a warning pointing here and the client quits at window creation.
 - Repeat runs of one version are pixel-identical or well under 1% apart, so a WARN or FAIL between
   versions is a real difference. Root `build.gradle` looks the run tasks up with `tasks.names`:
   NeoGradle answers `findByName('runSomething')` by trying to create that run.
