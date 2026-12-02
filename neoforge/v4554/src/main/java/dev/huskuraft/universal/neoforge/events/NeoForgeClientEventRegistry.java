@@ -66,11 +66,14 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
     }
 
     @SubscribeEvent
-    public void onClientTick(ClientTickEvent.Pre event) {
-        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.START); //  switch (event.phase) {
-//            case START -> ClientTick.Phase.START;
-//            case END -> ClientTick.Phase.END;
-//        });
+    public void onClientTickStart(ClientTickEvent.Pre event) {
+        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.START);
+    }
+
+    /** NeoForge splits the tick into two events; without this one, ClientTick.Phase.END never fired. */
+    @SubscribeEvent
+    public void onClientTickEnd(ClientTickEvent.Post event) {
+        getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.END);
     }
 
     @SubscribeEvent
