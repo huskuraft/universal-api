@@ -58,6 +58,12 @@ shadowJar {
     mergeServiceFiles()
     relocate 'com.electronwill.nightconfig', 'dev.huskuraft.universal.api.nightconfig'
     archiveClassifier.set('')
+    // NeoForge's dev runs load a classpath jar into the game layer only if it says it is a mod or
+    // a game library; skipped, the loader modules fail with NoClassDefFoundError on the API.
+    // Consumers fuse this jar into their own, so the attribute only matters in dev runs.
+    manifest {
+        attributes('FMLModType': 'GAMELIBRARY')
+    }
 }
 
 // ConfigSerializer and friends expose night-config types in their signatures, so every consumer
