@@ -135,7 +135,9 @@ public final class NetByteBuf extends WrappedByteBuf {
     }
 
     public void writeText(Text value) {
-        writeString(value.getString());
+        // Only this text's own contents: getString() includes the siblings, which follow below,
+        // so sending it would deliver their text twice.
+        writeString(value.withSiblings(List.of()).getString());
         writeNullable(value.getStyle().color(), NetByteBuf::writeInt);
         writeNullable(value.getStyle().bold(), NetByteBuf::writeBoolean);
         writeNullable(value.getStyle().italic(), NetByteBuf::writeBoolean);
