@@ -268,11 +268,22 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   modules, and it serves every version from its own up to the next variant. The boundaries that
   forced a new variant are **not** the directory names: the FTB Chunks API moved from
   `ftbchunks.data` to `ftbchunks.api` at 3442, and Minecraft stopped being obfuscated at 4764.
-  So `fabric/v3465` serves 3465–4763 and `fabric/v4903` serves 4764+ — if you ever add a 26.1
-  (4764–4902) loader module, it needs the `v4903` plugin artifact, not `v3465`.
+  So `fabric/v3465` serves 3465–4763 and `fabric/v4903` serves 4764+ — the 26.1 loader modules
+  (`v4790`) use the `v4903` plugin artifact, not `v3465`. `checkPluginApis` applies exactly this
+  rule: a loader module takes the newest variant at or below its data version among those with
+  its own `unobfuscated` value, else the oldest of them.
+- Official-name loaders have one more boundary: 1.21.11 (4671) renamed `ResourceLocation` to
+  `Identifier`, which Open PAC's API takes, so the 1.20.6 NeoForge variant would throw
+  `NoSuchMethodError` on the first claim lookup there. Hence `open-pac/neoforge/v4671` (the
+  `v4903` stubs, built against 1.21.11). Fabric is unaffected (intermediary `class_2960` never
+  changed), and FTB Chunks' API takes `ResourceKey`, which kept its name.
+- `plugin_min_version` in a variant's `gradle.properties` is the oldest upstream release it
+  supports. `ftb-chunks/*/v3465` sets 2001.1.3: 2001.1.2, the first 1.20.1 release, still had
+  the API in `ftbchunks.data`, so there the bridge fails to link and the plugin reads as absent.
 - To add an era: copy the newest variant to `vNNNN` (the data version it is built against), update
   its `src/stub/java` and `gradle.properties` (`minecraft_version`, `java_version`, `unobfuscated`,
-  `plugin_version`). Nothing in `settings.gradle` or `build-logic` changes.
+  `plugin_version`). Nothing in `settings.gradle` or `build-logic` changes. Then run
+  `./gradlew checkPluginApis`: the stubs are hand-written, and only that check sees the real mods.
 - **Do not retarget a variant in place.** `da6f702` moved the ftb-chunks stub from 1.17.1 to
   26.2/Java 25 instead of branching it, which orphaned the whole 1.21.x band — every module in
   it failed with *"only compatible with JVM runtime version 25 or newer"*. The stub copies are
@@ -290,7 +301,7 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   `blockPosition.x() >> 4`).
 - Far fewer variants are needed than there are MC versions: these classes only *name* Minecraft
   types and call no Minecraft method, so intermediary ids and official class names stay valid across
-  a whole era. 12 modules cover what used to be 238 duplicated source files.
+  a whole era. 13 modules cover what used to be 238 duplicated source files.
 
 ## Dev-only properties
 Two root `gradle.properties` keys tune the build for local development. Both are **committed
@@ -352,9 +363,22 @@ checks read every module from disk regardless).
     release of every older version it claims (the loader's own jar only; FML, the event bus and
     `distmarker` ship separately and are skipped). Jars cache in `~/.gradle/caches/universal-static-check`.
   - `checkPluginJars`: builds every `plugins/` jar and fails if one ships `dev/ftb/` or `xaero/`.
+  - `checkPluginApis`: links every `plugins/` bridge jar against the **real** upstream mods, since
+    the build only ever sees the stubs. Each upstream reference in the published jar (class,
+    method by exact descriptor and invoke kind, field, and the constants javac inlined from the
+    stubs) must resolve in the oldest and newest release of every Minecraft version the variant
+    serves, through the loader modules that pick it (see "Plugin integrations"). FTB Chunks, FTB
+    Library and FTB Teams come from maven.ftb.dev, Open PAC from Modrinth; jars cache under
+    `~/.gradle/caches/universal-static-check/plugins`. A variant's `plugin_min_version` skips older
+    upstream releases it knowingly does not support.
+- Plugin unit tests: `FindPluginTest` (common) pins every way an integration can be missing to an
+  empty `findPlugin`, and effortless's `ClaimInterceptorTest` covers the claim decisions and
+  which plugin each side asks. The bridges themselves have no unit test; `checkPluginApis` is
+  what verifies them.
 - Each check was proven able to fail by planting a known past bug (`Minecraft.hasControlDown` in
   the 1.21.8 pick-block mixin, NeoForge 21.6 for `neoforge/v4440`, a used sampler missing from a
-  JSON shader). After changing a check, plant one again before trusting an "ok".
+  JSON shader); `checkPluginApis` found two real ones on its first run. After changing a check,
+  plant one again before trusting an "ok".
 
 ## Visual test (`visual-test/`)
 One harness, written against the common API only, shoots the same scenes on every version; the
