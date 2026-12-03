@@ -156,6 +156,7 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         }
         var refs = references(jar);
         var constants = stubConstants(variant);
+        var guards = guards(variant);
         var checked = new ArrayList<String>();
         var absent = new ArrayList<String>();
         var remarks = new TreeMap<String, Set<String>>();
@@ -170,6 +171,11 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
                 var index = index(release);
                 var at = minecraft + " (" + release.name() + ")";
                 for (var ref : refs) {
+                    var guard = guard(ref, guards);
+                    if (guard != null && !index.containsKey(guard)) {
+                        remarks.computeIfAbsent("guarded by " + guard + ", which is absent here; not loaded", key -> new LinkedHashSet<>()).add(at);
+                        continue;
+                    }
                     var issue = resolve(ref, index);
                     if (issue != null) {
                         findings.computeIfAbsent(where + ": " + issue, key -> new LinkedHashSet<>()).add(at);
@@ -227,6 +233,33 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         var files = new File(variant.dir(), "build/libs").listFiles(file -> file.getName().endsWith(".jar")
                 && !file.getName().endsWith("-sources.jar") && !file.getName().endsWith("-dev.jar") && !file.getName().endsWith("-dev-shadow.jar"));
         return files == null || files.length != 1 ? null : files[0];
+    }
+
+    /**
+     * plugin_guards: comma-separated {@code <bridge class>:<upstream class>} pairs, the bridge class
+     * by simple binary name (relocation changes its package), the upstream one as an internal name.
+     * The bridge promises to load such a class only when the upstream class exists, so on releases
+     * without it the class's references cannot break anything; on releases with it they are checked
+     * in full.
+     */
+    private static Map<String, String> guards(Variant variant) {
+        var guards = new HashMap<String, String>();
+        var value = property(variant.dir(), "plugin_guards");
+        if (value != null) {
+            for (var pair : value.split(",")) {
+                var parts = pair.trim().split(":");
+                if (parts.length == 2) {
+                    guards.put(parts[0].trim(), parts[1].trim());
+                }
+            }
+        }
+        return guards;
+    }
+
+    /** The upstream class guarding the reference's bridge class, or null if it is not guarded. */
+    private static String guard(Ref ref, Map<String, String> guards) {
+        var simple = ref.from().substring(ref.from().lastIndexOf('/') + 1);
+        return guards.get(simple);
     }
 
     private static boolean upstream(String internalName) {
