@@ -73,4 +73,9 @@ public record MinecraftItemStack(
     public boolean isDamageableItem() {
         return refs.isDamageableItem();
     }
+
+    @Override
+    public boolean isCorrectToolForDrops(dev.huskuraft.universal.api.core.BlockState blockState) {
+        return refs.isCorrectToolForDrops(blockState.reference());
+    }
 }

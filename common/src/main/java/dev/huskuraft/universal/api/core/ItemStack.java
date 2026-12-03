@@ -72,6 +72,23 @@ public interface ItemStack extends PlatformReference {
 
     boolean isDamageableItem();
 
+    /**
+     * Whether this stack is the right tool to get drops from the block. Asks the stack, not just
+     * its item: modded tools decide from the stack's own data (Tinkers' Construct reads its
+     * materials) through the loader's stack-aware hook, which the item-only check never reaches.
+     */
+    default boolean isCorrectToolForDrops(BlockState blockState) {
+        return getItem().isCorrectToolForDrops(blockState);
+    }
+
+    default boolean isCorrectToolForDropsNoThrows(BlockState blockState) {
+        try {
+            return isCorrectToolForDrops(blockState);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     default boolean damage(int damage) {
         if (isDamageableItem()) {
             setDamageValue(Math.min(getDamageValue() + damage, getMaxDamage()));
