@@ -28,6 +28,11 @@ public class MinecraftClientContentFactory extends MinecraftContentFactory imple
 
     @Override
     public SearchTree<ItemStack> searchItemStack(SearchBy searchBy) {
+        // The creative search trees are filled while the creative tabs are built, and only the
+        // creative inventory builds them, so survival players got empty item pickers (effortless #211).
+        var minecraftPlayer = Minecraft.getInstance().player;
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(minecraftPlayer.connection.enabledFeatures(), true, minecraftPlayer.clientLevel.registryAccess());
+
         var minecraftSearchTree = Minecraft.getInstance().getSearchTree(
                 switch (searchBy) {
                     case NAME -> SearchRegistry.CREATIVE_NAMES;

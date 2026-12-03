@@ -28,9 +28,16 @@ public class MinecraftClientContentFactory extends MinecraftContentFactory imple
     @Override
     public SearchTree<ItemStack> searchItemStack(SearchBy searchBy) {
         var minecraftPlayer = Minecraft.getInstance().player;
-        CreativeModeTabs.tryRebuildTabContents(minecraftPlayer.connection.enabledFeatures(), true, minecraftPlayer.clientLevel.registryAccess());
-
         var minecraftSearchTrees = Minecraft.getInstance().getConnection().searchTrees();
+        var registryAccess = minecraftPlayer.clientLevel.registryAccess();
+        // Since 1.21 rebuilding the tabs no longer fills the search trees; the creative screen does,
+        // and only when its rebuild returns true. Taking that rebuild without filling them left the
+        // item pickers empty (effortless #211), so fill them here exactly as the screen would.
+        if (CreativeModeTabs.tryRebuildTabContents(minecraftPlayer.connection.enabledFeatures(), true, registryAccess)) {
+            var itemStacks = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
+            minecraftSearchTrees.updateCreativeTooltips(registryAccess, itemStacks);
+            minecraftSearchTrees.updateCreativeTags(itemStacks);
+        }
         var minecraftSearchTree = switch (searchBy) {
             case NAME -> minecraftSearchTrees.creativeNameSearch();
             case TAG -> minecraftSearchTrees.creativeTagSearch();
