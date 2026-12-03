@@ -113,14 +113,49 @@ public record MinecraftClient(
         return new MinecraftSoundManager(refs.getSoundManager());
     }
 
+    /*
+     * This module also serves 1.19 and 1.19.1. chatSigned/commandSigned are 1.19's chat/command
+     * (String, Component), renamed in 1.19.1: Fabric's intermediary names (method_44096/44098) and
+     * the command's SRG id (m_234148_) carried over, so those calls link on every version. Only the
+     * chat's SRG id changed (m_234125_ in 1.19, m_240287_ after), so Forge on 1.19 falls back.
+     */
+
     @Override
     public void sendChat(String chat) {
-//        refs.player.chatSigned(chat, null); // m_240287_
+        if (refs.player == null) {
+            return;
+        }
+        try {
+            refs.player.chatSigned(chat, null);
+        } catch (NoSuchMethodError e) {
+            sendChat119(chat);
+        }
+    }
+
+    /** 1.19's chat(String), by its SRG name in production Forge, else its Mojang name in dev. */
+    private void sendChat119(String chat) {
+        for (var name : List.of("m_108739_", "chat")) {
+            java.lang.reflect.Method method;
+            try {
+                method = refs.player.getClass().getMethod(name, String.class);
+            } catch (NoSuchMethodException e) {
+                continue;
+            }
+            try {
+                method.invoke(refs.player, chat);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot send chat", e);
+            }
+            return;
+        }
     }
 
     @Override
     public void sendCommand(String command) {
-//        refs.player.commandSigned(command, null); // m_234148_
+        if (refs.player == null) {
+            return;
+        }
+        refs.player.commandSigned(command, null);
     }
 
     @Override
