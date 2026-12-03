@@ -17,6 +17,14 @@ public record MinecraftParticleEngine(
 
     @Override
     public void crack(BlockPosition blockPosition, Direction direction) {
+        // Vanilla only cracks the block under the crosshair, which always has a shape. Here it is any
+        // block a build changed, and one with an empty shape makes vanilla throw "No bounds for
+        // empty shape" (effortless #221, #242).
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        var position = MinecraftConvertor.toPlatformBlockPosition(blockPosition);
+        if (level == null || level.getBlockState(position).getShape(level, position).isEmpty()) {
+            return;
+        }
         // 26.3 folded the breaking sound into this call; crack() only ever spawned particles.
         refs.addBreakingBlockEffects(MinecraftConvertor.toPlatformBlockPosition(blockPosition), MinecraftConvertor.toPlatformDirection(direction), false);
     }
