@@ -134,6 +134,31 @@ public abstract class StaticCheckTask extends DefaultTask {
         return Integer.parseInt(module.getName().substring(1));
     }
 
+    /** Loom's named (merged) Minecraft jar for a version, if it is cached. */
+    protected File cachedMinecraftJar(String version) {
+        var maven = new File(root(), ".gradle/loom-cache/minecraftMaven/net/minecraft");
+        var artifacts = maven.listFiles(File::isDirectory);
+        if (artifacts == null) {
+            return null;
+        }
+        for (var artifact : artifacts) {
+            if (!artifact.getName().startsWith("minecraft-merged")) {
+                continue;
+            }
+            var versions = artifact.listFiles(dir -> dir.isDirectory() && (dir.getName().equals(version) || dir.getName().startsWith(version + "-loom.mappings")));
+            if (versions == null) {
+                continue;
+            }
+            for (var dir : versions) {
+                var jars = dir.listFiles(file -> file.getName().endsWith(".jar") && !file.getName().endsWith("-sources.jar"));
+                if (jars != null && jars.length > 0) {
+                    return jars[0];
+                }
+            }
+        }
+        return null;
+    }
+
     /** A key from the module's gradle.properties, or null. */
     protected static String property(File module, String key) {
         var file = new File(module, "gradle.properties");

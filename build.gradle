@@ -51,6 +51,7 @@ def staticChecks = [
     checkLoaderApis: dev.huskuraft.universal.gradle.check.LoaderApiCheckTask,
     checkPluginJars: dev.huskuraft.universal.gradle.check.PluginJarCheckTask,
     checkPluginApis: dev.huskuraft.universal.gradle.check.PluginApiCheckTask,
+    checkAccessTransformers: dev.huskuraft.universal.gradle.check.AccessTransformerCheckTask,
 ]
 staticChecks.each { name, type ->
     tasks.register(name, type) {

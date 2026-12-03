@@ -146,7 +146,7 @@ public abstract class MixinCheckTask extends StaticCheckTask {
             }
             for (var version : versions.split(",")) {
                 version = version.trim();
-                var jar = cachedJar(version);
+                var jar = cachedMinecraftJar(version);
                 if (jar == null) {
                     note(relative(module) + ": no cached Minecraft " + version + " jar, not checked");
                     continue;
@@ -160,30 +160,6 @@ public abstract class MixinCheckTask extends StaticCheckTask {
         }
     }
 
-    /** Loom's named (merged) Minecraft jar for a version, if it is cached. */
-    private File cachedJar(String version) {
-        var maven = new File(root(), ".gradle/loom-cache/minecraftMaven/net/minecraft");
-        var artifacts = maven.listFiles(File::isDirectory);
-        if (artifacts == null) {
-            return null;
-        }
-        for (var artifact : artifacts) {
-            if (!artifact.getName().startsWith("minecraft-merged")) {
-                continue;
-            }
-            var versions = artifact.listFiles(dir -> dir.isDirectory() && (dir.getName().equals(version) || dir.getName().startsWith(version + "-loom.mappings")));
-            if (versions == null) {
-                continue;
-            }
-            for (var dir : versions) {
-                var jars = dir.listFiles(file -> file.getName().endsWith(".jar") && !file.getName().endsWith("-sources.jar"));
-                if (jars != null && jars.length > 0) {
-                    return jars[0];
-                }
-            }
-        }
-        return null;
-    }
 
     private Map<String, Mixin> parseMixins(File module) throws IOException {
         var mixins = new LinkedHashMap<String, Mixin>();
