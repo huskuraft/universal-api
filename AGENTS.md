@@ -132,7 +132,10 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   `MinecraftRenderLayer.captureTint` runs the texturing setup while `MinecraftUniform` records, and
   `MinecraftRenderLayer.tint` multiplies it into vertex colour in `renderBlockState` and
   `MinecraftBufferSource#getBuffer`. `block_tinted.fsh` no longer reads `TintColor` there.
-  Block entities go through vanilla's own render types (1.21.5 too), so they were never tinted.
+  **Known limitation:** block-entity previews (chests, signs…) have never been tinted on any
+  version, because `renderBlockEntity` ignores its layer and draws with vanilla's render types.
+  Fixing it means a tinting `MultiBufferSource` up to 1.21.8 (two `VertexConsumer` APIs before
+  1.21.6) and a `SubmitNodeCollector` wrapper from 1.21.9; left undone as too large for now.
 
 ## Minecraft 26.3 (`v5023`)
 26.3 replaced GLFW with SDL3 and moved rendering into `com.mojang.renderpearl`. Three
@@ -145,8 +148,10 @@ consequences that a straight copy of `v4903` does not survive:
   `MinecraftKey#getValue`, `MinecraftWindow`, `MinecraftProxyScreen`, the fabric `KeyboardMixin` and
   NeoForge's `InputEvent.Key`. lwjgl-glfw is not on the classpath, so `GLFW.*` cannot be referenced.
 - **SDL only sends text while text input is started**, and Minecraft starts it from its own
-  `EditBox` focus. `MinecraftProxyScreen` starts it in `added()` and stops it in `removed()`, or the
-  API's `EditBox` never receives `onCharTyped`.
+  `EditBox` focus. `MinecraftProxyScreen#updateTextInput` does the same for the API's widgets: on
+  while a focused API `EditBox` can take input, off otherwise. Never keep it on for a screen's
+  lifetime: on macOS, starting text input attaches a text view to the GL view and presents one black
+  frame, so every API screen (the radial menu included) flashed black on opening.
 - **Shaders go straight to SPIR-V through shaderc.** `#moj_import` is gone (use `#include`), every
   stage `in`/`out` needs `layout(location = N)`, add
   `#extension GL_ARB_separate_shader_objects : require`, and `gl_VertexID` is `gl_VertexIndex`. The
@@ -166,6 +171,10 @@ consequences that a straight copy of `v4903` does not survive:
   *"Render type … does not have OIT pipelines set up"* since the API's layers have no
   `OitPipelineSet`. `MinecraftBufferSource#submitCustomGeometry` routes those into the solid phase
   instead; always submit level geometry through it, never `SubmitNodeCollector` directly.
+  **Known limitation:** with Fabulous, translucent previews therefore draw before water and glass
+  rather than sorted with them. Doing it properly needs an `OitPipelineSet` per translucent layer
+  (depth bounds, transmittance, accumulate) and OIT variants of our shaders built on vanilla's
+  `oit.glsl`; left undone as too large for now.
 
 ## Forge runs on ForgeGradle 7
 - ForgeGradle 6 tops out at Gradle 8.14.4 — it targets the Gradle 8.1 API through Artifactural,
@@ -372,6 +381,10 @@ checks read every module from disk regardless).
     release of every older version it claims (the loader's own jar only; FML, the event bus and
     `distmarker` ship separately and are skipped). Jars cache in `~/.gradle/caches/universal-static-check`.
   - `checkPluginJars`: builds every `plugins/` jar and fails if one ships `dev/ftb/` or `xaero/`.
+  - `checkAccessTransformers`: every Forge/NeoForge AT entry (official names in source, Forge too)
+    names a class, field or method that the class itself declares in every version of
+    `minecraft_version_list`, read from Loom's named jars. The loaders skip an entry that matches
+    nothing, so stale ones pile up silently; 115 had, in the NeoForge 1.21.5–1.21.10 modules.
   - `checkPluginApis`: links every `plugins/` bridge jar against the **real** upstream mods, since
     the build only ever sees the stubs. Each upstream reference in the published jar (class,
     method by exact descriptor and invoke kind, field, and the constants javac inlined from the
@@ -479,7 +492,9 @@ Forge's runs.json by the run's own name.
 
 ## Build & run
 - Requires JDKs 17, 21, and 25 available; Gradle toolchains auto-select per MC version
-  (`UniversalLibraryPlugin.groovy:19-28`). CI installs them (`.github/workflows/build.yml`).
+  (`UniversalLibraryPlugin.groovy:19-28`). CI installs them (`.github/workflows/build.yml`) and
+  passes `-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,...`: there is no toolchain
+  resolver, and Gradle ignores setup-java's variables unless told to read them.
 - `./gradlew build` — compiles every module that survives both filters (`settings.gradle` arrays
   and `universal.devVersions`); add `-Puniversal.devVersions= -Puniversal.devMods=` for a full,
   dogfood-free build.
