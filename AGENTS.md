@@ -277,6 +277,15 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   `NoSuchMethodError` on the first claim lookup there. Hence `open-pac/neoforge/v4671` (the
   `v4903` stubs, built against 1.21.11). Fabric is unaffected (intermediary `class_2960` never
   changed), and FTB Chunks' API takes `ResourceKey`, which kept its name.
+- `plugin_guards` in a variant's `gradle.properties` lists bridge classes that load only when an
+  upstream class exists (`<bridge class>:<upstream class>`). For an API only newer releases
+  have, put the calls in such a class behind a `Class.forName` check, with a fallback. Example:
+  Open PAC's `IChunkProtectionAPI` is missing up to 0.8.1, so `OpenPacPluginImpl$ChunkProtection`
+  guards it and the owner rule is the fallback. `checkPluginApis` skips a guarded class's
+  references only on releases without its upstream class, and checks them in full elsewhere.
+- Bridges call no Minecraft *member* by name (only constructors, `values()` and `name()`): one
+  bridge serves several versions, and Forge below 1.20.5 runs on SRG member names. See
+  `OpenPacPluginImpl`'s `Direction.UP` lookup.
 - `plugin_min_version` in a variant's `gradle.properties` is the oldest upstream release it
   supports. `ftb-chunks/*/v3465` sets 2001.1.3: 2001.1.2, the first 1.20.1 release, still had
   the API in `ftbchunks.data`, so there the bridge fails to link and the plugin reads as absent.
