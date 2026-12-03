@@ -1,6 +1,9 @@
 package dev.huskuraft.universal.vanilla.gui;
 
+import dev.huskuraft.universal.api.gui.ContainerWidget;
 import dev.huskuraft.universal.api.gui.Screen;
+import dev.huskuraft.universal.api.gui.Widget;
+import dev.huskuraft.universal.api.gui.input.EditBox;
 import dev.huskuraft.universal.vanilla.input.MinecraftInputConvertor;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,6 +15,7 @@ import net.minecraft.network.chat.Component;
 public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens.Screen {
 
     private final Screen proxy;
+    private boolean textInput;
 
     public MinecraftProxyScreen(Screen screen) {
         super(screen.getScreenTitle().reference());
@@ -30,23 +34,43 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
     @Override
     protected void init() {
         proxy.init(width, height);
+        updateTextInput();
     }
 
     @Override
     protected void rebuildWidgets() {
         proxy.init(width, height);
+        updateTextInput();
     }
 
-    @Override
-    public void added() {
-        // SDL3 only emits text events while text input is started, and Minecraft starts it from
-        // its own EditBox focus. The proxied widgets are invisible to Minecraft, so keep text
-        // input on for the screen's lifetime, matching the always-on character events of GLFW.
-        minecraft.textInputManager().startTextInput(this);
+    /**
+     * SDL3 only emits text events while text input is started, and Minecraft starts it when one
+     * of its own EditBoxes gains focus. The proxied widgets are invisible to Minecraft, so follow
+     * their focus the same way: on while an API EditBox can take input, off otherwise.
+     *
+     * <p>Never simply on for the screen's lifetime. On macOS, starting text input attaches a text
+     * view to the window's GL view, and that presents one black frame, so every screen flashed
+     * black when it opened.
+     */
+    private void updateTextInput() {
+        Widget focused = proxy;
+        while (focused instanceof ContainerWidget container && container.getFocused() != null) {
+            focused = container.getFocused();
+        }
+        var wanted = focused instanceof EditBox editBox && editBox.canConsumeInput();
+        if (wanted != textInput) {
+            textInput = wanted;
+            if (wanted) {
+                minecraft.textInputManager().startTextInput(this);
+            } else {
+                minecraft.textInputManager().stopTextInput(this);
+            }
+        }
     }
 
     @Override
     public void removed() {
+        textInput = false;
         minecraft.textInputManager().stopTextInput(this);
         proxy.onDestroy();
     }
@@ -60,6 +84,8 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         var renderer = new MinecraftRenderer(minecraftRenderer);
         proxy.render(renderer, i, j, f);
         proxy.renderOverlay(renderer, i, j, f);
+        // Catches focus that the screen's own code moved, outside any input event.
+        updateTextInput();
     }
 
     @Override
@@ -76,7 +102,9 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
 
     @Override
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-        return proxy.onMouseClicked(mouseButtonEvent.x(), mouseButtonEvent.y(), MinecraftInputConvertor.fromPlatformMouseButton(mouseButtonEvent.button()));
+        var result = proxy.onMouseClicked(mouseButtonEvent.x(), mouseButtonEvent.y(), MinecraftInputConvertor.fromPlatformMouseButton(mouseButtonEvent.button()));
+        updateTextInput();
+        return result;
     }
 
     @Override
@@ -98,7 +126,9 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
 
     @Override
     public boolean keyPressed(KeyEvent keyEvent) {
-        return proxy.onKeyPressed(MinecraftInputConvertor.fromPlatformKey(keyEvent.key()), keyEvent.key(), MinecraftInputConvertor.fromPlatformModifiers(keyEvent.modifiers()));
+        var result = proxy.onKeyPressed(MinecraftInputConvertor.fromPlatformKey(keyEvent.key()), keyEvent.key(), MinecraftInputConvertor.fromPlatformModifiers(keyEvent.modifiers()));
+        updateTextInput();
+        return result;
     }
 
     @Override
