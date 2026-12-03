@@ -90,6 +90,9 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
     public void onClickInput(InputEvent.ClickInputEvent event) {
         var type = event.isAttack() ? InteractionType.ATTACK : event.isUseItem() ? InteractionType.USE_ITEM : InteractionType.UNKNOWN;
         var hand = MinecraftConvertor.fromPlatformInteractionHand(event.getHand());
+        if (hand == null) {
+            return; // a hand another mod added; leave it to vanilla
+        }
         if (getInteractionInputEvent().invoker().onInteractionInput(type, hand).interruptsFurtherEvaluation()) {
             event.setCanceled(true);
             event.setSwingHand(false);

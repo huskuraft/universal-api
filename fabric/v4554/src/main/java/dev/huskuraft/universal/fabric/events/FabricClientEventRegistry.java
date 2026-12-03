@@ -61,11 +61,13 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         InteractionInputEvents.ATTACK.register((player, hand) -> {
-            return getInteractionInputEvent().invoker().onInteractionInput(InteractionType.ATTACK, MinecraftConvertor.fromPlatformInteractionHand(hand)).interruptsFurtherEvaluation();
+            var interactionHand = MinecraftConvertor.fromPlatformInteractionHand(hand);
+            return interactionHand != null && getInteractionInputEvent().invoker().onInteractionInput(InteractionType.ATTACK, interactionHand).interruptsFurtherEvaluation();
         });
 
         InteractionInputEvents.USE_ITEM.register((player, hand) -> {
-            return getInteractionInputEvent().invoker().onInteractionInput(InteractionType.USE_ITEM, MinecraftConvertor.fromPlatformInteractionHand(hand)).interruptsFurtherEvaluation();
+            var interactionHand = MinecraftConvertor.fromPlatformInteractionHand(hand);
+            return interactionHand != null && getInteractionInputEvent().invoker().onInteractionInput(InteractionType.USE_ITEM, interactionHand).interruptsFurtherEvaluation();
         });
 
     }

@@ -152,6 +152,9 @@ public final class MinecraftConvertor {
         return switch (interactionHand) {
             case MAIN_HAND -> InteractionHand.MAIN;
             case OFF_HAND -> InteractionHand.OFF;
+            // NeoForge lets mods extend enums, and a hand added that way has no API counterpart
+            // (effortless #269); callers leave such input to vanilla.
+            default -> null;
         };
     }
 
