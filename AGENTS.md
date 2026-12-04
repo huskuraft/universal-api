@@ -321,6 +321,17 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   types and call no Minecraft method, so intermediary ids and official class names stay valid across
   a whole era. 13 modules cover what used to be 238 duplicated source files.
 
+## Update checks
+- `UpdateChecker.check(modId)` (common) asks `https://mods.huskuraft.dev/api/mods/<modId>/updates` for the newest
+  version for the running Minecraft version and loader, and works the same on every loader: never use a loader's own
+  mechanism (Forge's `updateJSONURL`, Mod Menu). The file is served by `apps/mods` in `huskuraft/huskuraft-dev`
+  (`updatesOf`), from what it mirrors from Modrinth, so the mod must be listed in that app's `mods.json` under its mod id.
+- A full release is only told about full releases; a pre-release (`-beta.1`) about anything newer. Quilt falls back to
+  Fabric's entry. Offline, unlisted or unreadable answers are no update, never an error.
+- The answer is parsed with the bundled night-config (`JsonFormat`), not Gson. Its keys must have no dots, which
+  night-config takes as paths, so the file lists entries (`{ minecraft, loader, release, latest }`) rather than
+  keying them by Minecraft version.
+
 ## Dev-only properties
 Two root `gradle.properties` keys tune the build for local development. Both are **committed
 empty** — a fresh clone gets the full module set and plain library jars — and both can be
