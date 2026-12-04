@@ -540,3 +540,13 @@ Forge's runs.json by the run's own name.
   plenty, since the detail belongs in the body.
 - Don't ration the context window: read whole files and full command output rather than
   narrow slices, and never trade correctness for token savings.
+- New code must look like its neighbours (here and in `effortless/`): copy the shape of the
+  nearest existing class (`EffortlessClientTagConfigStorage`, `ClientConfigTagSerializer`), use
+  `TAG_*` constants, the `RecordTag` helpers (`putTag(key, value, serializer)`, `getTag(key, serializer)`)
+  and `FileType` adapters instead of hand-rolled IO or private records. Comments are rare one-line
+  `//` comments, only for a non-obvious reason: no `/** */` Javadoc, no section-divider comments.
+- Effortless saves data as gzipped NBT files under the game folder, `effortless/<kind>/<uuid>.nbt`
+  (e.g. `effortless/transformers/`), never in the TOML: a root `Version` (the file format, like
+  Litematica's; skip files with a newer one, never delete them) plus the content in a wrapper
+  (`Transformer: {…}`). Keys are PascalCase except vanilla's `id` (type) and `UUID` (identity);
+  Minecraft data inside keeps its own keys and a `DataVersion` (`World#saveItemStack`).
