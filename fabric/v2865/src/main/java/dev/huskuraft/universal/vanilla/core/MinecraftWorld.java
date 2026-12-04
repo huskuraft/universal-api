@@ -41,6 +41,16 @@ public record MinecraftWorld(Level refs) implements World {
     }
 
     @Override
+    public dev.huskuraft.universal.api.tag.RecordTag saveItemStack(dev.huskuraft.universal.api.core.ItemStack itemStack) {
+        return dev.huskuraft.universal.vanilla.tag.MinecraftRecordTag.ofNullable(((net.minecraft.world.item.ItemStack) itemStack.reference()).save(new net.minecraft.nbt.CompoundTag()));
+    }
+
+    @Override
+    public dev.huskuraft.universal.api.core.ItemStack loadItemStack(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
+        return MinecraftItemStack.ofNullable(net.minecraft.world.item.ItemStack.of((net.minecraft.nbt.CompoundTag) recordTag.reference()));
+    }
+
+    @Override
     public boolean setBlock(BlockPosition blockPosition, BlockState blockState, int flags, int recursionLeft) {
         return refs.setBlock(MinecraftConvertor.toPlatformBlockPosition(blockPosition), blockState.reference(), flags, recursionLeft);
     }

@@ -78,4 +78,9 @@ public record MinecraftItemStack(
     public boolean isCorrectToolForDrops(dev.huskuraft.universal.api.core.BlockState blockState) {
         return refs.isCorrectToolForDrops(blockState.reference());
     }
+
+    @Override
+    public boolean isSameItemSameData(ItemStack other) {
+        return net.minecraft.world.item.ItemStack.isSameItemSameComponents(refs, other.reference());
+    }
 }

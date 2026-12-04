@@ -14,6 +14,19 @@ public interface World extends PlatformReference {
 
     BlockEntity getBlockEntity(BlockPosition blockPosition);
 
+    /**
+     * The stack as a tag, data included, to store or send it. From 1.20.5 its data components
+     * refer to this world's registries (enchantments, for one), hence a world.
+     */
+    default dev.huskuraft.universal.api.tag.RecordTag saveItemStack(ItemStack itemStack) {
+        throw new UnsupportedOperationException("saveItemStack is not implemented for " + getClass().getName());
+    }
+
+    /** A stack from a tag written by {@link #saveItemStack}; an empty stack if it cannot be read. */
+    default ItemStack loadItemStack(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
+        throw new UnsupportedOperationException("loadItemStack is not implemented for " + getClass().getName());
+    }
+
     boolean setBlock(BlockPosition blockPosition, BlockState blockState, int flags, int recursionLeft);
 
     default boolean setBlock(BlockPosition blockPosition, BlockState blockState, int flags) {
