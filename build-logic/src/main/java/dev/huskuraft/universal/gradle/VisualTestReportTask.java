@@ -80,6 +80,18 @@ public abstract class VisualTestReportTask extends DefaultTask {
             return result == null ? "no result" : result.get("status").getAsString();
         }
 
+        /** In-game checks: name -> {status, detail}. */
+        Map<String, String[]> checks() {
+            var checks = new LinkedHashMap<String, String[]>();
+            if (result != null && result.has("checks")) {
+                for (var element : result.getAsJsonArray("checks")) {
+                    var check = element.getAsJsonObject();
+                    checks.put(check.get("name").getAsString(), new String[]{check.get("status").getAsString(), check.get("detail").getAsString()});
+                }
+            }
+            return checks;
+        }
+
         Map<String, String[]> scenes() {
             var scenes = new LinkedHashMap<String, String[]>();
             if (result != null && result.has("scenes")) {
@@ -141,6 +153,7 @@ public abstract class VisualTestReportTask extends DefaultTask {
                 }
             }
             comparisons.put(module.id(), row);
+            failures += (int) module.checks().values().stream().filter(check -> !check[0].equals("PASS")).count();
         }
 
         writeHtml(reportDir, results, modules, reference, sceneNames, comparisons);
@@ -148,7 +161,7 @@ public abstract class VisualTestReportTask extends DefaultTask {
 
         getLogger().lifecycle("Visual test report: {}", new File(reportDir, "index.html").toURI());
         if (failures > 0 && getStrict().getOrElse(false)) {
-            throw new GradleException(failures + " visual test scene(s) failed; see " + new File(reportDir, "index.html"));
+            throw new GradleException(failures + " visual test scene(s) or check(s) failed; see " + new File(reportDir, "index.html"));
         }
     }
 
@@ -269,6 +282,9 @@ public abstract class VisualTestReportTask extends DefaultTask {
                 var comparison = comparisons.get(module.id()).get(scene);
                 summary.append(String.format("  %s=%s", scene, comparison.status()));
             }
+            for (var check : module.checks().entrySet()) {
+                summary.append(String.format("  %s=%s", check.getKey(), check.getValue()[0]));
+            }
             summary.append('\n');
         }
         Files.writeString(new File(reportDir, "summary.txt").toPath(), summary, StandardCharsets.UTF_8);
@@ -293,6 +309,10 @@ public abstract class VisualTestReportTask extends DefaultTask {
             if (module.result() != null && module.result().has("errors")) {
                 JsonArray errors = module.result().getAsJsonArray("errors");
                 errors.forEach(error -> html.append("<br><span class=FAIL>").append(escape(error.getAsString())).append("</span>"));
+            }
+            for (var check : module.checks().entrySet()) {
+                html.append("<br><span class=").append(check.getValue()[0]).append(" title=\"").append(escape(check.getValue()[1]).replace("\"", "&quot;")).append("\">")
+                        .append(escape(check.getKey())).append(" ").append(check.getValue()[0]).append("</span>");
             }
             html.append("</th>");
         }

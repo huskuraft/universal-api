@@ -17,6 +17,7 @@ import dev.huskuraft.universal.api.events.lifecycle.ClientTick;
 import dev.huskuraft.universal.api.platform.Client;
 import dev.huskuraft.universal.api.platform.Platform;
 import dev.huskuraft.universal.api.renderer.Renderer;
+import dev.huskuraft.universal.visualtest.check.ItemDataCheck;
 import dev.huskuraft.universal.visualtest.hooks.VisualTestHooks;
 import dev.huskuraft.universal.visualtest.scene.Draw;
 import dev.huskuraft.universal.visualtest.scene.GuiScene;
@@ -50,6 +51,8 @@ final class VisualTestRunner {
     private final List<String> errors = new ArrayList<>();
     private final List<String> prompts = new ArrayList<>();
     private final List<String[]> shots = new ArrayList<>();
+    /** In-game checks: {name, PASS or FAIL, detail}. */
+    private final List<String[]> checks = new ArrayList<>();
     private final long startedAt = System.currentTimeMillis();
 
     private Scene scene;
@@ -116,6 +119,51 @@ final class VisualTestRunner {
         for (var scene : GuiScenes.all()) {
             shootScene(scene);
         }
+        // After every shot: the check places blocks, which no scene must see.
+        checkItemData();
+    }
+
+    /** {@link ItemDataCheck}: gives the player a filled shulker box, then checks on the server thread. */
+    private void checkItemData() {
+        for (var command : ItemDataCheck.GIVE_COMMANDS) {
+            run(() -> VisualTestHooks.runCommand(command));
+            waitTicks(5);
+        }
+        var state = new Object() {
+            boolean requested;
+            volatile List<String[]> results;
+            int waited;
+        };
+        steps.add(() -> {
+            if (!state.requested) {
+                state.requested = true;
+                var server = VisualTestHooks.server();
+                if (server == null) {
+                    state.results = List.<String[]>of(new String[]{"item_data", "FAIL", "no singleplayer server"});
+                } else {
+                    server.execute(() -> {
+                        try {
+                            state.results = ItemDataCheck.run(server);
+                        } catch (Throwable throwable) {
+                            throwable.printStackTrace();
+                            state.results = List.<String[]>of(new String[]{"item_data", "FAIL", throwable.toString()});
+                        }
+                    });
+                }
+                return false;
+            }
+            if (state.results != null) {
+                for (var result : state.results) {
+                    checks.add(result);
+                    log("check " + result[0] + " " + result[1] + ": " + result[2]);
+                }
+                return true;
+            }
+            if (++state.waited > 200) {
+                throw new IllegalStateException("the item data check did not finish on the server");
+            }
+            return false;
+        });
     }
 
     private void shootScene(Scene scene) {
@@ -309,7 +357,15 @@ final class VisualTestRunner {
                     .append(", \"off\": ").append(quote("screenshots/" + shot[1]))
                     .append(", \"on\": ").append(quote("screenshots/" + shot[2])).append("}");
         }
-        json.append(shots.isEmpty() ? "]\n" : "\n  ]\n").append("}\n");
+        json.append(shots.isEmpty() ? "]" : "\n  ]").append(",\n  \"checks\": [");
+        for (var i = 0; i < checks.size(); i++) {
+            var check = checks.get(i);
+            json.append(i == 0 ? "\n" : ",\n");
+            json.append("    {\"name\": ").append(quote(check[0]))
+                    .append(", \"status\": ").append(quote(check[1]))
+                    .append(", \"detail\": ").append(quote(check[2])).append("}");
+        }
+        json.append(checks.isEmpty() ? "]\n" : "\n  ]\n").append("}\n");
         try {
             Files.createDirectories(output);
             Files.writeString(output.resolve("result.json"), json, StandardCharsets.UTF_8);

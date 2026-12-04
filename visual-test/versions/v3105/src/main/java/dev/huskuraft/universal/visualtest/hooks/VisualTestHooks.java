@@ -27,6 +27,12 @@ public final class VisualTestHooks {
         return Minecraft.getInstance();
     }
 
+    /** The singleplayer world's server, for checks that must run where the world is authoritative. */
+    public static @Nullable dev.huskuraft.universal.api.platform.Server server() {
+        var server = minecraft().getSingleplayerServer();
+        return server == null ? null : new dev.huskuraft.universal.vanilla.core.MinecraftServer(server);
+    }
+
     /** Whether the resource loading overlay is still up. */
     public static boolean isLoading() {
         return minecraft().getOverlay() != null;
