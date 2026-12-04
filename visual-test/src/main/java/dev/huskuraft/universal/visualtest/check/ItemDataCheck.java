@@ -9,6 +9,8 @@ import dev.huskuraft.universal.api.core.ItemStack;
 import dev.huskuraft.universal.api.core.Player;
 import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.platform.Server;
+import dev.huskuraft.universal.api.tag.ListTag;
+import dev.huskuraft.universal.api.tag.RecordTag;
 
 /**
  * {@code BlockItem#applyItemData} in a real world (effortless #210): a block placed the way a
@@ -16,8 +18,10 @@ import dev.huskuraft.universal.api.platform.Server;
  * carried. Uses a shulker box because its contents travel as block entity data up to 1.20.4 and
  * as a data component from 1.20.5, so one check covers both of the implementation's paths.
  *
- * <p>Also checks the item data API the picker relies on: {@code ItemStack#isSameItemSameData} and
- * {@code World#saveItemStack}/{@code #loadItemStack}.
+ * <p>Also checks the item data API the picker relies on: {@code ItemStack#isSameItemSameData},
+ * {@code World#saveItemStack}/{@code #loadItemStack}, and the data version they stamp and check:
+ * data a newer Minecraft saved is refused, and a box 1.17.1 saved upgrades through vanilla's data
+ * fixer to equal the box the {@code /give} made.
  *
  * <p>The runner gives the player a box holding three diamonds first, with both {@code /give}
  * syntaxes ({@link #GIVE_COMMANDS}); each version accepts exactly one. Run on the server thread.
@@ -82,7 +86,46 @@ public final class ItemDataCheck {
         results.add(loaded != null && !loaded.isEmpty() && loaded.isSameItemSameData(given)
                 ? new String[]{"item_save_load", "PASS", "a filled box saves and loads with its contents"}
                 : new String[]{"item_save_load", "FAIL", "loaded back as " + loaded});
+
+        // Saved data carries the data version that saved it, as vanilla's own saves do.
+        var stamped = world.saveItemStack(given).getIntOrElse(World.DATA_VERSION_KEY, -1);
+        results.add(stamped == world.getDataVersion()
+                ? new String[]{"item_data_version", "PASS", "saved with DataVersion " + stamped}
+                : new String[]{"item_data_version", "FAIL", "saved with DataVersion " + stamped + ", expected " + world.getDataVersion()});
+
+        // What a newer Minecraft saved cannot be read here: refused, not loaded as something else.
+        var newer = world.saveItemStack(given);
+        newer.putInt(World.DATA_VERSION_KEY, world.getDataVersion() + 1);
+        var newerLoaded = world.loadItemStack(newer);
+        results.add(!world.canLoadItemStack(newer) && (newerLoaded == null || newerLoaded.isEmpty())
+                ? new String[]{"item_newer_version", "PASS", "data from a newer version is refused"}
+                : new String[]{"item_newer_version", "FAIL", "can load: " + world.canLoadItemStack(newer) + ", loaded as " + newerLoaded});
+
+        // What 1.17.1 saved loads in every later version, through vanilla's data fixer: the same box
+        // the /give made, however this version stores its contents.
+        var upgraded = world.loadItemStack(savedBy1171());
+        results.add(upgraded != null && !upgraded.isEmpty() && upgraded.isSameItemSameData(given)
+                ? new String[]{"item_upgrade", "PASS", "a box saved by 1.17.1 loads with its contents"}
+                : new String[]{"item_upgrade", "FAIL", "a box saved by 1.17.1 loaded as " + upgraded + (upgraded == null || upgraded.isEmpty() ? "" : " with " + world.saveItemStack(upgraded).getTags())});
         return results;
+    }
+
+    /** The /give'n box as 1.17.1 saves it: NBT, its contents in {@code BlockEntityTag}, DataVersion 2730. */
+    private static RecordTag savedBy1171() {
+        var diamond = RecordTag.newRecord();
+        diamond.putByte("Slot", (byte) 0);
+        diamond.putString("id", "minecraft:diamond");
+        diamond.putByte("Count", (byte) 3);
+        var blockEntity = RecordTag.newRecord();
+        blockEntity.putTag("Items", ListTag.of(List.of(diamond)));
+        var data = RecordTag.newRecord();
+        data.putTag("BlockEntityTag", blockEntity);
+        var stack = RecordTag.newRecord();
+        stack.putString("id", "minecraft:shulker_box");
+        stack.putByte("Count", (byte) 1);
+        stack.putTag("tag", data);
+        stack.putInt(World.DATA_VERSION_KEY, 2730);
+        return stack;
     }
 
     private static ItemStack findShulkerBox(Player player) {
