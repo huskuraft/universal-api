@@ -545,8 +545,9 @@ Forge's runs.json by the run's own name.
   `TAG_*` constants, the `RecordTag` helpers (`putTag(key, value, serializer)`, `getTag(key, serializer)`)
   and `FileType` adapters instead of hand-rolled IO or private records. Comments are rare one-line
   `//` comments, only for a non-obvious reason: no `/** */` Javadoc, no section-divider comments.
-- Effortless saves data as gzipped NBT files under the game folder, `effortless/<kind>/<uuid>.nbt`
-  (e.g. `effortless/transformers/`), never in the TOML: a root `Version` (the file format, like
-  Litematica's; skip files with a newer one, never delete them) plus the content in a wrapper
-  (`Transformer: {…}`). Keys are PascalCase except vanilla's `id` (type) and `UUID` (identity);
-  Minecraft data inside keeps its own keys and a `DataVersion` (`World#saveItemStack`).
+- Effortless saves data as gzipped NBT files under the game folder, `effortless/<kind>/<uuid>.effortless`
+  (`transformers/`, `history/`; `library/` later), never in the TOML: a root `Version` (the file
+  format, like Litematica's; skip files with a newer one, never delete them) plus the content in a
+  wrapper (`Transformer: {…}`, `Snapshot: {…}`), through `EffortlessFiles`. Keys are PascalCase
+  except vanilla's `id` (type) and `UUID` (identity); Minecraft data inside keeps its own keys and a
+  `DataVersion` (`World#saveItemStack`, `ContentFactory#saveBlockState`).
