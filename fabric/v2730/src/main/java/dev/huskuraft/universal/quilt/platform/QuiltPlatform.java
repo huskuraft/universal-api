@@ -23,7 +23,7 @@ public class QuiltPlatform implements Platform {
 
     @Override
     public String getLoaderVersion() {
-        return QuiltLoader.getNormalizedGameVersion();
+        return QuiltLoader.getModContainer("quilt_loader").map(container -> container.metadata().version().raw()).orElse(null);
     }
 
     @Override
