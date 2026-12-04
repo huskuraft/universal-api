@@ -14,10 +14,14 @@ import dev.huskuraft.universal.api.plugin.ftbchunks.FtbChunksPlugin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.Objects;
 
 @AutoService(FtbChunksPlugin.class)
 public class FtbChunksPluginImpl implements FtbChunksPlugin {
+
+    private static final Method PROTECT = findProtect();
 
     static  {
         Objects.requireNonNull(FTBChunksAPI.class);
@@ -42,7 +46,22 @@ public class FtbChunksPluginImpl implements FtbChunksPlugin {
 
     @Override
     public boolean isBlockProtected(Player player, BlockPosition blockPosition) {
-        return FTBChunksAPI.getManager().protect(player.reference(), mainHand(), toBlockPos(blockPosition), Protection.EDIT_BLOCK);
+        var arguments = new Object[]{player.reference(), mainHand(), toBlockPos(blockPosition), Protection.EDIT_BLOCK, null};
+        try {
+            return (boolean) PROTECT.invoke(FTBChunksAPI.getManager(), Arrays.copyOf(arguments, PROTECT.getParameterCount()));
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    // protect(entity, hand, pos, protection) up to 1802.3.5 and 1902.3.9, with a target entity after; no release has both
+    private static Method findProtect() {
+        for (var method : ClaimedChunkManager.class.getMethods()) {
+            if (method.getName().equals("protect") && (method.getParameterCount() == 4 || method.getParameterCount() == 5)) {
+                return method;
+            }
+        }
+        throw new IllegalStateException("No ClaimedChunkManager.protect");
     }
 
     private static BlockPos toBlockPos(BlockPosition blockPosition) {
