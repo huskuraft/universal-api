@@ -16,6 +16,9 @@ import dev.huskuraft.universal.api.platform.Server;
  * carried. Uses a shulker box because its contents travel as block entity data up to 1.20.4 and
  * as a data component from 1.20.5, so one check covers both of the implementation's paths.
  *
+ * <p>Also checks the item data API the picker relies on: {@code ItemStack#isSameItemSameData} and
+ * {@code World#saveItemStack}/{@code #loadItemStack}.
+ *
  * <p>The runner gives the player a box holding three diamonds first, with both {@code /give}
  * syntaxes ({@link #GIVE_COMMANDS}); each version accepts exactly one. Run on the server thread.
  */
@@ -65,6 +68,20 @@ public final class ItemDataCheck {
         results.add(given.getCount() == 1
                 ? new String[]{"item_data_item_kept", "PASS", "the source item is untouched"}
                 : new String[]{"item_data_item_kept", "FAIL", "the source item count changed to " + given.getCount()});
+
+        // ItemStack#isSameItemSameData: NBT up to 1.20.4, data components after.
+        var plain = blockItem.getDefaultStack();
+        var sameAsCopy = given.isSameItemSameData(given.copy());
+        var sameAsPlain = given.isSameItemSameData(plain);
+        results.add(sameAsCopy && !sameAsPlain
+                ? new String[]{"item_same_data", "PASS", "a filled box matches its copy, not an empty box"}
+                : new String[]{"item_same_data", "FAIL", "same as its copy: " + sameAsCopy + ", same as an empty box: " + sameAsPlain});
+
+        // World#saveItemStack / #loadItemStack: what keeps a picked box in presets and packets.
+        var loaded = world.loadItemStack(world.saveItemStack(given));
+        results.add(loaded != null && !loaded.isEmpty() && loaded.isSameItemSameData(given)
+                ? new String[]{"item_save_load", "PASS", "a filled box saves and loads with its contents"}
+                : new String[]{"item_save_load", "FAIL", "loaded back as " + loaded});
         return results;
     }
 
