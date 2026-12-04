@@ -11,6 +11,8 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import org.gradle.api.DefaultTask;
@@ -32,6 +34,10 @@ public abstract class StaticCheckTask extends DefaultTask {
 
     private final List<String> problems = new ArrayList<>();
     private final List<String> notes = new ArrayList<>();
+    private final HttpClient http = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(30))
+            .build();
 
     protected void problem(String message) {
         problems.add(message);
@@ -64,14 +70,16 @@ public abstract class StaticCheckTask extends DefaultTask {
         getLogger().lifecycle(text.toString().trim());
     }
 
-    private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build();
-
     // the release mirrors are not always reliable
     protected byte[] fetch(String url) throws Exception {
         Exception last = null;
         for (var attempt = 0; attempt < 5; attempt++) {
             try {
-                var response = http.send(HttpRequest.newBuilder(URI.create(url)).header("User-Agent", "huskuraft/universal-api static check").timeout(Duration.ofMinutes(5)).build(), HttpResponse.BodyHandlers.ofByteArray());
+                var request = HttpRequest.newBuilder(URI.create(url))
+                        .header("User-Agent", "huskuraft/universal-api static check")
+                        .timeout(Duration.ofMinutes(5))
+                        .build();
+                var response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
                 if (response.statusCode() == 200) {
                     return response.body();
                 }
@@ -114,7 +122,7 @@ public abstract class StaticCheckTask extends DefaultTask {
             if (versions == null) {
                 continue;
             }
-            java.util.Arrays.sort(versions, java.util.Comparator.comparingInt(StaticCheckTask::dataVersion));
+            Arrays.sort(versions, Comparator.comparingInt(StaticCheckTask::dataVersion));
             modules.addAll(List.of(versions));
         }
         return modules;

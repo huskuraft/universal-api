@@ -29,101 +29,69 @@ public final class ItemDataCheck {
     private ItemDataCheck() {
     }
 
-    public static List<String[]> run(Server server) {
-        var results = new ArrayList<String[]>();
+    public static List<CheckResult> run(Server server) {
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) {
-            results.add(new String[]{"item_data_filled", "FAIL", "no player on the server"});
-            return results;
+            return List.of(CheckResult.fail("item_data_filled", "no player on the server"));
         }
         var player = players.get(0);
         var world = player.getWorld();
         var given = findShulkerBox(player);
         if (given == null) {
-            results.add(new String[]{"item_data_filled", "FAIL", "/give produced no shulker box"});
-            return results;
+            return List.of(CheckResult.fail("item_data_filled", "/give produced no shulker box"));
         }
         var blockItem = (BlockItem) given.getItem();
+        var results = new ArrayList<CheckResult>();
 
         var filled = place(world, player, blockItem, FILLED, given);
-        results.add(filled.equals(List.of("minecraft:diamond"))
-                ? new String[]{"item_data_filled", "PASS", "placed box holds " + filled}
-                : new String[]{"item_data_filled", "FAIL", "placed box holds " + filled + ", expected [minecraft:diamond]"});
+        results.add(CheckResult.of("item_data_filled", List.of("minecraft:diamond").equals(filled), "placed box holds " + filled));
 
         var empty = place(world, player, blockItem, EMPTY, blockItem.getDefaultStack());
-        results.add(empty != null && empty.isEmpty()
-                ? new String[]{"item_data_empty", "PASS", "placed box is empty"}
-                : new String[]{"item_data_empty", "FAIL", "placed box holds " + empty + ", expected nothing"});
+        results.add(CheckResult.of("item_data_empty", List.of().equals(empty), "placed box holds " + empty));
 
-        results.add(given.getCount() == 1
-                ? new String[]{"item_data_item_kept", "PASS", "the source item is untouched"}
-                : new String[]{"item_data_item_kept", "FAIL", "the source item count changed to " + given.getCount()});
+        results.add(CheckResult.of("item_data_item_kept", given.getCount() == 1, "source item count " + given.getCount()));
 
-        var plain = blockItem.getDefaultStack();
         var sameAsCopy = given.isSameItemSameData(given.copy());
-        var sameAsPlain = given.isSameItemSameData(plain);
-        results.add(sameAsCopy && !sameAsPlain
-                ? new String[]{"item_same_data", "PASS", "a filled box matches its copy, not an empty box"}
-                : new String[]{"item_same_data", "FAIL", "same as its copy: " + sameAsCopy + ", same as an empty box: " + sameAsPlain});
+        var sameAsPlain = given.isSameItemSameData(blockItem.getDefaultStack());
+        results.add(CheckResult.of("item_same_data", sameAsCopy && !sameAsPlain, "same as its copy: " + sameAsCopy + ", same as an empty box: " + sameAsPlain));
 
         var loaded = world.loadItemStack(world.saveItemStack(given));
-        results.add(loaded != null && !loaded.isEmpty() && loaded.isSameItemSameData(given)
-                ? new String[]{"item_save_load", "PASS", "a filled box saves and loads with its contents"}
-                : new String[]{"item_save_load", "FAIL", "loaded back as " + loaded});
+        results.add(CheckResult.of("item_save_load", isSame(loaded, given), "loaded back as " + loaded));
 
         var stamped = world.saveItemStack(given).getIntOrElse(World.DATA_VERSION_KEY, -1);
-        results.add(stamped == world.getDataVersion()
-                ? new String[]{"item_data_version", "PASS", "saved with DataVersion " + stamped}
-                : new String[]{"item_data_version", "FAIL", "saved with DataVersion " + stamped + ", expected " + world.getDataVersion()});
+        results.add(CheckResult.of("item_data_version", stamped == world.getDataVersion(), "saved with DataVersion " + stamped + ", this game is " + world.getDataVersion()));
 
         var newer = world.saveItemStack(given);
         newer.putInt(World.DATA_VERSION_KEY, world.getDataVersion() + 1);
         var newerLoaded = world.loadItemStack(newer);
-        results.add(!world.canLoadItemStack(newer) && (newerLoaded == null || newerLoaded.isEmpty())
-                ? new String[]{"item_newer_version", "PASS", "data from a newer version is refused"}
-                : new String[]{"item_newer_version", "FAIL", "can load: " + world.canLoadItemStack(newer) + ", loaded as " + newerLoaded});
+        results.add(CheckResult.of("item_newer_version", !world.canLoadItemStack(newer) && (newerLoaded == null || newerLoaded.isEmpty()), "loaded as " + newerLoaded));
 
         // a box 1.17.1 saved upgrades through vanilla's data fixer to the /give'n box
         var upgraded = world.loadItemStack(savedBy1171());
-        results.add(upgraded != null && !upgraded.isEmpty() && upgraded.isSameItemSameData(given)
-                ? new String[]{"item_upgrade", "PASS", "a box saved by 1.17.1 loads with its contents"}
-                : new String[]{"item_upgrade", "FAIL", "a box saved by 1.17.1 loaded as " + upgraded + (upgraded == null || upgraded.isEmpty() ? "" : " with " + world.saveItemStack(upgraded).getTags())});
+        results.add(CheckResult.of("item_upgrade", isSame(upgraded, given), "loaded as " + upgraded));
+
         return results;
     }
 
-    // the /give'n box as 1.17.1 saves it
-    private static RecordTag savedBy1171() {
-        var diamond = RecordTag.newRecord();
-        diamond.putByte("Slot", (byte) 0);
-        diamond.putString("id", "minecraft:diamond");
-        diamond.putByte("Count", (byte) 3);
-        var blockEntity = RecordTag.newRecord();
-        blockEntity.putTag("Items", ListTag.of(List.of(diamond)));
-        var data = RecordTag.newRecord();
-        data.putTag("BlockEntityTag", blockEntity);
-        var stack = RecordTag.newRecord();
-        stack.putString("id", "minecraft:shulker_box");
-        stack.putByte("Count", (byte) 1);
-        stack.putTag("tag", data);
-        stack.putInt(World.DATA_VERSION_KEY, 2730);
-        return stack;
+    private static boolean isSame(ItemStack itemStack, ItemStack expected) {
+        return itemStack != null && !itemStack.isEmpty() && itemStack.isSameItemSameData(expected);
     }
 
     private static ItemStack findShulkerBox(Player player) {
-        for (var stack : player.getInventory().getItems()) {
-            if (!stack.isEmpty() && stack.getItem() instanceof BlockItem && stack.getItem().getId().getString().equals("minecraft:shulker_box")) {
-                return stack;
+        for (var itemStack : player.getInventory().getItems()) {
+            if (!itemStack.isEmpty() && itemStack.getItem() instanceof BlockItem && itemStack.getItem().getId().getString().equals("minecraft:shulker_box")) {
+                return itemStack;
             }
         }
         return null;
     }
 
     // null: no block entity
-    private static List<String> place(World world, Player player, BlockItem blockItem, BlockPosition position, ItemStack stack) {
+    private static List<String> place(World world, Player player, BlockItem blockItem, BlockPosition position, ItemStack itemStack) {
         // a box left by an earlier run would keep its block entity and pass without applyItemData
         world.removeBlock(position, false);
         world.setBlockAndUpdate(position, blockItem.getBlock().getDefaultBlockState());
-        blockItem.applyItemData(world, player, position, stack);
+        blockItem.applyItemData(world, player, position, itemStack);
         var blockEntity = world.getBlockEntity(position);
         if (blockEntity == null) {
             return null;
@@ -133,6 +101,23 @@ public final class ItemDataCheck {
             return List.of();
         }
         return items.asList().stream().map(item -> item.asRecord().getString("id")).toList();
+    }
+
+    private static RecordTag savedBy1171() {
+        var diamond = RecordTag.newRecord();
+        diamond.putByte("Slot", (byte) 0);
+        diamond.putString("id", "minecraft:diamond");
+        diamond.putByte("Count", (byte) 3);
+        var blockEntity = RecordTag.newRecord();
+        blockEntity.putTag("Items", ListTag.of(List.of(diamond)));
+        var tag = RecordTag.newRecord();
+        tag.putTag("BlockEntityTag", blockEntity);
+        var itemStack = RecordTag.newRecord();
+        itemStack.putString("id", "minecraft:shulker_box");
+        itemStack.putByte("Count", (byte) 1);
+        itemStack.putTag("tag", tag);
+        itemStack.putInt(World.DATA_VERSION_KEY, 2730);
+        return itemStack;
     }
 
 }
