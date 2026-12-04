@@ -14,15 +14,44 @@ public interface World extends PlatformReference {
 
     BlockEntity getBlockEntity(BlockPosition blockPosition);
 
+    /** The key saved data carries its data version under, as vanilla stamps its own saves. */
+    String DATA_VERSION_KEY = "DataVersion";
+
+    /** The data version this game saves in, the number vanilla stamps into its saves (3465 for 1.20.1). */
+    default int getDataVersion() {
+        throw new UnsupportedOperationException("getDataVersion is not implemented for " + getClass().getName());
+    }
+
     /**
-     * The stack as a tag, data included, to store or send it. From 1.20.5 its data components
-     * refer to this world's registries (enchantments, for one), hence a world.
+     * The data version a tag from {@link #saveItemStack} was saved in; this game's for a tag that
+     * carries none.
+     */
+    default int getDataVersion(dev.huskuraft.universal.api.tag.RecordTag itemStackTag) {
+        return itemStackTag.getIntOrElse(DATA_VERSION_KEY, getDataVersion());
+    }
+
+    /**
+     * Whether {@link #loadItemStack} can read the tag: not when a newer Minecraft saved it, since
+     * saved data only ever upgrades.
+     */
+    default boolean canLoadItemStack(dev.huskuraft.universal.api.tag.RecordTag itemStackTag) {
+        return getDataVersion(itemStackTag) <= getDataVersion();
+    }
+
+    /**
+     * The stack as a tag, data included, to store or send it, stamped with this game's data version
+     * ({@link #DATA_VERSION_KEY}) so a newer Minecraft can upgrade it. From 1.20.5 its data
+     * components refer to this world's registries (enchantments, for one), hence a world.
      */
     default dev.huskuraft.universal.api.tag.RecordTag saveItemStack(ItemStack itemStack) {
         throw new UnsupportedOperationException("saveItemStack is not implemented for " + getClass().getName());
     }
 
-    /** A stack from a tag written by {@link #saveItemStack}; an empty stack if it cannot be read. */
+    /**
+     * A stack from a tag written by {@link #saveItemStack}, in this or an older Minecraft: older data
+     * goes through vanilla's data fixer first, as worlds and saved hotbars do. An empty stack if it
+     * cannot be read, including a tag a newer Minecraft saved ({@link #canLoadItemStack}).
+     */
     default ItemStack loadItemStack(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
         throw new UnsupportedOperationException("loadItemStack is not implemented for " + getClass().getName());
     }

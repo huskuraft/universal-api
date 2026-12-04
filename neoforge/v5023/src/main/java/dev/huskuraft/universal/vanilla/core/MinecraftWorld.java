@@ -48,13 +48,42 @@ public record MinecraftWorld(Level refs) implements World {
     @Override
     public dev.huskuraft.universal.api.tag.RecordTag saveItemStack(dev.huskuraft.universal.api.core.ItemStack itemStack) {
         var tag = net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.encodeStart(itemStackOps(), (net.minecraft.world.item.ItemStack) itemStack.reference()).result().orElse(null);
-        return dev.huskuraft.universal.vanilla.tag.MinecraftRecordTag.ofNullable(tag instanceof net.minecraft.nbt.CompoundTag compoundTag ? compoundTag : new net.minecraft.nbt.CompoundTag());
+        var compoundTag = tag instanceof net.minecraft.nbt.CompoundTag saved ? saved : new net.minecraft.nbt.CompoundTag();
+        compoundTag.putInt(DATA_VERSION_KEY, getDataVersion());
+        return dev.huskuraft.universal.vanilla.tag.MinecraftRecordTag.ofNullable(compoundTag);
     }
 
     @Override
     public dev.huskuraft.universal.api.core.ItemStack loadItemStack(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
-        var tag = (net.minecraft.nbt.Tag) recordTag.reference();
-        return MinecraftItemStack.ofNullable(net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.parse(itemStackOps(), tag).result().orElse(net.minecraft.world.item.ItemStack.EMPTY));
+        var tag = upgradeItemStackTag(recordTag);
+        return MinecraftItemStack.ofNullable(tag == null ? net.minecraft.world.item.ItemStack.EMPTY : net.minecraft.world.item.ItemStack.OPTIONAL_CODEC.parse(itemStackOps(), tag).result().orElse(net.minecraft.world.item.ItemStack.EMPTY));
+    }
+
+    @Override
+    public int getDataVersion() {
+        return net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
+    }
+
+    /**
+     * The stack tag in this game's format, without its data version: upgraded by vanilla's data
+     * fixer if an older Minecraft saved it, null if a newer one did or the fixer fails.
+     */
+    private net.minecraft.nbt.CompoundTag upgradeItemStackTag(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
+        if (!canLoadItemStack(recordTag)) {
+            return null;
+        }
+        var version = getDataVersion(recordTag);
+        var tag = ((net.minecraft.nbt.CompoundTag) recordTag.reference()).copy();
+        tag.remove(DATA_VERSION_KEY);
+        if (version == getDataVersion()) {
+            return tag;
+        }
+        try {
+            var fixed = net.minecraft.util.datafix.DataFixers.getDataFixer().update(net.minecraft.util.datafix.fixes.References.ITEM_STACK, new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE, (net.minecraft.nbt.Tag) tag), version, getDataVersion()).getValue();
+            return fixed instanceof net.minecraft.nbt.CompoundTag compoundTag ? compoundTag : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     @Override
