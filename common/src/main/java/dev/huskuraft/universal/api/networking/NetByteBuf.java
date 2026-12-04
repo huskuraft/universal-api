@@ -1,5 +1,9 @@
 package dev.huskuraft.universal.api.networking;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -17,6 +21,7 @@ import dev.huskuraft.universal.api.math.Vector2d;
 import dev.huskuraft.universal.api.math.Vector2i;
 import dev.huskuraft.universal.api.math.Vector3d;
 import dev.huskuraft.universal.api.math.Vector3i;
+import dev.huskuraft.universal.api.platform.ContentFactory;
 import dev.huskuraft.universal.api.platform.PlatformReference;
 import dev.huskuraft.universal.api.tag.ListTag;
 import dev.huskuraft.universal.api.tag.NumericTag;
@@ -243,12 +248,30 @@ public final class NetByteBuf extends WrappedByteBuf {
         writeId(BlockState.REGISTRY, blockState);
     }
 
+    /**
+     * A compound tag as Minecraft's own compressed NBT. The tag codec below ({@link #readTag}) knows
+     * no byte, int or long arrays, and Minecraft stores UUIDs, player heads and much item data in
+     * them, so a block entity or item carrying one used to fail the whole packet (effortless #250).
+     */
     public RecordTag readRecordTag() {
-        return (RecordTag) readTag();
+        var bytes = new byte[readVarInt()];
+        readBytes(bytes);
+        try {
+            return ContentFactory.getInstance().getInputStreamTagReader().readCompressed(new ByteArrayInputStream(bytes));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read a record tag", e);
+        }
     }
 
     public void writeRecordTag(RecordTag tag) {
-        writeTag(tag);
+        var output = new ByteArrayOutputStream();
+        try {
+            ContentFactory.getInstance().getOutputStreamTagWriter().writeCompressed(output, tag);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write a record tag", e);
+        }
+        writeVarInt(output.size());
+        writeBytes(output.toByteArray());
     }
 
     public Tag readTag() {
