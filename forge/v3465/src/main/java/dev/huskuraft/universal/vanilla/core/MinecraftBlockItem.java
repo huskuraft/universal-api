@@ -49,6 +49,15 @@ public record MinecraftBlockItem(net.minecraft.world.item.BlockItem refs) implem
     }
 
     @Override
+    public boolean applyItemData(World world, Player player, BlockPosition blockPosition, ItemStack itemStack) {
+        var level = (net.minecraft.world.level.Level) world.reference();
+        var position = MinecraftConvertor.toPlatformBlockPosition(blockPosition);
+        var stack = (net.minecraft.world.item.ItemStack) itemStack.reference();
+        var updated = net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(level, player == null ? null : (net.minecraft.world.entity.player.Player) player.reference(), position, stack);
+        return updated;
+    }
+
+    @Override
     public ResourceLocation getId() {
         return new MinecraftItem(refs).getId();
     }
