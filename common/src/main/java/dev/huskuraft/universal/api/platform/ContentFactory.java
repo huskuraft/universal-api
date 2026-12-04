@@ -3,6 +3,7 @@ package dev.huskuraft.universal.api.platform;
 import java.util.Locale;
 import java.util.Optional;
 
+import dev.huskuraft.universal.api.core.BlockState;
 import dev.huskuraft.universal.api.core.Item;
 import dev.huskuraft.universal.api.core.ItemStack;
 import dev.huskuraft.universal.api.core.Items;
@@ -15,6 +16,7 @@ import dev.huskuraft.universal.api.sound.Sound;
 import dev.huskuraft.universal.api.sound.Sounds;
 import dev.huskuraft.universal.api.tag.InputStreamTagReader;
 import dev.huskuraft.universal.api.tag.OutputStreamTagWriter;
+import dev.huskuraft.universal.api.tag.RecordTag;
 import dev.huskuraft.universal.api.text.Text;
 
 public interface ContentFactory {
@@ -62,5 +64,24 @@ public interface ContentFactory {
     Fluid getFluid(Fluids fluids);
 
     <T extends PlatformReference> StatType<T> getStatType(StatTypes statTypes);
+
+    // the data version this game saves in, as vanilla stamps its saves (3465 for 1.20.1)
+    default int getDataVersion() {
+        throw new UnsupportedOperationException("getDataVersion is not implemented for " + getClass().getName());
+    }
+
+    default RecordTag saveBlockState(BlockState blockState) {
+        throw new UnsupportedOperationException("saveBlockState is not implemented for " + getClass().getName());
+    }
+
+    // upgraded by vanilla's data fixer if an older Minecraft saved it; null if a newer one did
+    default BlockState loadBlockState(RecordTag tag, int dataVersion) {
+        throw new UnsupportedOperationException("loadBlockState is not implemented for " + getClass().getName());
+    }
+
+    // upgraded like loadBlockState, as the data of blockState's block entity
+    default RecordTag upgradeBlockEntityTag(BlockState blockState, RecordTag tag, int dataVersion) {
+        throw new UnsupportedOperationException("upgradeBlockEntityTag is not implemented for " + getClass().getName());
+    }
 
 }
