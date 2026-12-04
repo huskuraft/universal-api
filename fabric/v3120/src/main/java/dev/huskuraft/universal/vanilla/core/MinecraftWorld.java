@@ -58,10 +58,7 @@ public record MinecraftWorld(Level refs) implements World {
         return net.minecraft.SharedConstants.getCurrentVersion().getWorldVersion();
     }
 
-    /**
-     * The stack tag in this game's format, without its data version: upgraded by vanilla's data
-     * fixer if an older Minecraft saved it, null if a newer one did or the fixer fails.
-     */
+    // upgraded by vanilla's data fixer if older, null if newer or the fixer fails
     private net.minecraft.nbt.CompoundTag upgradeItemStackTag(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
         if (!canLoadItemStack(recordTag)) {
             return null;

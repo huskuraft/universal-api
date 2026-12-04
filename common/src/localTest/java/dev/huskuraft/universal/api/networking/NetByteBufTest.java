@@ -134,10 +134,7 @@ class NetByteBufTest {
         assertEquals(0, buf.readableBytes());
     }
 
-    /**
-     * Minecraft's getString includes the siblings' text. Sent as the text's own contents it
-     * arrives once in the contents and again in the siblings.
-     */
+    // getString includes the siblings, so sending it would repeat their text
     @Test
     void textWithSiblingsRoundTrips() {
         var buf = NetByteBuf.newBuffer();

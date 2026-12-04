@@ -40,7 +40,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class MinecraftConvertor {
 
-    // Sampler names RenderSetup binds a layer's texture, overlay and lightmap under.
+    // names RenderSetup binds a layer's texture, overlay and lightmap under
     private static final String PRIMARY_SAMPLER = "Sampler0";
     private static final String OVERLAY_SAMPLER = "Sampler1";
     private static final String LIGHTMAP_SAMPLER = "Sampler2";
@@ -157,8 +157,7 @@ public final class MinecraftConvertor {
         return switch (interactionHand) {
             case MAIN_HAND -> InteractionHand.MAIN;
             case OFF_HAND -> InteractionHand.OFF;
-            // NeoForge lets mods extend enums, and a hand added that way has no API counterpart
-            // (effortless #269); callers leave such input to vanilla.
+            // a hand another mod added has no API counterpart (effortless #269)
             default -> null;
         };
     }
@@ -309,9 +308,7 @@ public final class MinecraftConvertor {
 
     public static RenderPipeline toPlatformRenderPipeline(String name, Shader shader, VertexFormat vertexFormat, VertexFormat.Mode vertexFormatMode, CompositeRenderState state) {
         var location = Identifier.fromNamespaceAndPath("universal", "render_layer/" + name);
-        // Since 26.3 compiling fails when the shader samples anything the layouts leave out, and
-        // the API's sampler lists are not complete (entity_translucent samples the lightmap without
-        // listing Sampler2). Also declare whatever this layer's RenderSetup binds, using its names.
+        // 26.3 rejects shaders that sample anything undeclared, so also declare what RenderSetup binds
         var samplers = new LinkedHashSet<>(shader.getSamplers());
         if (state.textureState().location() != null) {
             samplers.add(PRIMARY_SAMPLER);

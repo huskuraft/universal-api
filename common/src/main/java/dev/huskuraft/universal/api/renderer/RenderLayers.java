@@ -74,11 +74,7 @@ public abstract class RenderLayers {
 
     public static final RenderLayer GUI = RenderLayer.createComposite("gui", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
     public static final RenderLayer GUI_OVERLAY = RenderLayer.createComposite("gui_overlay", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_OVERLAY_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(ALWAYS_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).create(false));
-    /**
-     * Text selection: blue added on top, as vanilla does since 1.21.6. It used to request the
-     * OR_REVERSE colour logic op (white box, blue text), which only some versions could apply, and
-     * 26.1 removed from render pipelines altogether.
-     */
+    // additive blue, as vanilla since 1.21.6; OR_REVERSE only worked on some versions
     public static final RenderLayer GUI_TEXT_HIGHLIGHT = RenderLayer.createComposite("gui_text_highlight", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_TEXT_HIGHLIGHT_SHADER_STATE).setTransparencyState(ADDITIVE_TRANSPARENCY).setDepthTestState(ALWAYS_DEPTH_TEST).create(false));
 
     public static RenderLayer texture(ResourceLocation location, boolean blur, boolean mipmap) {

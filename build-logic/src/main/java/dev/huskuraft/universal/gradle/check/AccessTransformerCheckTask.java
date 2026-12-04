@@ -7,17 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Every access transformer entry of a Forge or NeoForge module must name a class, field or method
- * that exists in every Minecraft version the module claims. The loaders skip an entry that
- * matches nothing, so a stale one fails silently and just accumulates: copying a module forward
- * carries entries for members that version removed, and nobody notices until the cfg can no longer
- * be trusted.
- *
- * <p>The cfgs are written in official (Mojang) names in source, for Forge too (see AGENTS.md), so
- * they are checked against the same named jars Loom caches for {@code checkMixins}. An entry must
- * name a member the class itself declares, since that is all a transformer can change.
- */
+// loaders skip entries that match nothing, so stale ones pile up silently
 public abstract class AccessTransformerCheckTask extends StaticCheckTask {
 
     private static final List<String> FILES = List.of("META-INF/accesstransformer.cfg", "META-INF/neoforge.accesstransformer.cfg");
@@ -67,7 +57,7 @@ public abstract class AccessTransformerCheckTask extends StaticCheckTask {
         }
     }
 
-    /** "public net.minecraft.Foo$Bar member(desc) # comment"; the member is absent for a class entry. */
+    // public net.minecraft.Foo$Bar member(desc) # comment
     private static List<Entry> parse(File cfg) {
         var entries = new ArrayList<Entry>();
         var lines = read(cfg).split("\n");

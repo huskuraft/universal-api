@@ -178,11 +178,7 @@ public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S
             }
         }
 
-        /**
-         * For error messages only. getLoaderTypeByThread() throws on a thread whose context class
-         * loader it does not know, and that must not replace the ServiceConfigurationError callers
-         * such as Entrance.findPlugin rely on catching.
-         */
+        // for error messages only: getLoaderTypeByThread() throws on unknown loaders
         private static String describeThreadLoader() {
             try {
                 return getLoaderTypeByThread().toString();

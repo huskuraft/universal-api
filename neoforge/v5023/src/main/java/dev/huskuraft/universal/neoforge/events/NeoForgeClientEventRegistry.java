@@ -53,9 +53,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
         });
     }
 
-    // Not registered for compilation: nothing draws with these per-shader pipelines (every render
-    // layer builds its own, compiled on first use), and 26.3 rejects the whole reload when a
-    // required pipeline fails its stricter validation.
+    // not registered: nothing draws with these pipelines, and 26.3 rejects a reload when one fails validation
     public void onReloadShader(RegisterRenderPipelinesEvent event) {
         getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
             consumer.accept(new MinecraftShader(MinecraftConvertor.toPlatformRenderPipeline(shader)));
@@ -67,7 +65,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
         getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.START);
     }
 
-    /** NeoForge splits the tick into two events; without this one, ClientTick.Phase.END never fired. */
+    // without Post, ClientTick.Phase.END never fired
     @SubscribeEvent
     public void onClientTickEnd(ClientTickEvent.Post event) {
         getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.END);

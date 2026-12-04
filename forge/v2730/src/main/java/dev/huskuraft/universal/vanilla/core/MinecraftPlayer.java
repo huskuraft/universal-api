@@ -114,8 +114,7 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
         if (interaction == null || interaction instanceof BlockInteraction) {
             return (BlockInteraction) interaction;
         }
-        // Vanilla's pick only hits blocks, but mods can make it return an entity (effortless #233).
-        // Report a block miss at that point instead, facing back to the eye as vanilla's misses do.
+        // mods can make the pick hit an entity (effortless #233): report a block miss there
         var position = interaction.getPosition();
         var eye = getEyePosition();
         var facing = dev.huskuraft.universal.api.core.Direction.getNearest(eye.x() - position.x(), eye.y() - position.y(), eye.z() - position.z());

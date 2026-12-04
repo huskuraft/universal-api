@@ -42,8 +42,7 @@ class UniversalLibraryPlugin implements Plugin<Project> {
      * buildable on its own, without a hard dependency on any of its consumers.
      */
     static List<File> getDevModRoots(Project project) {
-        // The visual test harness is the client entrance for its runs, and only one entrance can
-        // be loaded; its screenshots are also meant to show the API, not a consumer.
+        // the harness must be the only client entrance
         if (VisualTestSupport.isEnabled(project)) {
             return []
         }
@@ -136,10 +135,7 @@ class UniversalLibraryPlugin implements Plugin<Project> {
             VisualTestSupport.configureSources(project, dataVersion)
         }
 
-        // Which extra source trees are spliced in. A change makes compileJava recompile from a
-        // clean output: incrementally, AutoService merges into the existing META-INF/services
-        // files, so a dev mod or the visual test harness that was dropped would stay listed and
-        // fail the next launch with a ClassNotFoundException.
+        // incrementally, AutoService keeps entries of dropped sources in META-INF/services
         def splicedSources = (devModRoots.collect { it.absolutePath } + (VisualTestSupport.isEnabled(project) ? [VisualTestSupport.getHooksDir(project, dataVersion).absolutePath] : [])).join(File.pathSeparator)
         project.tasks.named('compileJava') {
             inputs.property('universal.splicedSources', splicedSources)

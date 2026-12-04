@@ -19,7 +19,6 @@ class PlatformLoaderTest {
         return new PlatformLoader.Loader<>(Object.class, className, PlatformLoaderTest.class.getClassLoader());
     }
 
-    /** The package decides which loader an implementation belongs to. */
     @Test
     void loaderTypeComesFromThePackage() {
         assertEquals(LoaderType.VANILLA, loader("dev.huskuraft.universal.vanilla.core.MinecraftText").getLoaderTypeByName());
@@ -30,10 +29,7 @@ class PlatformLoaderTest {
         assertEquals(LoaderType.VANILLA, loader("dev.huskuraft.effortless.EffortlessClient").getLoaderTypeByName());
     }
 
-    /**
-     * ".neoforge." contains ".forge." only as "neo" + "forge.", never with a leading dot, so a
-     * NeoForge class must not be taken for a Forge one.
-     */
+    // ".neoforge." must not match ".forge."
     @Test
     void neoForgeIsNotForge() {
         assertEquals(LoaderType.NEO_FORGE, loader("a.neoforge.B").getLoaderTypeByName());

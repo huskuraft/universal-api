@@ -18,11 +18,7 @@ import xaero.pac.common.server.api.OpenPACServerAPI;
 @AutoService(OpenPacPlugin.class)
 public class OpenPacPluginImpl implements OpenPacPlugin {
 
-    /**
-     * Open PAC's protection API, which its early releases (0.8.1 and before, on 1.18.2 to 1.19.2)
-     * lack. {@link ChunkProtection} is only loaded when it is there; checkPluginApis knows this
-     * through plugin_guards in gradle.properties.
-     */
+    // Open PAC 0.8.1 and older lack the protection API (see plugin_guards)
     private static final boolean CHUNK_PROTECTION = exists("xaero.pac.common.server.claims.protection.api.IChunkProtectionAPI");
 
     @Override
@@ -63,17 +59,12 @@ public class OpenPacPluginImpl implements OpenPacPlugin {
 
         private static boolean isBlockProtected(Server server, Player player, World world, BlockPosition blockPosition) {
             var protection = OpenPACServerAPI.get(server.reference()).getChunkProtection();
-            // The 8-argument overload, deprecated since, is the one every release with the API has.
-            // Breaking is the strictest block check: the claim's block protection without the
-            // exceptions that right-click interactions get.
+            // the 8-argument overload is the one every release with the API has; breaking is the strictest check
             return protection.onBlockInteraction(player.reference(), null, null, world.reference(),
                     new BlockPos(blockPosition.x(), blockPosition.y(), blockPosition.z()), up(), true, false);
         }
 
-        /**
-         * Direction.UP without naming the field: this bridge serves several Minecraft versions and
-         * Forge below 1.20.5 runs on SRG field names, while values() and name() are never renamed.
-         */
+        // Direction.UP without naming the field: Forge below 1.20.5 runs on SRG field names
         private static Direction up() {
             for (var direction : Direction.values()) {
                 if (direction.name().equals("UP")) {

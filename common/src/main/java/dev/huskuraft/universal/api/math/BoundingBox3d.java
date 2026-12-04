@@ -28,12 +28,12 @@ public record BoundingBox3d(
         return new BoundingBox3d(vector.x(), vector.y(), vector.z(), vector.x() + 1, vector.y() + 1, vector.z() + 1);
     }
 
-    /** Any two opposite corners, in either order, as vanilla's {@code AABB(Vec3, Vec3)}. */
+    // either corner order, as vanilla's AABB(Vec3, Vec3)
     public static BoundingBox3d of(Vector3i start, Vector3i end) {
         return of(start.x(), start.y(), start.z(), end.x(), end.y(), end.z());
     }
 
-    /** Any two opposite corners, in either order, as vanilla's {@code AABB(Vec3, Vec3)}. */
+    // either corner order, as vanilla's AABB(Vec3, Vec3)
     public static BoundingBox3d of(Vector3d start, Vector3d end) {
         return of(start.x(), start.y(), start.z(), end.x(), end.y(), end.z());
     }

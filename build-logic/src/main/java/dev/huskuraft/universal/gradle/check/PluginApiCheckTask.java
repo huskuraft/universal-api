@@ -31,25 +31,7 @@ import org.objectweb.asm.Type;
 
 import com.google.gson.JsonParser;
 
-/**
- * The integration bridges under {@code plugins/} compile against hand-written stubs of FTB
- * Chunks' and Open Parties and Claims' APIs ({@code src/stub/java}), never against the real mods,
- * so the build cannot tell whether a stub still matches upstream. A stub that drifted still
- * compiles, and the bridge then throws a {@link LinkageError} in game the first time it reaches
- * the drifted member. {@code Entrance.findPlugin} only absorbs that while the plugin is being
- * created; a later call such as {@code getClaimManager()} or a claim lookup crashes.
- *
- * <p>So every reference a bridge's published jar makes into upstream is resolved against the real
- * releases: classes, methods by exact descriptor and invoke kind, fields, and the constants javac
- * inlined from the stubs. A loader module takes the newest variant at or below its data version
- * within its obfuscation era, so a 26.1 module uses the 26.2 variant (AGENTS.md), and every
- * Minecraft version in that module's {@code minecraft_version_list} is checked against the oldest
- * and newest upstream release for it.
- *
- * <p>FTB releases come from maven.ftb.dev, together with FTB Library and FTB Teams, which part of
- * its API lives in; Open PAC's come from Modrinth. Jars are cached under
- * {@code ~/.gradle/caches/universal-static-check/plugins}. Needs the plugin jars built.
- */
+// the bridges compile against hand-written stubs, so they are checked against real releases
 public abstract class PluginApiCheckTask extends StaticCheckTask {
 
     private static final List<String> UPSTREAM = List.of("dev/ftb/", "xaero/");
@@ -59,7 +41,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
     record Variant(String integration, String loader, int dataVersion, boolean unobfuscated, File dir) {
     }
 
-    /** One reference from a bridge class into upstream. {@code name} is null for a class reference. */
     record Ref(String from, int opcode, String owner, String name, String descriptor, boolean isInterface) {
 
         String describe() {
@@ -95,7 +76,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
     record Release(String name, List<Artifact> artifacts) {
     }
 
-    /** Issue -> the Minecraft versions and releases it shows up in. */
     private final Map<String, Set<String>> findings = new TreeMap<>();
     private final Map<String, Map<String, List<String>>> ftbLines = new HashMap<>();
     private List<com.google.gson.JsonObject> modrinth;
@@ -119,7 +99,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         findings.forEach((issue, where) -> problem(issue + " — on " + String.join(", ", where)));
     }
 
-    /** Which Minecraft versions each variant serves, through the loader modules that use it. */
     private Map<Variant, Map<String, String>> served(List<Variant> group, String loader) {
         var result = new LinkedHashMap<Variant, Map<String, String>>();
         for (var module : modules(loader)) {
@@ -204,8 +183,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         remarks.forEach((remark, at) -> note(where + ": " + remark + " — on " + String.join(", ", at)));
     }
 
-    // --- the bridges ---------------------------------------------------------------------------
-
     private List<Variant> variants() {
         var result = new ArrayList<Variant>();
         var integrations = new File(root(), "plugins").listFiles(File::isDirectory);
@@ -228,20 +205,14 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return result;
     }
 
-    /** The jar that ships: remapJar's on obfuscated Fabric, shadowJar's elsewhere. */
+    // remapJar on obfuscated Fabric, shadowJar elsewhere
     private static File productionJar(Variant variant) {
         var files = new File(variant.dir(), "build/libs").listFiles(file -> file.getName().endsWith(".jar")
                 && !file.getName().endsWith("-sources.jar") && !file.getName().endsWith("-dev.jar") && !file.getName().endsWith("-dev-shadow.jar"));
         return files == null || files.length != 1 ? null : files[0];
     }
 
-    /**
-     * plugin_guards: comma-separated {@code <bridge class>:<upstream class>} pairs, the bridge class
-     * by simple binary name (relocation changes its package), the upstream one as an internal name.
-     * The bridge promises to load such a class only when the upstream class exists, so on releases
-     * without it the class's references cannot break anything; on releases with it they are checked
-     * in full.
-     */
+    // <bridge class>:<upstream class>, the bridge loads the class only when upstream has it
     private static Map<String, String> guards(Variant variant) {
         var guards = new HashMap<String, String>();
         var value = property(variant.dir(), "plugin_guards");
@@ -256,7 +227,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return guards;
     }
 
-    /** The upstream class guarding the reference's bridge class, or null if it is not guarded. */
     private static String guard(Ref ref, Map<String, String> guards) {
         var simple = ref.from().substring(ref.from().lastIndexOf('/') + 1);
         return guards.get(simple);
@@ -401,10 +371,7 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
     }
 
-    /**
-     * Constants javac copied out of the stubs into the bridge: nothing in the bytecode points back
-     * at them, so a changed upstream value would go unnoticed. Only those the bridge source names.
-     */
+    // constants javac inlined from the stubs leave no reference behind
     private Map<String, Object> stubConstants(Variant variant) throws IOException {
         var result = new TreeMap<String, Object>();
         var stub = new File(variant.dir(), "build/classes/java/stub");
@@ -435,9 +402,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return result;
     }
 
-    // --- resolution --------------------------------------------------------------------------
-
-    /** Null when the reference links against the release, else what breaks. */
     private static String resolve(Ref ref, Map<String, ClassInfo> index) {
         var owner = index.get(ref.owner());
         if (owner == null) {
@@ -494,12 +458,10 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return null;
     }
 
-    /** Methods are keyed name + descriptor (the descriptor starts with '('), fields name:descriptor. */
     private static String key(String name, String descriptor, boolean field) {
         return field ? name + ":" + descriptor : name + descriptor;
     }
 
-    /** Upstream members of the same name, to show what the descriptor became. */
     private static String similar(Ref ref, Map<String, ClassInfo> index) {
         var prefix = ref.name() + (ref.isField() ? ":" : "(");
         var found = new TreeSet<String>();
@@ -513,7 +475,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return found.isEmpty() ? "" : " (upstream has " + String.join(", ", found) + ")";
     }
 
-    /** The class and its upstream supertypes, nearest first; supertypes outside upstream go to {@code outside}. */
     private static List<ClassInfo> hierarchy(String name, Map<String, ClassInfo> index, Set<String> outside) {
         var result = new ArrayList<ClassInfo>();
         var pending = new ArrayList<>(List.of(name));
@@ -540,7 +501,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return result;
     }
 
-    /** Members an upstream type inherits from the JDK (Object, Record, Enum), checked on this JVM. */
     private static boolean declaredByJdk(String type, Ref ref) {
         if (!type.startsWith("java/")) {
             return false;
@@ -572,10 +532,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return "class " + name + " does not exist";
     }
 
-    /**
-     * Null when the value javac inlined matches upstream. A constant upstream lacks breaks nothing
-     * (the value is in the bridge already), so that only goes to {@code remarks}.
-     */
     private static String compareConstant(String key, Object value, Map<String, ClassInfo> index, Set<String> remarks) {
         var dot = key.lastIndexOf('.');
         var owner = index.get(key.substring(0, dot));
@@ -590,8 +546,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         var upstream = owner.constants().get(name);
         return upstream.equals(value) ? null : "inlined constant " + key + " is \"" + value + "\" in the stub but \"" + upstream + "\" upstream";
     }
-
-    // --- upstream jars -----------------------------------------------------------------------
 
     private final Map<Release, Map<String, ClassInfo>> indexes = new HashMap<>();
 
@@ -609,7 +563,7 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return indexes.get(release);
     }
 
-    /** Upstream classes of a jar and the jars nested in it (Fabric's META-INF/jars, Forge's jarjar). */
+    // nested jars too (Fabric's META-INF/jars, Forge's jarjar)
     private static void scan(InputStream jar, Map<String, ClassInfo> index, int depth) throws IOException {
         var zip = new ZipInputStream(jar);
         for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
@@ -657,7 +611,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return new ClassInfo((Integer) header[0], (String) header[1], interfaces, methods, fields, constants);
     }
 
-    /** The oldest and the newest upstream release for one Minecraft version, if any. */
     private List<Release> releases(Variant variant, String minecraft) throws Exception {
         return switch (variant.integration()) {
             case "ftb-chunks" -> ftbReleases(variant.loader(), minecraft, property(variant.dir(), "plugin_min_version"));
@@ -669,7 +622,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         };
     }
 
-    /** {@code minimum} is the variant's plugin_min_version: the oldest FTB Chunks release it supports. */
     private List<Release> ftbReleases(String loader, String minecraft, String minimum) throws Exception {
         var chunks = ftbLine("ftb-chunks-" + loader, minecraft).stream()
                 .filter(version -> minimum == null || LoaderApiCheckTask.compareVersions(version, minimum) >= 0)
@@ -697,7 +649,6 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return result;
     }
 
-    /** An FTB artifact's releases for a Minecraft version, oldest first; snapshots excluded. */
     private List<String> ftbLine(String artifact, String minecraft) throws Exception {
         if (!ftbLines.containsKey(artifact)) {
             var lines = new HashMap<String, List<String>>();
@@ -721,7 +672,7 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return ftbLines.get(artifact).getOrDefault(minecraft, List.of());
     }
 
-    /** 2101.1.24 -> 1.21.1, 1900.3.8 -> 1.19, 26.1.2.11 -> 26.1.2. */
+    // 2101.1.24 -> 1.21.1, 1900.3.8 -> 1.19, 26.1.2.11 -> 26.1.2
     static String ftbMinecraft(String version) {
         if (version.matches("\\d{4}\\..*")) {
             var minor = Integer.parseInt(version.substring(2, 4));

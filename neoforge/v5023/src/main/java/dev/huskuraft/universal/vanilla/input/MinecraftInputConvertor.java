@@ -9,22 +9,10 @@ import dev.huskuraft.universal.api.input.KeyCodes;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 
-/**
- * Translates between the GLFW input codes the API speaks and the SDL3 codes Minecraft uses.
- *
- * <p>Minecraft 26.3 replaced GLFW with SDL3. Every key value it hands out or accepts is now an
- * SDL scancode ({@code InputConstants.KEY_A == 4}), mouse buttons are 1-based and ordered
- * left/middle/right, modifiers are {@code SDL_KMOD_*} bits and a repeated key is action
- * {@code -1}. The API, its GUI widgets and every consumer still use GLFW values
- * ({@link KeyCodes}, {@link InputKey}, {@code button == 0} for a left click), so all input has to
- * cross this class on the way in and out.
- *
- * <p>Keys are matched by physical position, which is what both GLFW key tokens and SDL scancodes
- * describe. Client-only: it touches {@link InputConstants}, which a dedicated server lacks.
- */
+// the API's GLFW input codes to and from Minecraft's SDL3 codes (26.3), by physical key
 public final class MinecraftInputConvertor {
 
-    // org.lwjgl.glfw.GLFW is not on the 26.3 classpath, so its values are spelled out here.
+    // org.lwjgl.glfw.GLFW is not on the 26.3 classpath
     private static final int GLFW_MOD_SHIFT = 0x0001;
     private static final int GLFW_MOD_CONTROL = 0x0002;
     private static final int GLFW_MOD_ALT = 0x0004;
@@ -186,17 +174,15 @@ public final class MinecraftInputConvertor {
     private MinecraftInputConvertor() {
     }
 
-    /** GLFW key token to SDL scancode, {@code SDL_SCANCODE_UNKNOWN} if SDL has no such key. */
     public static int toPlatformKey(int key) {
         return GLFW_TO_SCANCODE.get(key);
     }
 
-    /** SDL scancode to GLFW key token, {@code GLFW_KEY_UNKNOWN} if GLFW has no such key. */
     public static int fromPlatformKey(int scancode) {
         return SCANCODE_TO_GLFW.get(scancode);
     }
 
-    /** 0-based GLFW button (left, right, middle, 4, 5...) to 1-based SDL button (left, middle, right, X1, X2...). */
+    // 0-based GLFW (left, right, middle) to 1-based SDL (left, middle, right)
     public static int toPlatformMouseButton(int button) {
         return switch (button) {
             case GLFW_MOUSE_BUTTON_LEFT -> SDL_BUTTON_LEFT;
@@ -215,7 +201,6 @@ public final class MinecraftInputConvertor {
         };
     }
 
-    /** Key value of a Minecraft key in GLFW terms, whichever device it belongs to. */
     public static int fromPlatformKey(InputConstants.Key key) {
         return switch (key.getType()) {
             case KEYBOARD -> fromPlatformKey(key.getValue());
@@ -223,7 +208,7 @@ public final class MinecraftInputConvertor {
         };
     }
 
-    /** {@code SDL_KMOD_*} bits to {@code GLFW_MOD_*} bits; SDL tracks left and right separately. */
+    // SDL tracks left and right modifiers separately
     public static int fromPlatformModifiers(int modifiers) {
         var result = 0;
         if ((modifiers & InputConstants.MOD_SHIFT) != 0) result |= GLFW_MOD_SHIFT;
@@ -235,7 +220,7 @@ public final class MinecraftInputConvertor {
         return result;
     }
 
-    /** Minecraft's key action to GLFW's: only REPEAT differs ({@code -1} versus {@code 2}). */
+    // only REPEAT differs: -1 in SDL, 2 in GLFW
     public static int fromPlatformAction(int action) {
         return switch (action) {
             case InputConstants.PRESS -> InputKey.Type.PRESS.value;

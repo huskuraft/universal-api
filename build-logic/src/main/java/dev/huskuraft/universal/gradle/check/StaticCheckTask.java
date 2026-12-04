@@ -20,15 +20,10 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.UntrackedTask;
 
-/**
- * A check that needs no running game. Each one writes its findings to {@link #getReport()} and
- * never fails on its own: {@code staticCheck} reads every report and fails once at the end, so a
- * single run shows all problems.
- */
+// writes a report and never fails itself; staticCheck fails once at the end
 @UntrackedTask(because = "Reads source trees and caches outside its declared inputs")
 public abstract class StaticCheckTask extends DefaultTask {
 
-    /** The repository root, which every check reads module folders from. */
     @Internal
     public abstract DirectoryProperty getRoot();
 
@@ -42,7 +37,6 @@ public abstract class StaticCheckTask extends DefaultTask {
         problems.add(message);
     }
 
-    /** Something not checked, and why; shown, but not a failure. */
     protected void note(String message) {
         notes.add(message);
     }
@@ -72,7 +66,7 @@ public abstract class StaticCheckTask extends DefaultTask {
 
     private final HttpClient http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(30)).build();
 
-    /** Downloads a URL, retrying: the release mirrors these checks read are not always reliable. */
+    // the release mirrors are not always reliable
     protected byte[] fetch(String url) throws Exception {
         Exception last = null;
         for (var attempt = 0; attempt < 5; attempt++) {
@@ -93,10 +87,7 @@ public abstract class StaticCheckTask extends DefaultTask {
         throw last;
     }
 
-    /**
-     * A download kept in {@code ~/.gradle/caches/universal-static-check/<path>}, fetched once. Only
-     * use it for immutable files such as released jars.
-     */
+    // only for immutable files such as released jars
     protected File cached(String url, String path) throws Exception {
         var file = new File(System.getProperty("user.home"), ".gradle/caches/universal-static-check/" + path);
         if (!file.isFile()) {
@@ -116,7 +107,6 @@ public abstract class StaticCheckTask extends DefaultTask {
         }
     }
 
-    /** Module folders such as fabric/v4325 that have sources, sorted by loader then data version. */
     protected List<File> modules(String... loaders) {
         var modules = new ArrayList<File>();
         for (var loader : loaders) {
@@ -134,7 +124,6 @@ public abstract class StaticCheckTask extends DefaultTask {
         return Integer.parseInt(module.getName().substring(1));
     }
 
-    /** Loom's named (merged) Minecraft jar for a version, if it is cached. */
     protected File cachedMinecraftJar(String version) {
         var maven = new File(root(), ".gradle/loom-cache/minecraftMaven/net/minecraft");
         var artifacts = maven.listFiles(File::isDirectory);
@@ -159,7 +148,6 @@ public abstract class StaticCheckTask extends DefaultTask {
         return null;
     }
 
-    /** A key from the module's gradle.properties, or null. */
     protected static String property(File module, String key) {
         var file = new File(module, "gradle.properties");
         if (!file.isFile()) {

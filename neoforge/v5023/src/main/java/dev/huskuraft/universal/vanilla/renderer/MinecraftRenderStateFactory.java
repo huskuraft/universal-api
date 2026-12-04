@@ -32,9 +32,7 @@ import net.minecraft.resources.Identifier;
  *       ({@code DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH}) rather than pipeline state.</li>
  * </ul>
  * {@code TexturingState}'s setup/clear callbacks are likewise gone; the closest analogue is a
- * {@link TextureTransform} matrix, so the builder's default transform is left in place. The one
- * thing those callbacks were used for, a tint uniform, is read off them once by
- * {@link MinecraftRenderLayer#captureTint} and applied as vertex colour instead.
+ * {@link TextureTransform} matrix, so the builder's default transform is left in place.
  */
 @AutoService(RenderStateFactory.class)
 public final class MinecraftRenderStateFactory implements RenderStateFactory {
@@ -81,9 +79,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
         if (sortOnUpload) {
             setup.sortOnUpload();
         }
-        // 26.3 dropped OutputTarget: the outline target is now chosen by the outline property,
-        // and the translucent/particles/weather/item-entity targets were folded into the main
-        // target (order-independent transparency replaced them), so those all draw there.
+        // 26.3 dropped OutputTarget: outline layers use the outline flag, the rest draw to the main target
         if (state.outputState().target() == OutputTarget.OUTLINE) {
             setup.setOutline(RenderSetup.OutlineProperty.IS_OUTLINE);
         } else if (state.affectOutline()) {

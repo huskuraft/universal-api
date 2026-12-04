@@ -76,8 +76,7 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
 
     @Override
     public void drop(ItemStack itemStack, boolean dropAround, boolean includeThrowerName) {
-        // 26.3's drop() lost the scatter flag and now swings the arm on the server as well, so this
-        // spells out what drop(stack, dropAround, includeThrowerName) did up to 26.2.
+        // 26.3's drop() lost the scatter flag and swings on the server, so this is 26.2's drop()
         var minecraftItemStack = itemStack.<net.minecraft.world.item.ItemStack>reference();
         if (minecraftItemStack.isEmpty()) {
             return;
@@ -109,7 +108,7 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
 
     @Override
     public void swing(InteractionHand hand) {
-        // 26.3 swings take an explicit animation; use the held item's, as vanilla interactions do.
+        // 26.3 swings take an explicit animation, the held item's as vanilla's do
         var minecraftHand = MinecraftConvertor.toPlatformInteractionHand(hand);
         refs.swing(minecraftHand, refs.getItemInHand(minecraftHand).getInteractAnimation(), false);
     }
@@ -141,8 +140,7 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
         if (interaction == null || interaction instanceof BlockInteraction) {
             return (BlockInteraction) interaction;
         }
-        // Vanilla's pick only hits blocks, but mods can make it return an entity (effortless #233).
-        // Report a block miss at that point instead, facing back to the eye as vanilla's misses do.
+        // mods can make the pick hit an entity (effortless #233): report a block miss there
         var position = interaction.getPosition();
         var eye = getEyePosition();
         var facing = dev.huskuraft.universal.api.core.Direction.getNearest(eye.x() - position.x(), eye.y() - position.y(), eye.z() - position.z());

@@ -22,16 +22,7 @@ import org.objectweb.asm.Opcodes;
 
 import com.google.gson.JsonParser;
 
-/**
- * Every Fabric mixin must find what it names in every Minecraft version its module claims
- * ({@code minecraft_version_list}): the target class, the injected method, the call or field an
- * {@code @At} targets inside it, {@code @Shadow} members and {@code @Accessor}/{@code @Invoker}
- * targets. A miss only shows at launch, as a crash, on exactly the version that lacks it.
- *
- * <p>Checked against the named Minecraft jars Loom has cached under
- * {@code .gradle/loom-cache/minecraftMaven}; a claimed version with no cached jar is noted as
- * unchecked (compile the module once with {@code -Pminecraft_version=<version>} to cache it).
- */
+// a missing target only shows as a crash at launch, on that version
 public abstract class MixinCheckTask extends StaticCheckTask {
 
     private static final String INJECTORS = "Inject|Redirect|ModifyArg|ModifyArgs|ModifyVariable|ModifyConstant|WrapOperation|WrapWithCondition|ModifyExpressionValue|ModifyReturnValue";
@@ -42,7 +33,6 @@ public abstract class MixinCheckTask extends StaticCheckTask {
     record ClassInfo(String superName, List<String> interfaces, Map<String, List<Method>> methods, Set<String> fields) {
     }
 
-    /** A named Minecraft jar, read class by class on demand. */
     static final class Jar implements AutoCloseable {
 
         private final ZipFile zip;
@@ -104,7 +94,6 @@ public abstract class MixinCheckTask extends StaticCheckTask {
             }
         }
 
-        /** The class and its supertypes inside this jar, nearest first. */
         List<ClassInfo> hierarchy(String className) {
             var result = new ArrayList<ClassInfo>();
             var pending = new ArrayList<String>(List.of(className.replace('.', '/')));
@@ -348,7 +337,6 @@ public abstract class MixinCheckTask extends StaticCheckTask {
         return imports;
     }
 
-    /** "Outer.Inner" with Outer imported becomes "pkg.Outer$Inner". */
     private static String qualify(Map<String, String> imports, String name) {
         var head = name.split("\\.")[0];
         if (imports.containsKey(head)) {

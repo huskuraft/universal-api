@@ -71,8 +71,7 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
     @SubscribeEvent
     public void onRenderLevelStage(RenderWorldLastEvent event) {
         getRenderWorldEvent().invoker().onRenderWorld(new MinecraftRenderer(event.getMatrixStack()), event.getPartialTicks());
-        // RenderWorldLastEvent fires after vanilla's last flush of the frame, so whatever layer was drawn last
-        // would wait in the buffer for the next frame and be drawn with its state, i.e. lost.
+        // fires after vanilla's last flush of the frame, so flush what was drawn here
         Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
     }
 

@@ -43,7 +43,7 @@ public class MinecraftRenderer extends Renderer {
         this(minecraftMatrixStack, false);
     }
 
-    /** {@code world} for the world render event: text there is flipped, see {@link #textPose()}. */
+    // world: text there is flipped, see textPose()
     public MinecraftRenderer(PoseStack minecraftMatrixStack, boolean world) {
         this.minecraftClient = Minecraft.getInstance();
         this.minecraftMatrixStack = minecraftMatrixStack;
@@ -85,14 +85,7 @@ public class MinecraftRenderer extends Renderer {
 ////        RenderSystem.enableDepthTest();
     }
 
-    /**
-     * The pose world text is drawn with. Since 1.21 vanilla turns text to the camera as
-     * {@code rotation * scale(s, -s, s)} (name tags); with the API's pre-1.21 camera
-     * ({@link MinecraftCamera#rotation}) that is a caller's usual {@code rotation * scale(-s, -s, s)}
-     * with the z axis flipped. Flat text lands in the same place either way, but from 1.21.2 the
-     * text background is drawn on the side of the glyphs that only works with vanilla's z, so z is
-     * flipped back here; otherwise the background covers the text. (1.21.1 still works unflipped.)
-     */
+    // vanilla's 1.21+ world text is the API's camera pose with z flipped; from 1.21.2 its background needs that z
     private Matrix4f textPose() {
         var pose = minecraftMatrixStack.last().pose();
         // GUI text keeps its z: there vanilla lifts the glyphs above their shadow along +z.

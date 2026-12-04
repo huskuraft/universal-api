@@ -12,12 +12,10 @@ import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.contents.TranslatableContents;
 
-/**
- * The calls the visual test needs that the common API does not offer, for Minecraft 26.2+, where the screen, overlay and HUD moved onto {@code Minecraft#gui}.
- */
+// 26.2+, where the screen, overlay and HUD moved onto Minecraft#gui
 public final class VisualTestHooks {
 
-    /** Confirmations on the way into a world that only ever lead into it. */
+    // confirmations on the way into a world that only ever lead into it
     private static final java.util.Set<String> PROCEED_PROMPTS = java.util.Set.of("upgradeWorld.done", "selectWorld.warning.lowDiskSpace.title", "selectWorld.backupQuestion.experimental");
 
     private VisualTestHooks() {
@@ -27,13 +25,11 @@ public final class VisualTestHooks {
         return Minecraft.getInstance();
     }
 
-    /** The singleplayer world's server, for checks that must run where the world is authoritative. */
     public static @Nullable dev.huskuraft.universal.api.platform.Server server() {
         var server = minecraft().getSingleplayerServer();
         return server == null ? null : new dev.huskuraft.universal.vanilla.core.MinecraftServer(server);
     }
 
-    /** Whether the resource loading overlay is still up. */
     public static boolean isLoading() {
         return minecraft().gui.overlay() != null;
     }
@@ -47,10 +43,7 @@ public final class VisualTestHooks {
         minecraft().createWorldOpenFlows().openWorld(name, onCancel);
     }
 
-    /**
-     * Answers the "back up this world first?" prompt with "load without backup", if it is showing.
-     * Only the run's own copy of the template is involved, so there is nothing to back up.
-     */
+    // "load without backup": only the run's own copy of the template is involved
     public static boolean answerPrompt() {
         // 26.1+ follows the file upgrade with "World upgraded, join now?".
         if (minecraft().gui.screen() instanceof ConfirmScreen confirm
@@ -89,13 +82,11 @@ public final class VisualTestHooks {
         throw new UnsupportedOperationException("The template world is only created on 1.17.1, which every later version can open");
     }
 
-    /** Runs {@code command} on the integrated server, with full permissions. */
     public static void runCommand(String command) {
         var server = minecraft().getSingleplayerServer();
         server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
     }
 
-    /** Lets go of the mouse, so moving it cannot turn the camera during a run. */
     public static void releaseMouse() {
         minecraft().mouseHandler.releaseMouse();
     }
@@ -106,7 +97,6 @@ public final class VisualTestHooks {
         }
     }
 
-    /** Saves the last frame as {@code workDir/screenshots/fileName}; {@code done} gets the chat message. */
     public static void screenshot(File workDir, String fileName, Consumer<String> done) {
         Screenshot.grab(workDir, fileName, minecraft().gameRenderer.mainRenderTarget(), 1, message -> done.accept(message.getString()));
     }

@@ -63,15 +63,7 @@ public final class MinecraftBufferSource implements BufferSource {
         }));
     }
 
-    /**
-     * {@link SubmitNodeCollector#submitCustomGeometry}, except that blended geometry never lands in
-     * the order-independent transparency phase.
-     *
-     * <p>With 26.3's "improved transparency" on, every blended custom geometry submit goes to the
-     * OIT phase, which throws for a render type without OIT pipelines, and the API's render layers
-     * have none. Those submits go to the solid phase instead: it draws after opaque terrain and
-     * before translucent terrain, the same place the classic translucent phase draws them.
-     */
+    // 26.3's improved transparency sends blended submits to OIT, which throws for these layers
     static void submitCustomGeometry(SubmitNodeCollector collector, PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer renderer) {
         if (renderType.hasBlending()
                 && !renderType.isOutline()

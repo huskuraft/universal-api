@@ -43,15 +43,8 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         updateTextInput();
     }
 
-    /**
-     * SDL3 only emits text events while text input is started, and Minecraft starts it when one
-     * of its own EditBoxes gains focus. The proxied widgets are invisible to Minecraft, so follow
-     * their focus the same way: on while an API EditBox can take input, off otherwise.
-     *
-     * <p>Never simply on for the screen's lifetime. On macOS, starting text input attaches a text
-     * view to the window's GL view, and that presents one black frame, so every screen flashed
-     * black when it opened.
-     */
+    // SDL3 sends text only while text input is on, which vanilla ties to EditBox focus
+    // never on for the screen's lifetime: on macOS starting it shows one black frame
     private void updateTextInput() {
         Widget focused = proxy;
         while (focused instanceof ContainerWidget container && container.getFocused() != null) {
@@ -84,7 +77,7 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         var renderer = new MinecraftRenderer(minecraftRenderer);
         proxy.render(renderer, i, j, f);
         proxy.renderOverlay(renderer, i, j, f);
-        // Catches focus that the screen's own code moved, outside any input event.
+        // focus the screen's own code moved
         updateTextInput();
     }
 
@@ -98,7 +91,7 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         proxy.onMouseMoved(d, e);
     }
 
-    // Buttons and keys arrive as SDL values since 26.3; the proxied screen expects GLFW ones.
+    // SDL values since 26.3; the proxied screen expects GLFW ones
 
     @Override
     public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
@@ -122,7 +115,7 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         return proxy.onMouseScrolled(d, e, f, g);
     }
 
-    // KeyEvent#key() is the SDL scancode; it doubles as the platform scancode argument.
+    // KeyEvent#key() is the SDL scancode
 
     @Override
     public boolean keyPressed(KeyEvent keyEvent) {

@@ -15,10 +15,10 @@ class UniversalForgePlugin implements Plugin<Project> {
      */
     static final int OFFICIAL_AT_RUNTIME_DATA_VERSION = 3837 // 1.20.5
 
-    /** First data version (1.20.2) whose Forge dev runs need classes and resources in one folder. */
+    // 1.20.2: Forge dev runs need classes and resources in one folder
     static final int MERGED_OUTPUT_DATA_VERSION = 3578
 
-    /** First data version (1.20.3) whose Forge dev runs start from ForgeBootstrap and the plain classpath. */
+    // 1.20.3: Forge dev runs start from ForgeBootstrap
     static final int FORGE_BOOTSTRAP_DATA_VERSION = 3698
 
     /** First data version whose Minecraft pins an LWJGL new enough to carry macOS arm64 natives. */
@@ -95,19 +95,13 @@ class UniversalForgePlugin implements Plugin<Project> {
             }
         }
 
-        // Forge up to 1.20.1 is told which folders form a dev mod by MOD_CLASSES from its runs.json.
-        // 1.20.2's runs.json dropped it (see below), and 1.20.3+ (ForgeBootstrap) makes every
-        // classpath folder a module of its own, so build/classes and build/resources split the mod
-        // in two ("constructed 0 mods"). Forge's MDK compiles both into one folder for the same
-        // reason; the jars are unchanged, they package the source set's output either way.
+        // 1.20.3+ makes each classpath folder its own module, which splits the mod in two
         if (dataVersion >= MERGED_OUTPUT_DATA_VERSION) {
             def output = project.layout.buildDirectory.dir('sourceSets/main').get().asFile
             project.sourceSets.main.output.resourcesDir = output
             project.sourceSets.main.java.destinationDirectory.set(output)
             if (dataVersion < FORGE_BOOTSTRAP_DATA_VERSION) {
-                // 1.20.2's loader still reads MOD_CLASSES (modid%%path), but its runs.json, unlike
-                // 1.20.1's, no longer sets it, so ForgeGradle passes nothing and the mod is never
-                // found. Set it on the run tasks directly.
+                // 1.20.2's loader still reads MOD_CLASSES, but its runs.json no longer sets it
                 project.tasks.withType(org.gradle.api.tasks.JavaExec).matching { it.name ==~ /run[A-Z]\w*/ }.configureEach {
                     environment('MOD_CLASSES', "${project.mod_id}%%${output.absolutePath}")
                 }
@@ -115,9 +109,7 @@ class UniversalForgePlugin implements Plugin<Project> {
         }
 
         if (VisualTestSupport.isEnabled(project)) {
-            // ForgeGradle 7 takes a run's launch configuration from Forge's runs.json by the run's
-            // name, so a run called anything but 'client' has no main class and cannot start.
-            // Visual test mode reconfigures 'client' itself instead, and 'runVisualTest' runs it.
+            // ForgeGradle 7 finds launch settings by run name, so only 'client' can start
             def runDir = project.file('run-visual')
             project.minecraft.runs.named('client') {
                 workingDir.set(runDir)
@@ -210,12 +202,7 @@ class UniversalForgePlugin implements Plugin<Project> {
                 dependsOn extractNatives
             }
 
-            // Every LWJGL with arm64 natives bundles GLFW 3.4, which reports glfwSetWindowIcon as
-            // GLFW error 65548 ("Regular windows do not have icons on macOS"). Minecraft below
-            // 1.19 sets the icon while its window-creation error handler is installed, so the
-            // window never opens. GLFW 3.3 would ignore the call, but these LWJGL versions require
-            // 3.4 functions. 'universal.glfwLibrary' points LWJGL at a GLFW 3.4 build whose macOS
-            // icon function is a no-op instead (Prism Launcher's "use system GLFW").
+            // arm64 LWJGL bundles GLFW 3.4, whose window icon error stops Minecraft below 1.19 (see AGENTS.md)
             def glfwLibrary = project.findProperty('universal.glfwLibrary')
             if (glfwLibrary) {
                 project.minecraft.runs.configureEach {

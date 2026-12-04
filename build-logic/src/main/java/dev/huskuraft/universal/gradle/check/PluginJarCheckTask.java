@@ -6,12 +6,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.zip.ZipFile;
 
-/**
- * The integration bridges under {@code plugins/} compile against stub copies of FTB Chunks' and
- * Open Parties and Claims' APIs ({@code src/stub/java}). Those stubs throw on every call, so one
- * that reached a published jar would shadow the real mod and break the integration. No jar built
- * from {@code plugins/} may contain {@code dev/ftb/} or {@code xaero/} classes.
- */
+// the stubs throw on every call, so a shipped one would break the real mod
 public abstract class PluginJarCheckTask extends StaticCheckTask {
 
     private static final List<String> FORBIDDEN = List.of("dev/ftb/", "xaero/");

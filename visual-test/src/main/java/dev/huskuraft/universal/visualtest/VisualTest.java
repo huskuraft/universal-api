@@ -8,10 +8,6 @@ import dev.huskuraft.universal.api.platform.Entrance;
 import dev.huskuraft.universal.api.platform.PlatformLoader;
 import dev.huskuraft.universal.api.platform.ServerManager;
 
-/**
- * The common entrance of the visual test harness. The loaders require one; the harness itself
- * only runs on the client, in {@link VisualTestClient}.
- */
 @AutoService(Entrance.class)
 public final class VisualTest implements Entrance {
 

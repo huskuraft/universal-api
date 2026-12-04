@@ -134,12 +134,7 @@ public class MinecraftRenderer extends Renderer {
         }
     }
 
-    /**
-     * Where the text ends, which is what {@code renderText} has always returned: up to 1.21.5 it
-     * passed on {@code Font#drawInBatch}'s {@code (int) endX + (shadow ? 1 : 0)}. 1.21.6 made that
-     * method void, and returning the bare width put the API's {@code EditBox} text after the cursor
-     * at the left edge, on top of the text before it.
-     */
+    // where the text ends, as Font#drawInBatch returned up to 1.21.5
     private static int endX(Font font, Component text, int x, boolean shadow) {
         return x + font.width(text) + (shadow ? 1 : 0);
     }
@@ -153,11 +148,9 @@ public class MinecraftRenderer extends Renderer {
             minecraftRendererProvider.text(minecraftTypeface, minecraftText, x, y, color, shadow);
             return endX(minecraftTypeface, minecraftText, x, shadow);
         }
-        // 26.3 routes SEE_THROUGH text into its own pass, drawn after translucent geometry
-        // without depth, so the plain collector call keeps it on top.
+        // 26.3 draws SEE_THROUGH text in its own pass, after translucent geometry
         minecraftMatrixStack.pushPose();
-        // Vanilla's 1.21.2+ world text is the API's camera-facing pose with z flipped (see
-        // MinecraftCamera#rotation); only that way does its background sit behind the glyphs.
+        // vanilla's 1.21.2+ world text is the API's camera pose with z flipped (see MinecraftCamera#rotation)
         minecraftMatrixStack.scale(1.0F, 1.0F, -1.0F);
         minecraftSubmitNodeCollector.submitText(
                 minecraftMatrixStack,

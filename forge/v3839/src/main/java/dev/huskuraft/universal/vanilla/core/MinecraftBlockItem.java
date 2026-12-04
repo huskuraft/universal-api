@@ -54,8 +54,7 @@ public record MinecraftBlockItem(net.minecraft.world.item.BlockItem refs) implem
         var position = MinecraftConvertor.toPlatformBlockPosition(blockPosition);
         var stack = (net.minecraft.world.item.ItemStack) itemStack.reference();
         var updated = net.minecraft.world.item.BlockItem.updateCustomBlockEntityTag(level, player == null ? null : (net.minecraft.world.entity.player.Player) player.reference(), position, stack);
-        // BlockItem#updateBlockEntityComponents, private: the item's components (a shulker box's
-        // contents, banner patterns) live outside its block entity data since 1.20.5.
+        // BlockItem#updateBlockEntityComponents is private; components live outside block entity data
         var blockEntity = level.getBlockEntity(position);
         if (blockEntity != null) {
             blockEntity.applyComponentsFromItemStack(stack);

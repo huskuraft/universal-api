@@ -7,10 +7,7 @@ import java.util.List;
 import dev.huskuraft.universal.api.text.Style;
 import dev.huskuraft.universal.api.text.Text;
 
-/**
- * A {@link Text} with Minecraft's semantics where they matter: {@link #getString()} includes the
- * siblings' text, as {@code Component#getString} does.
- */
+// getString includes the siblings, as Component#getString does
 public record FakeText(String contents, Style style, List<Text> siblings) implements Text {
 
     public FakeText(String contents) {

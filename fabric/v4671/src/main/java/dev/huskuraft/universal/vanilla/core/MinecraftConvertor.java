@@ -149,8 +149,7 @@ public final class MinecraftConvertor {
         return switch (interactionHand) {
             case MAIN_HAND -> InteractionHand.MAIN;
             case OFF_HAND -> InteractionHand.OFF;
-            // NeoForge lets mods extend enums, and a hand added that way has no API counterpart
-            // (effortless #269); callers leave such input to vanilla.
+            // a hand another mod added has no API counterpart (effortless #269)
             default -> null;
         };
     }
@@ -226,7 +225,7 @@ public final class MinecraftConvertor {
     public static com.mojang.blaze3d.vertex.VertexFormat.Mode toPlatformVertexFormatMode(VertexFormat.Mode mode) {
         return switch (mode) {
             case LINES -> com.mojang.blaze3d.vertex.VertexFormat.Mode.LINES;
-            // Minecraft 1.21.11 dropped the LINE_STRIP mode; there is no faithful equivalent.
+            // 1.21.11 dropped LINE_STRIP
             case LINE_STRIP -> throw new UnsupportedOperationException("LINE_STRIP is not supported since Minecraft 1.21.11");
             case DEBUG_LINES -> com.mojang.blaze3d.vertex.VertexFormat.Mode.DEBUG_LINES;
             case DEBUG_LINE_STRIP -> com.mojang.blaze3d.vertex.VertexFormat.Mode.DEBUG_LINE_STRIP;

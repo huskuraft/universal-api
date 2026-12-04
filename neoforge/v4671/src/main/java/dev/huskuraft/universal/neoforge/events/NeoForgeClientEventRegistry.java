@@ -70,7 +70,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
         getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.START);
     }
 
-    /** NeoForge splits the tick into two events; without this one, ClientTick.Phase.END never fired. */
+    // without Post, ClientTick.Phase.END never fired
     @SubscribeEvent
     public void onClientTickEnd(ClientTickEvent.Post event) {
         getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), ClientTick.Phase.END);

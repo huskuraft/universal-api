@@ -14,15 +14,8 @@ public record MinecraftCamera(
         return MinecraftConvertor.fromPlatformVector3d(refs.position());
     }
 
-    /**
-     * The camera orientation as Minecraft had it before 1.21.
-     *
-     * <p>1.21 builds {@code Camera#rotation} as {@code rotationYXZ(PI - yaw, -pitch, 0)} instead of
-     * {@code rotationYXZ(-yaw, pitch, 0)}: the same view turned 180 degrees about its own Y axis.
-     * Passed through, anything a consumer turns towards the camera with it (effortless's labels)
-     * faces away from it from 1.21 on, and culled text simply disappears. Undoing the turn keeps
-     * the API's camera the same on every version.
-     */
+    // the pre-1.21 orientation: 1.21 turned rotation 180 degrees about its own Y axis,
+    // so anything turned towards the camera faced away and culled text vanished
     @Override
     public Quaternionf rotation() {
         return MinecraftConvertor.fromPlatformQuaternion(new org.joml.Quaternionf(refs.rotation()).rotateY((float) Math.PI));

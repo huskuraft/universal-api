@@ -20,10 +20,7 @@ import dev.huskuraft.universal.api.tag.InputStreamTagReader;
 import dev.huskuraft.universal.api.tag.OutputStreamTagWriter;
 import dev.huskuraft.universal.api.text.Text;
 
-/**
- * The tests' {@link ContentFactory}: text only. Its package carries no loader marker, so
- * {@code PlatformLoader} accepts it like a vanilla implementation.
- */
+// no loader marker in its package, so PlatformLoader takes it as vanilla
 @AutoService(ContentFactory.class)
 public final class FakeContentFactory implements ContentFactory {
 

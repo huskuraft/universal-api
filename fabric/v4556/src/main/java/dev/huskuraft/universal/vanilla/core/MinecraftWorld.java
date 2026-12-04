@@ -40,7 +40,7 @@ public record MinecraftWorld(Level refs) implements World {
         return MinecraftBlockEntity.ofNullable(refs.getBlockEntity(MinecraftConvertor.toPlatformBlockPosition(blockPosition)));
     }
 
-    /** Data components refer to registries (enchantments, banner patterns), so they go through this world's. */
+    // components refer to this world's registries
     private net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> itemStackOps() {
         return refs.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
     }
@@ -64,10 +64,7 @@ public record MinecraftWorld(Level refs) implements World {
         return net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
     }
 
-    /**
-     * The stack tag in this game's format, without its data version: upgraded by vanilla's data
-     * fixer if an older Minecraft saved it, null if a newer one did or the fixer fails.
-     */
+    // upgraded by vanilla's data fixer if older, null if newer or the fixer fails
     private net.minecraft.nbt.CompoundTag upgradeItemStackTag(dev.huskuraft.universal.api.tag.RecordTag recordTag) {
         if (!canLoadItemStack(recordTag)) {
             return null;

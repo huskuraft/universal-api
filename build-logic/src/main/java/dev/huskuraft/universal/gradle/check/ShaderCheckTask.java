@@ -14,18 +14,10 @@ import java.util.regex.Pattern;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-/**
- * Every uniform and sampler a shader's GLSL actually uses must be declared to Minecraft, or it is
- * never bound: the GLSL reads texture unit 0 or a zero uniform and draws wrong without an error.
- *
- * <p>Up to 1.21.4 a shader is declared by its {@code shaders/core/*.json}; from 1.21.5 by the
- * {@code Shader} definitions in common's {@code Shaders.java}, which every pipeline module turns
- * into a render pipeline. Those definitions are checked against each pipeline module's GLSL, for
- * samplers and for the vertex inputs their vertex format provides.
- */
+// an undeclared sampler or uniform is never bound and draws wrong without an error
 public abstract class ShaderCheckTask extends StaticCheckTask {
 
-    /** 1.21.5: shaders are built into render pipelines from Shaders.java; JSON programs before. */
+    // 1.21.5: pipelines from Shaders.java, JSON programs before
     private static final int PIPELINE_DATA_VERSION = 4325;
 
     private static final Pattern UNIFORM = Pattern.compile("^\\s*(?:layout\\s*\\([^)]*\\)\\s*)?uniform\\s+(\\w+)\\s+(\\w+)", Pattern.MULTILINE);
@@ -33,7 +25,7 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
     private static final Pattern INPUT = Pattern.compile("^\\s*(?:layout\\s*\\([^)]*\\)\\s*)?in\\s+\\w+\\s+(\\w+)\\s*;", Pattern.MULTILINE);
     private static final Pattern SHADER = Pattern.compile("public\\s+static\\s+(?:final\\s+)?Shader\\s+(\\w+)\\s*=\\s*Shader\\.builder\\(\\)(.*?)\\.build\\(\\);", Pattern.DOTALL);
 
-    /** Minecraft's DefaultVertexFormat element names, which are the vertex shader input names. */
+    // DefaultVertexFormat element names
     private static final Map<String, List<String>> VERTEX_FORMATS = Map.ofEntries(
             Map.entry("BLOCK", List.of("Position", "Color", "UV0", "UV2", "Normal")),
             Map.entry("NEW_ENTITY", List.of("Position", "Color", "UV0", "UV1", "UV2", "Normal")),
@@ -66,8 +58,7 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
                     checkJson(module, json);
                 }
             } else {
-                // Decided by version, not by what files exist: pipeline modules may still carry
-                // the JSON programs of the module they were copied from, which nothing reads.
+                // by version: pipeline modules may carry unused JSON programs
                 if (jsons != null && jsons.length > 0) {
                     note(relative(core) + ": " + jsons.length + " JSON shader program(s) unused since 1.21.5");
                 }
@@ -168,7 +159,7 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
         if (data.has("attributes") && dataVersion(module) < 4082) {
             var attributes = new HashSet<String>();
             data.getAsJsonArray("attributes").forEach(element -> attributes.add(element.getAsString()));
-            // Position is implied by every legacy shader program.
+            // every legacy shader program has Position
             attributes.add("Position");
             var inputs = new TreeSet<>(vsh.inputs());
             inputs.removeAll(attributes);
@@ -178,7 +169,6 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
         }
     }
 
-    /** "universal:core/block" and plain "block" both name a file under shaders/ or shaders/core/. */
     private static File locate(File shaders, String name, String extension) {
         var path = name.contains(":") ? name.substring(name.indexOf(':') + 1) : name;
         var direct = new File(shaders, path + extension);
@@ -222,7 +212,6 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
         return new Glsl(uniforms, samplers, inputs);
     }
 
-    /** The names, among the declared ones, that the file's code (not its declarations) mentions. */
     private static Set<String> used(File file, Set<String> names) {
         var body = read(file).replaceAll("(?m)^\\s*(?:layout\\s*\\([^)]*\\)\\s*)?uniform\\s+.*$", "");
         var used = new LinkedHashMap<String, Boolean>();

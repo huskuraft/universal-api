@@ -121,24 +121,12 @@ public class MinecraftRenderer extends Renderer {
         }
     }
 
-    /**
-     * Where the text ends, which is what {@code renderText} has always returned: up to 1.21.5 it
-     * passed on {@code Font#drawInBatch}'s {@code (int) endX + (shadow ? 1 : 0)}. 1.21.6 made that
-     * method void, and returning the bare width put the API's {@code EditBox} text after the cursor
-     * at the left edge, on top of the text before it.
-     */
+    // where the text ends, as Font#drawInBatch returned up to 1.21.5
     private static int endX(Font font, Component text, int x, boolean shadow) {
         return x + font.width(text) + (shadow ? 1 : 0);
     }
 
-    /**
-     * The pose world text is drawn with. Since 1.21 vanilla turns text to the camera as
-     * {@code rotation * scale(s, -s, s)} (name tags); with the API's pre-1.21 camera
-     * ({@link MinecraftCamera#rotation}) that is a caller's usual {@code rotation * scale(-s, -s, s)}
-     * with the z axis flipped. Flat text lands in the same place either way, but from 1.21.2 the
-     * text background is drawn on the side of the glyphs that only works with vanilla's z, so z is
-     * flipped back here; otherwise the background covers the text. (1.21.1 still works unflipped.)
-     */
+    // vanilla's 1.21+ world text is the API's camera pose with z flipped; from 1.21.2 its background needs that z
     private Matrix4f textPose() {
         return new Matrix4f(minecraftMatrixStack.last().pose()).scale(1.0F, 1.0F, -1.0F);
     }

@@ -8,10 +8,6 @@ import dev.huskuraft.universal.api.math.Vector3d;
 import dev.huskuraft.universal.api.renderer.LightTexture;
 import dev.huskuraft.universal.api.renderer.Renderer;
 
-/**
- * The world scenes. The camera looks north from (0.5, 101.62, 0.5); everything sits around
- * z = -6, about six blocks in front of it.
- */
 public final class WorldScenes {
 
     public static final int WHITE = 0xFFFFFFFF;
@@ -25,12 +21,7 @@ public final class WorldScenes {
         return List.of(new Blocks(), new Shapes(), new Labels());
     }
 
-    /**
-     * Block previews through the tinted layer: opaque, cutout, translucent and biome-tinted
-     * models, each in the three colours effortless uses (place, break, interact). The poppy is
-     * crossed transparent planes on every version (the torch only until 1.21.2), which only render
-     * whole if transparent texels write no depth.
-     */
+    // the poppy (and the torch up to 1.21.1) only renders whole if transparent texels write no depth
     static final class Blocks implements WorldScene {
 
         @Override
@@ -51,7 +42,6 @@ public final class WorldScenes {
         }
     }
 
-    /** Translucent planes, solid outline edges and textured translucent faces. */
     static final class Shapes implements WorldScene {
 
         @Override
@@ -71,7 +61,6 @@ public final class WorldScenes {
         }
     }
 
-    /** Camera-facing labels, plain and see-through, in front of and inside a block preview. */
     static final class Labels implements WorldScene {
 
         @Override

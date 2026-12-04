@@ -20,12 +20,7 @@ import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 
-/**
- * The calls the visual test needs that the common API does not offer, for Minecraft 1.17.1.
- *
- * <p>1.17.1 is also the only version that can create the template world ({@link #createWorld}):
- * worlds only upgrade forward, so a world saved here opens on every later version.
- */
+// 1.17.1, the only version that can create the template world: worlds only upgrade
 public final class VisualTestHooks {
 
     private VisualTestHooks() {
@@ -35,13 +30,11 @@ public final class VisualTestHooks {
         return Minecraft.getInstance();
     }
 
-    /** The singleplayer world's server, for checks that must run where the world is authoritative. */
     public static @Nullable dev.huskuraft.universal.api.platform.Server server() {
         var server = minecraft().getSingleplayerServer();
         return server == null ? null : new dev.huskuraft.universal.vanilla.core.MinecraftServer(server);
     }
 
-    /** Whether the resource loading overlay is still up. */
     public static boolean isLoading() {
         return minecraft().getOverlay() != null;
     }
@@ -55,10 +48,7 @@ public final class VisualTestHooks {
         minecraft().loadLevel(name);
     }
 
-    /**
-     * Answers the "back up this world first?" prompt with "load without backup", if it is showing.
-     * Only the run's own copy of the template is involved, so there is nothing to back up.
-     */
+    // "load without backup": only the run's own copy of the template is involved
     public static boolean answerPrompt() {
         if (!(minecraft().screen instanceof BackupConfirmScreen prompt)) {
             return false;
@@ -91,13 +81,11 @@ public final class VisualTestHooks {
         minecraft().createLevel(name, settings, registries, new WorldGenSettings(seed, false, false, dimensions));
     }
 
-    /** Runs {@code command} on the integrated server, with full permissions. */
     public static void runCommand(String command) {
         var server = minecraft().getSingleplayerServer();
         server.execute(() -> server.getCommands().performCommand(server.createCommandSourceStack(), command));
     }
 
-    /** Lets go of the mouse, so moving it cannot turn the camera during a run. */
     public static void releaseMouse() {
         minecraft().mouseHandler.releaseMouse();
     }
@@ -106,7 +94,6 @@ public final class VisualTestHooks {
         minecraft().options.hideGui = hidden;
     }
 
-    /** Saves the last frame as {@code workDir/screenshots/fileName}; {@code done} gets the chat message. */
     public static void screenshot(File workDir, String fileName, Consumer<String> done) {
         Screenshot.grab(workDir, fileName, minecraft().getMainRenderTarget(), message -> done.accept(message.getString()));
     }

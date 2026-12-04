@@ -11,10 +11,6 @@ import dev.huskuraft.universal.api.events.impl.EventRegistry;
 import dev.huskuraft.universal.api.networking.NetworkChannel;
 import dev.huskuraft.universal.api.testing.TestPlugins;
 
-/**
- * Integrations are optional: every way of not having one must read as "absent" so a consumer just
- * skips it, and never as an exception that takes the game down. See {@link Entrance#findPlugin}.
- */
 class FindPluginTest {
 
     private static final Entrance ENTRANCE = new Entrance() {
@@ -52,17 +48,12 @@ class FindPluginTest {
         assertTrue(ENTRANCE.findPlugin(TestPlugins.UnshippedPlugin.class).isEmpty());
     }
 
-    /** The bridge is there but its upstream mod is not: the case of every player without FTB Chunks / Open PAC. */
     @Test
     void pluginWithoutItsUpstreamModIsAbsent() {
         assertTrue(ENTRANCE.findPlugin(TestPlugins.UpstreamMissingPlugin.class).isEmpty());
     }
 
-    /**
-     * The first failure leaves the class unusable, and the JVM then throws a different error
-     * (NoClassDefFoundError "Could not initialize class") on every later attempt, which must read
-     * as absent just the same.
-     */
+    // later attempts throw NoClassDefFoundError instead
     @Test
     void pluginWithoutItsUpstreamModStaysAbsent() {
         for (var i = 0; i < 3; i++) {
@@ -70,11 +61,7 @@ class FindPluginTest {
         }
     }
 
-    /**
-     * Also pins the error path on a thread whose context class loader is neither Fabric's, Quilt's
-     * nor (Neo)Forge's, as here: describing that loader in the error used to throw an
-     * IllegalStateException, which findPlugin does not catch.
-     */
+    // a context class loader of no known loader used to throw here
     @Test
     void pluginThatFailsToStartIsAbsent() {
         assertTrue(ENTRANCE.findPlugin(TestPlugins.FailingPlugin.class).isEmpty());

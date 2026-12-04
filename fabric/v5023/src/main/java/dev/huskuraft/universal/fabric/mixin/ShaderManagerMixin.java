@@ -13,15 +13,8 @@ import dev.huskuraft.universal.fabric.events.common.ClientShadersEvents;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 
-/**
- * Hands the API its shaders once per resource reload. Since 26.3 {@code apply} only installs
- * pipelines compiled earlier in {@code reload} and no longer sees the resource manager, so this
- * hooks the head of {@code reload} instead.
- *
- * <p>The pipelines are deliberately not added to {@code RenderPipelines}: nothing draws with these
- * per-shader pipelines (every render layer builds its own, compiled on first use), and 26.3
- * rejects the reload outright when a required pipeline fails its stricter validation.
- */
+// 26.3's apply no longer sees the resource manager, so this hooks the head of reload
+// nothing draws with these pipelines, and 26.3 rejects a reload when one fails validation
 @Mixin(value = ShaderManager.class, priority = 1100)
 public abstract class ShaderManagerMixin {
 

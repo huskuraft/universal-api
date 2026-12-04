@@ -13,27 +13,9 @@ import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.resources.Identifier;
 
-/**
- * Builds {@link RenderType}s for Minecraft 1.21.11.
- *
- * <p>1.21.11 removed the old {@code RenderType.CompositeState} builder and its
- * {@code *StateShard} classes. Their replacement is {@link RenderSetup}, which folds most of the
- * shard state into plain flags plus a {@link com.mojang.blaze3d.pipeline.RenderPipeline}.
- *
- * <p>Two pieces of the old model have no 1.21.11 equivalent and are therefore dropped:
- * <ul>
- *   <li>{@code TextureState#mipmap} - mipmapping is a property of the sampler.</li>
- *   <li>{@code LineState#width} - line width is now a vertex attribute
- *       ({@code DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH}) rather than pipeline state.</li>
- * </ul>
- * {@code TexturingState}'s setup/clear callbacks are likewise gone; the closest analogue is a
- * {@link TextureTransform} matrix, so the builder's default transform is left in place. The one
- * thing those callbacks were used for, a tint uniform, is read off them once by
- * {@link MinecraftRenderLayer#captureTint} and applied as vertex colour instead.
- */
+// 1.21.11 replaced CompositeState with RenderSetup; mipmap, line width and texturing callbacks are gone
 @AutoService(RenderStateFactory.class)
 public final class MinecraftRenderStateFactory implements RenderStateFactory {
 

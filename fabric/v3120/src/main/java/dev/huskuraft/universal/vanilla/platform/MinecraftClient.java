@@ -113,12 +113,8 @@ public record MinecraftClient(
         return new MinecraftSoundManager(refs.getSoundManager());
     }
 
-    /*
-     * This module also serves 1.19 and 1.19.1. chatSigned/commandSigned are 1.19's chat/command
-     * (String, Component), renamed in 1.19.1: Fabric's intermediary names (method_44096/44098) and
-     * the command's SRG id (m_234148_) carried over, so those calls link on every version. Only the
-     * chat's SRG id changed (m_234125_ in 1.19, m_240287_ after), so Forge on 1.19 falls back.
-     */
+    // this module also serves 1.19, whose chat/command 1.19.1 renamed under the same ids
+    // except Forge's chat SRG id (m_234125_ in 1.19), so Forge on 1.19 falls back
 
     @Override
     public void sendChat(String chat) {
@@ -132,7 +128,7 @@ public record MinecraftClient(
         }
     }
 
-    /** 1.19's chat(String), by its SRG name in production Forge, else its Mojang name in dev. */
+    // 1.19's chat(String): SRG name in production Forge, Mojang name in dev
     private void sendChat119(String chat) {
         for (var name : List.of("m_108739_", "chat")) {
             java.lang.reflect.Method method;

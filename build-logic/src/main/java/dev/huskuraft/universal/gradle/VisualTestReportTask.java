@@ -29,16 +29,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
-/**
- * Compares every module's visual test screenshots with a reference module's and writes
- * {@code build/visual-test/report/index.html}.
- *
- * <p>Minecraft's own textures and lighting drift between versions, so whole pictures never match.
- * What must match is what the API drew: for each scene the harness shoots the same view without
- * ({@code off}) and with ({@code on}) its content, and the pixels that differ between the two, in
- * either module, are the region compared. A pixel there counts as different when a channel is off
- * by more than {@link #TOLERANCE}; the share of such pixels decides PASS, WARN or FAIL.
- */
+// compares the pixels each scene changes, between modules, see AGENTS.md
 @UntrackedTask(because = "Reads whatever the visual test runs left in build/visual-test")
 public abstract class VisualTestReportTask extends DefaultTask {
 
@@ -47,7 +38,6 @@ public abstract class VisualTestReportTask extends DefaultTask {
     static final double WARN_RATIO = 0.01;
     static final double FAIL_RATIO = 0.05;
 
-    /** Options that change the picture; the report shows them so a version that read one differently stands out. */
     static final List<String> VISUAL_OPTIONS = List.of("version", "fov", "guiScale", "renderDistance", "gamma", "graphicsMode", "graphicsPreset", "renderClouds", "ao", "biomeBlendRadius", "mipmapLevels", "vignette", "chunkSectionFadeInTime", "preferredGraphicsBackend");
 
     @Internal
@@ -56,18 +46,12 @@ public abstract class VisualTestReportTask extends DefaultTask {
     @Internal
     public abstract DirectoryProperty getReportDir();
 
-    /** {@code <loader>/v<dataVersion>}, e.g. {@code fabric/v4325}. */
     @Internal
     public abstract Property<String> getReference();
 
-    /**
-     * The modules of this build ({@code <loader>/v<dataVersion>}); results left in the directory by
-     * earlier runs of other modules are ignored. Empty reports everything found.
-     */
     @Internal
     public abstract ListProperty<String> getModules();
 
-    /** Fail the build when any scene fails, for CI. */
     @Internal
     public abstract Property<Boolean> getStrict();
 
@@ -80,7 +64,6 @@ public abstract class VisualTestReportTask extends DefaultTask {
             return result == null ? "no result" : result.get("status").getAsString();
         }
 
-        /** In-game checks: name -> {status, detail}. */
         Map<String, String[]> checks() {
             var checks = new LinkedHashMap<String, String[]>();
             if (result != null && result.has("checks")) {

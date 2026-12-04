@@ -10,19 +10,12 @@ import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.api.renderer.VertexFormat;
 import dev.huskuraft.universal.api.renderer.programs.RenderState;
 
-/**
- * The render layers the scenes draw with.
- *
- * <p>Apart from {@link #BACKDROP}, these copy effortless's layer definitions
- * ({@code BlockRenderLayers}, {@code OutlineRenderLayers}) state for state: they are the layers a
- * real consumer ships, and the ones whose ports have broken before (tint, lightmap sampler).
- */
+// copies of effortless's layers (BlockRenderLayers, OutlineRenderLayers), the ones ports have broken
 public abstract class VisualTestLayers extends RenderLayers {
 
     public static final ResourceLocation BLANK_TEXTURE = ResourceLocation.universal("textures/visual_test/blank.png");
     public static final ResourceLocation CHECKERBOARD_TEXTURE = ResourceLocation.universal("textures/visual_test/checkerboard.png");
 
-    /** Opaque, depth-writing quads that hide everything vanilla drew behind the scene. */
     public static final RenderLayer BACKDROP = RenderLayer.createComposite("visual_test_backdrop",
             VertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,
@@ -34,7 +27,7 @@ public abstract class VisualTestLayers extends RenderLayers {
                     .setCullState(RenderLayers.NO_CULL)
                     .create(false));
 
-    /** effortless {@code BlockRenderLayers.EF_PLANES}. */
+    // effortless BlockRenderLayers.EF_PLANES
     public static final RenderLayer PLANES = RenderLayer.createComposite("visual_test_planes",
             VertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,
@@ -48,7 +41,7 @@ public abstract class VisualTestLayers extends RenderLayers {
                     .setCullState(RenderLayers.NO_CULL)
                     .create(false));
 
-    /** effortless {@code OutlineRenderLayers.OUTLINE_SOLID}: the thin cuboids outlines are made of. */
+    // effortless OutlineRenderLayers.OUTLINE_SOLID
     public static final RenderLayer OUTLINE_SOLID = RenderLayer.createComposite("visual_test_outline_solid",
             VertexFormat.NEW_ENTITY,
             VertexFormat.Mode.QUADS,
@@ -63,7 +56,7 @@ public abstract class VisualTestLayers extends RenderLayers {
                     .setOverlayState(RenderLayers.OVERLAY)
                     .create(true));
 
-    /** effortless {@code OutlineRenderLayers.outlineTranslucent(texture, false)}: textured box faces. */
+    // effortless OutlineRenderLayers.outlineTranslucent(texture, false)
     public static final RenderLayer OUTLINE_TRANSLUCENT = RenderLayer.createComposite("visual_test_outline_translucent",
             VertexFormat.NEW_ENTITY,
             VertexFormat.Mode.QUADS,
@@ -83,10 +76,7 @@ public abstract class VisualTestLayers extends RenderLayers {
     private static final RenderState.ShaderState TINTED_SHADER = RenderState.ShaderState.create("visual_test_tinted", Shaders.TINTED_OUTLINE);
     private static final Map<Integer, RenderLayer> TINTED = new HashMap<>();
 
-    /**
-     * effortless {@code BlockRenderLayers.block(color)}: block previews tinted through the
-     * {@code TintColor} uniform, set from the texturing state.
-     */
+    // effortless BlockRenderLayers.block(color)
     public static RenderLayer tinted(int color) {
         return TINTED.computeIfAbsent(color, key -> {
             var texturing = RenderState.TexturingState.create("visual_test_tint_" + Integer.toHexString(color), () -> {

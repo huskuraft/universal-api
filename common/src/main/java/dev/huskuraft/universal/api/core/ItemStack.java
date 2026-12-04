@@ -72,20 +72,12 @@ public interface ItemStack extends PlatformReference {
 
     boolean isDamageableItem();
 
-    /**
-     * Whether {@code other} is the same item carrying the same data: NBT up to 1.20.4, data
-     * components from 1.20.5. The count does not matter. A filled and an empty shulker box are
-     * different; two plain stone stacks are the same.
-     */
+    // NBT up to 1.20.4, components from 1.20.5; the count does not matter
     default boolean isSameItemSameData(ItemStack other) {
         throw new UnsupportedOperationException("isSameItemSameData is not implemented for " + getClass().getName());
     }
 
-    /**
-     * Whether this stack is the right tool to get drops from the block. Asks the stack, not just
-     * its item: modded tools decide from the stack's own data (Tinkers' Construct reads its
-     * materials) through the loader's stack-aware hook, which the item-only check never reaches.
-     */
+    // asks the stack, so modded tools (Tinkers' Construct) decide from its data
     default boolean isCorrectToolForDrops(BlockState blockState) {
         return getItem().isCorrectToolForDrops(blockState);
     }

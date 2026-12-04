@@ -30,9 +30,7 @@ public class MinecraftClientContentFactory extends MinecraftContentFactory imple
         var minecraftPlayer = Minecraft.getInstance().player;
         var minecraftSearchTrees = Minecraft.getInstance().getConnection().searchTrees();
         var registryAccess = minecraftPlayer.clientLevel.registryAccess();
-        // Since 1.21 rebuilding the tabs no longer fills the search trees; the creative screen does,
-        // and only when its rebuild returns true. Taking that rebuild without filling them left the
-        // item pickers empty (effortless #211), so fill them here exactly as the screen would.
+        // since 1.21 rebuilding the tabs leaves the search trees empty (effortless #211); fill them as the creative screen does
         if (CreativeModeTabs.tryRebuildTabContents(minecraftPlayer.connection.enabledFeatures(), true, registryAccess)) {
             var itemStacks = List.copyOf(CreativeModeTabs.searchTab().getDisplayItems());
             minecraftSearchTrees.updateCreativeTooltips(registryAccess, itemStacks);

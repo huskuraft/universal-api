@@ -30,8 +30,7 @@ public class FtbChunksPluginImpl implements FtbChunksPlugin {
 
     @Override
     public FtbChunkClaimsManager getClaimManager() {
-        // FTB Chunks only has a claim manager on the server; on a client getManager() fails rather
-        // than returning null, so ask first. Claims are enforced by the server anyway.
+        // FTB Chunks only has a claim manager on the server; getManager() throws on a client
         var api = FTBChunksAPI.api();
         return api.isManagerLoaded() ? FtbChunkClaimsManagerImpl.ofNullable(api.getManager()) : null;
     }

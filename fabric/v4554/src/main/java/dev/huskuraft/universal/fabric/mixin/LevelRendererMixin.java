@@ -11,14 +11,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.huskuraft.universal.fabric.events.common.ClientRenderEvents;
 import net.minecraft.client.renderer.LevelRenderer;
 
-/**
- * Fabric API for 1.21.9 has no {@code WorldRenderEvents}; they returned in 1.21.10. This fires
- * {@link ClientRenderEvents#WORLD} where 1.21.10's fabric-rendering-v1 fires {@code AFTER_ENTITIES}:
- * in the main frame pass, right after the entity outline batch is flushed.
- *
- * <p>{@code method_62214} is the main pass lambda in {@code LevelRenderer#addMainPass}. Mojang's
- * mappings do not name it, so the intermediary name is the same in development and at runtime.
- */
+// Fabric API for 1.21.9 has no WorldRenderEvents: fires where 1.21.10's AFTER_ENTITIES does
+// method_62214 is the main pass lambda, unnamed in Mojang's mappings
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
 

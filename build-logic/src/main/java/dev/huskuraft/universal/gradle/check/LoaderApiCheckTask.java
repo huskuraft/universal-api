@@ -13,16 +13,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
 
-/**
- * A Forge or NeoForge module serves every Minecraft version in its {@code minecraft_version_list}
- * but compiles against the newest only. Every loader class it references must also exist in the
- * loader release of each older version: NeoForge 21.6, for one, had no
- * {@code ConfigureGpuDeviceEvent}, so the 1.21.8 module would have failed to load on 1.21.6.
- *
- * <p>Covers classes in the loader's own jar ({@code net.minecraftforge.*} / {@code net.neoforged.neoforge.*});
- * FML, the event bus and the SPI ship in separate artifacts and are not checked. Release jars are
- * downloaded once into {@code ~/.gradle/caches/universal-static-check}.
- */
+// modules compile against their newest loader only, so older releases are checked here
 public abstract class LoaderApiCheckTask extends StaticCheckTask {
 
     private static final Pattern IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?((?:net\\.minecraftforge|net\\.neoforged)[\\w.]*)\\s*;", Pattern.MULTILINE);
@@ -87,7 +78,7 @@ public abstract class LoaderApiCheckTask extends StaticCheckTask {
         return refs;
     }
 
-    /** Package segments are lower case; the first capitalised one is the class, later ones nest. */
+    // the first capitalised segment is the class
     private static boolean resolves(String name, Set<String> classes) {
         var parts = name.split("\\.");
         for (var i = 0; i < parts.length; i++) {
@@ -112,7 +103,6 @@ public abstract class LoaderApiCheckTask extends StaticCheckTask {
         return true;
     }
 
-    /** The newest release for a Minecraft version, preferring stable over beta. */
     private String release(boolean neoforge, String minecraft) throws Exception {
         var versions = versions(neoforge);
         String prefix;
@@ -124,14 +114,13 @@ public abstract class LoaderApiCheckTask extends StaticCheckTask {
         } else {
             prefix = minecraft + "-";
         }
-        // maven-metadata.xml is not in release order (Forge's is not), so sort by version.
+        // maven-metadata.xml is not in release order
         var matching = versions.stream().filter(version -> version.startsWith(prefix)).sorted(LoaderApiCheckTask::compareVersions).toList();
         var stable = matching.stream().filter(version -> !version.contains("-beta") && !version.contains("-alpha")).toList();
         var pick = stable.isEmpty() ? matching : stable;
         return pick.isEmpty() ? null : pick.get(pick.size() - 1);
     }
 
-    /** Numeric, part by part: 41.1.0 after 41.0.105, 21.1.10 after 21.1.9. */
     static int compareVersions(String a, String b) {
         var left = a.split("[.\\-+]");
         var right = b.split("[.\\-+]");

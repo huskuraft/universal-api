@@ -26,15 +26,7 @@ import dev.huskuraft.universal.visualtest.scene.Scene;
 import dev.huskuraft.universal.visualtest.scene.WorldScene;
 import dev.huskuraft.universal.visualtest.scene.WorldScenes;
 
-/**
- * Drives one visual test run from client ticks: wait for the title screen, open the template
- * world, shoot every scene off and on, write {@code visual-test/result.json}, quit.
- *
- * <p>In {@code bootstrap} mode (1.17.1 only) it creates the template world instead: a superflat
- * world with the player as a spectator at {@link WorldScene#CAMERA} looking north, at noon, with
- * the daylight and weather cycles off. Everything the scenes depend on lives in that world's
- * {@code level.dat}, so no later version needs code to set it up.
- */
+// drives a run from client ticks; bootstrap mode recreates the template world, see AGENTS.md
 final class VisualTestRunner {
 
     static final String WORLD = "visual-test";
@@ -51,13 +43,12 @@ final class VisualTestRunner {
     private final List<String> errors = new ArrayList<>();
     private final List<String> prompts = new ArrayList<>();
     private final List<String[]> shots = new ArrayList<>();
-    /** In-game checks: {name, PASS or FAIL, detail}. */
     private final List<String[]> checks = new ArrayList<>();
     private final long startedAt = System.currentTimeMillis();
 
     private Scene scene;
     private boolean sceneContent;
-    /** World render events since the scene was last switched; 0 means the event never fired. */
+    // 0 means the world render event never fired
     private volatile int worldRenders;
     private volatile boolean finished;
     private boolean joined;
@@ -70,7 +61,7 @@ final class VisualTestRunner {
 
     void register() {
         try {
-            // Screenshot.grab only makes the last directory of workDir/screenshots.
+            // Screenshot.grab only makes the last directory
             Files.createDirectories(output.resolve("screenshots"));
         } catch (IOException e) {
             throw new IllegalStateException("Cannot create " + output, e);
@@ -106,8 +97,7 @@ final class VisualTestRunner {
         run(() -> VisualTestHooks.openWorld(WORLD, () -> errors.add("opening " + WORLD + " was cancelled")));
         waitUntil("the template world", this::inWorld, WORLD_TIMEOUT);
         run(() -> VisualTestHooks.setHudHidden(true));
-        // Placed by command on every version, not only by the template: 26.1+ keeps player data
-        // per UUID, and a dev run gets a new UUID each launch, so the saved position is not used.
+        // 26.1+ keeps player data per UUID, and a dev run gets a new one each launch
         for (var command : placeCommands()) {
             run(() -> VisualTestHooks.runCommand(command));
             waitTicks(2);
@@ -119,11 +109,10 @@ final class VisualTestRunner {
         for (var scene : GuiScenes.all()) {
             shootScene(scene);
         }
-        // After every shot: the check places blocks, which no scene must see.
+        // after every shot: the check places blocks, which no scene must see
         checkItemData();
     }
 
-    /** {@link ItemDataCheck}: gives the player a filled shulker box, then checks on the server thread. */
     private void checkItemData() {
         for (var command : ItemDataCheck.GIVE_COMMANDS) {
             run(() -> VisualTestHooks.runCommand(command));
@@ -198,7 +187,7 @@ final class VisualTestRunner {
         waitTicks(40);
     }
 
-    /** Spectator (no gravity, no hand) at {@link WorldScene#CAMERA}, looking north, at noon, in clear weather. */
+    // spectator (no gravity, no hand) at WorldScene.CAMERA, looking north, at noon, clear weather
     private static List<String> placeCommands() {
         var camera = WorldScene.CAMERA;
         return List.of(
@@ -209,7 +198,7 @@ final class VisualTestRunner {
     }
 
     private boolean inWorld() {
-        // 26.1+ asks to back up any world saved before it; recorded, since it is a real difference.
+        // 26.1+ asks to back up any older world; recorded, since it is a real difference
         var prompt = VisualTestHooks.screenName();
         if (VisualTestHooks.answerPrompt()) {
             prompts.add(prompt);
@@ -252,7 +241,7 @@ final class VisualTestRunner {
             return;
         }
         if (joined) {
-            // A grabbed mouse turns the camera whenever it moves; the scenes need a fixed view.
+            // a grabbed mouse turns the camera whenever it moves
             VisualTestHooks.releaseMouse();
         }
         var screen = VisualTestHooks.screenName();
@@ -280,10 +269,7 @@ final class VisualTestRunner {
         VisualTestHooks.quit();
     }
 
-    // ---- steps ----------------------------------------------------------------------------------
-
     private interface Step {
-        /** Advances one tick; true when the step is complete. */
         boolean tick();
     }
 
@@ -334,8 +320,6 @@ final class VisualTestRunner {
             return false;
         });
     }
-
-    // ---- result ---------------------------------------------------------------------------------
 
     private synchronized void writeResult(String status) {
         var json = new StringBuilder("{\n");

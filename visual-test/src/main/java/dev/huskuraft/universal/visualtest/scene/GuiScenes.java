@@ -14,11 +14,7 @@ import dev.huskuraft.universal.api.platform.Entrance;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
 
-/**
- * The GUI scenes. Screens paint an opaque background over the whole window and pass a fixed,
- * off-screen mouse position down, so neither the world behind them nor the real cursor reaches
- * the picture.
- */
+// the mouse is pinned off-screen, so the real cursor never reaches the picture
 public final class GuiScenes {
 
     public static final int BACKGROUND = 0xFF20242A;
@@ -31,7 +27,6 @@ public final class GuiScenes {
         return List.of(new Widgets(), new Panel());
     }
 
-    /** Text, rectangles, items, a tooltip and the stock widgets, straight on a screen. */
     static final class Widgets implements GuiScene {
 
         @Override
@@ -45,7 +40,6 @@ public final class GuiScenes {
         }
     }
 
-    /** The panel screen: its background sprite, title and widgets inside it. */
     static final class Panel implements GuiScene {
 
         @Override
@@ -87,13 +81,12 @@ public final class GuiScenes {
 
         @Override
         public void render(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
-            // Under the screen's own translucent background (renderWidgetBackground), so what
-            // shows through it never depends on the world behind.
+            // under the screen's translucent background, so the world behind never shows
             renderer.renderRect(0, 0, getScreenWidth(), getScreenHeight(), BACKGROUND);
             super.render(renderer, NO_MOUSE, NO_MOUSE, deltaTick);
         }
 
-        /** Content goes after the background, where a real screen draws it. */
+        // content after the background, where a real screen draws it
         @Override
         public void renderWidget(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
             if (content) {

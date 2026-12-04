@@ -22,7 +22,7 @@ class BoundingBox3dTest {
         assertBox(0, 1, 2, 3, 4, 5, BoundingBox3d.of(3, 4, 5, 0, 1, 2));
     }
 
-    /** Like vanilla's AABB(Vec3, Vec3), any two opposite corners describe the same box. */
+    // like vanilla's AABB(Vec3, Vec3)
     @Test
     void ofVectorsSortsCorners() {
         assertBox(0, 0, 0, 1, 1, 1, BoundingBox3d.of(new Vector3d(1, 1, 1), new Vector3d(0, 0, 0)));

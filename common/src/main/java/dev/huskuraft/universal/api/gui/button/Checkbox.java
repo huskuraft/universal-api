@@ -31,11 +31,7 @@ public class Checkbox extends Button {
         return CHECKBOX_SIZE;
     }
 
-    /**
-     * A square box with the label beside it. Deliberately not {@code super.renderWidget}: a button
-     * stretches its background over the whole width (label included) and centres its message on
-     * it, which drew the label a second time, on top of this one.
-     */
+    // not super.renderWidget: a button would draw the label a second time
     @Override
     public void renderWidget(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
         var box = getCheckboxSize();

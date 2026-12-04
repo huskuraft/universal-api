@@ -64,7 +64,7 @@ class DirectionTest {
         }
     }
 
-    /** Minecraft's yaw: 0 is south, 90 west, 180 north, 270 (or -90) east. */
+    // Minecraft's yaw: 0 is south, 90 west, 180 north, 270 (or -90) east
     @Test
     void fromYRot() {
         assertSame(Direction.SOUTH, Direction.fromYRot(0));

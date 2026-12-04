@@ -32,9 +32,7 @@ import net.minecraft.resources.Identifier;
  *       ({@code DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH}) rather than pipeline state.</li>
  * </ul>
  * {@code TexturingState}'s setup/clear callbacks are likewise gone; the closest analogue is a
- * {@link TextureTransform} matrix, so the builder's default transform is left in place. The one
- * thing those callbacks were used for, a tint uniform, is read off them once by
- * {@link MinecraftRenderLayer#captureTint} and applied as vertex colour instead.
+ * {@link TextureTransform} matrix, so the builder's default transform is left in place.
  */
 @AutoService(RenderStateFactory.class)
 public final class MinecraftRenderStateFactory implements RenderStateFactory {

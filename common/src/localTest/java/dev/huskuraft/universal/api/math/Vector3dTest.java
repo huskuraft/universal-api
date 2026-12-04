@@ -101,7 +101,7 @@ class Vector3dTest {
         assertVector(3, 5, -2, a.getMaximum(b));
     }
 
-    /** Minecraft's yaw: 0 is south (+Z), 90 west (-X), 180 north, 270 east. */
+    // Minecraft's yaw: 0 is south (+Z), 90 west (-X), 180 north, 270 east
     @Test
     void yawFollowsMinecraft() {
         assertEquals(0, new Vector3d(0, 0, 1).toYaw(), 1e-6);
@@ -110,7 +110,7 @@ class Vector3dTest {
         assertEquals(270, new Vector3d(1, 0, 0).toYaw(), 1e-6);
     }
 
-    /** Minecraft's pitch: negative looks up. */
+    // negative pitch looks up
     @Test
     void pitchFollowsMinecraft() {
         assertEquals(-90, new Vector3d(0, 1, 0).toPitch(), 1e-6);

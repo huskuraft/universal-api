@@ -82,8 +82,7 @@ public class Shaders {
                     .withUniform("FogColor", UniformType.VEC4)
 
                     .withSampler("Sampler0")
-                    // core/block samples the lightmap; an undeclared sampler is left unbound and
-                    // reads texture unit 0 (the block atlas) on the 1.21.5+ pipeline modules.
+                    // core/block samples the lightmap; an undeclared sampler reads the block atlas
                     .withSampler("Sampler2")
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withDepthWrite(false)
@@ -112,8 +111,7 @@ public class Shaders {
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withCull(false)
 
-                    // core/lines reads Normal (the line's direction), as every lines.json declares and
-                    // vanilla's own lines use; POSITION_COLOR left it unbound.
+                    // core/lines reads Normal, as every lines.json declares
                     .withVertexFormat(VertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES)
                     .withId(ResourceLocation.universal("lines"))
                     .withShader(ResourceLocation.universal("core/lines"))
@@ -156,7 +154,6 @@ public class Shaders {
                     .withUniform("ModelOffset", UniformType.VEC3)
                     .withUniform("ColorModulator", UniformType.VEC4)
 
-                    // Additive, like vanilla's own text highlight since 1.21.6; see RenderLayers.GUI_TEXT_HIGHLIGHT.
                     .withBlend(BlendFunction.ADDITIVE)
                     .withDepthTestFunction(DepthTestFunction.GL_NEVER)
 

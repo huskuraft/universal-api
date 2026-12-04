@@ -5,23 +5,11 @@ import org.gradle.api.Project
 import org.gradle.api.tasks.Copy
 import org.gradle.api.tasks.Sync
 
-/**
- * Wires the cross-version visual test harness in {@code visual-test/} into a loader module.
- *
- * <p>The harness is spliced in as plain sources, the same way {@code universal.devMods} splices a
- * consumer in, so it never reaches a published jar. Everything it does goes through the common
- * API, except for a handful of calls with no API equivalent (open a world, take a screenshot,
- * hide the HUD), which come from {@code visual-test/versions/vNNNN}: the newest one at or below the
- * module's data version, the same convention the {@code plugins/} variants use.
- *
- * <p>It is switched on by {@code -Puniversal.visualTest[=mode]}, or by asking for any task whose
- * name contains {@code visualTest}, so {@code ./gradlew visualTest} needs no extra flag.
- */
+// splices visual-test/ into a loader module, see AGENTS.md
 class VisualTestSupport {
 
     static final String PROPERTY = 'universal.visualTest'
 
-    /** The template world every module opens, and the name it is saved under. */
     static final String WORLD = 'visual-test'
 
     static boolean isEnabled(Project project) {
@@ -31,7 +19,7 @@ class VisualTestSupport {
         return project.gradle.startParameter.taskNames.any { it.toLowerCase(Locale.ROOT).contains('visualtest') }
     }
 
-    /** {@code run} takes the screenshots; {@code bootstrap} (1.17.1 only) recreates the template world. */
+    // run takes the screenshots, bootstrap (1.17.1) recreates the template world
     static String getMode(Project project) {
         def value = project.findProperty(PROPERTY)?.toString()
         return value == null || value.isEmpty() || value == 'true' ? 'run' : value
@@ -59,10 +47,6 @@ class VisualTestSupport {
         }
     }
 
-    /**
-     * Prepares a fresh run directory before {@code runTaskName}, and copies its results to
-     * {@code build/visual-test/<loader>/vNNNN} afterwards for {@code visualTestReport}.
-     */
     static void configureRun(Project project, int dataVersion, String runTaskName, File runDir) {
         def root = getRoot(project)
         def mode = getMode(project)
@@ -102,13 +86,11 @@ class VisualTestSupport {
             task.group = 'visual test'
             task.dependsOn prepare
             task.finalizedBy(mode == 'bootstrap' ? saveTemplate : collect)
-            // A crash or timeout still leaves a result.json behind; the report shows it instead
-            // of one module stopping the whole matrix.
+            // a crash or timeout still leaves a result.json for the report
             if (task.hasProperty('ignoreExitValue')) {
                 task.ignoreExitValue = true
             }
-            // The harness quits the game itself and has its own watchdog, but neither exists when
-            // the mod fails to load: the client then sits on an error or title screen for good.
+            // the harness never starts if the mod fails to load
             task.timeout = java.time.Duration.ofMinutes(2)
         }
     }

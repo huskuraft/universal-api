@@ -140,8 +140,7 @@ public final class NetByteBuf extends WrappedByteBuf {
     }
 
     public void writeText(Text value) {
-        // Only this text's own contents: getString() includes the siblings, which follow below,
-        // so sending it would deliver their text twice.
+        // own contents only: getString() includes the siblings, which follow
         writeString(value.withSiblings(List.of()).getString());
         writeNullable(value.getStyle().color(), NetByteBuf::writeInt);
         writeNullable(value.getStyle().bold(), NetByteBuf::writeBoolean);
@@ -248,11 +247,7 @@ public final class NetByteBuf extends WrappedByteBuf {
         writeId(BlockState.REGISTRY, blockState);
     }
 
-    /**
-     * A compound tag as Minecraft's own compressed NBT. The tag codec below ({@link #readTag}) knows
-     * no byte, int or long arrays, and Minecraft stores UUIDs, player heads and much item data in
-     * them, so a block entity or item carrying one used to fail the whole packet (effortless #250).
-     */
+    // as Minecraft's NBT: the codec below has no array tags, which item data uses (effortless #250)
     public RecordTag readRecordTag() {
         var bytes = new byte[readVarInt()];
         readBytes(bytes);

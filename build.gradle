@@ -20,9 +20,7 @@ plugins {
 
 apply from: 'gradle/patch/patch.gradle'
 
-// Cross-version visual test (visual-test/): every included module that has a 'runVisualTest' run
-// shoots the same scenes, then the report compares them with the reference module. Narrow the
-// modules with universal.devVersions; the reference must be among them.
+// cross-version visual test, see AGENTS.md
 def visualTestReport = tasks.register('visualTestReport', dev.huskuraft.universal.gradle.VisualTestReportTask) {
     group = 'visual test'
     description = 'Compares the visual test screenshots of every module with the reference module.'
@@ -36,15 +34,12 @@ def visualTestReport = tasks.register('visualTestReport', dev.huskuraft.universa
 tasks.register('visualTest') {
     group = 'visual test'
     description = 'Runs the visual test on every included module, then writes the report.'
-    // tasks.names, not findByName: NeoGradle answers any unknown 'run<Name>' lookup by trying to
-    // create that run, which fails the build.
+    // tasks.names, not findByName: NeoGradle tries to create any unknown 'run<Name>'
     dependsOn { subprojects.findAll { it.tasks.names.contains('runVisualTest') }.collect { it.tasks.named('runVisualTest') } }
     finalizedBy visualTestReport
 }
 
-// Local verification, never run by CI (which runs 'build' and 'test'): none of these is attached
-// to 'check'. './gradlew verify' runs the common unit tests and every static check; the checks
-// need no running game and each writes build/static-check/<name>.txt.
+// local only, never attached to 'check' (CI runs 'build' and 'test'), see AGENTS.md
 def staticChecks = [
     checkShaders   : dev.huskuraft.universal.gradle.check.ShaderCheckTask,
     checkMixins    : dev.huskuraft.universal.gradle.check.MixinCheckTask,
@@ -61,7 +56,7 @@ staticChecks.each { name, type ->
     }
 }
 
-// Plugin modules are discovered from disk, so universal.devVersions does not narrow these.
+// plugin modules come from disk, so universal.devVersions does not narrow them
 def pluginJars = { subprojects.findAll { it.path.startsWith(':plugins:') && it.tasks.names.contains('jar') }.collect { it.tasks.named('assemble') } }
 
 tasks.named('checkPluginJars') {
@@ -91,7 +86,6 @@ tasks.register('verify') {
     group = 'verification'
     description = 'Runs the local unit tests and static checks (not part of build or CI).'
     dependsOn ':common:localTest', 'staticCheck'
-    // The dev mods' own tests, when universal.devMods names one (see dev-mods/build.gradle).
     dependsOn { findProject(':dev-mods') ? [':dev-mods:localTest'] : [] }
 }
 

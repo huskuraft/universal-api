@@ -14,10 +14,7 @@ public class ClientRenderEvents {
         }
     });
 
-    /**
-     * Fabric API for 1.21.9 ships no {@code WorldRenderEvents}, so this stands in for
-     * {@code WorldRenderEvents.AFTER_ENTITIES}; see {@code LevelRendererMixin}.
-     */
+    // Fabric API for 1.21.9 has no WorldRenderEvents; see LevelRendererMixin
     public static final Event<RenderWorld> WORLD = EventFactory.createArrayBacked(RenderWorld.class, callbacks -> poseStack -> {
         for (RenderWorld callback : callbacks) {
             callback.onRenderWorld(poseStack);

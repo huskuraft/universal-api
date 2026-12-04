@@ -10,10 +10,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/**
- * In 26.1 {@code Gui#render} became {@code Gui#extractRenderState(GuiGraphicsExtractor, DeltaTracker)};
- * 26.2 later moved that method to {@code Hud}.
- */
+// 26.1 renamed Gui#render to extractRenderState; 26.2 moved it to Hud
 @Mixin(Gui.class)
 public abstract class GuiMixin {
 

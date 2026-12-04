@@ -4,13 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.minecraft.util.ARGB;
 
-/**
- * Multiplies every vertex colour written through it by a fixed ARGB tint.
- *
- * <p>Both colour paths are covered: the per-element {@code setColor} calls, and the packed
- * {@code addVertex} that block and quad emission funnel into, which is forwarded as-is so the
- * delegate keeps its fast path.
- */
+// multiplies every vertex colour by a fixed ARGB tint
 record MinecraftTintedVertexConsumer(
         VertexConsumer delegate,
         int tint

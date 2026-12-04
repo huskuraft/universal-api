@@ -69,7 +69,7 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        // The event fires at both ends of the tick; reporting START for both sent START twice and END never.
+        // fires at both ends of the tick
         getClientTickEvent().invoker().onClientTick(new MinecraftClient(Minecraft.getInstance()), switch (event.phase) {
             case START -> ClientTick.Phase.START;
             case END -> ClientTick.Phase.END;

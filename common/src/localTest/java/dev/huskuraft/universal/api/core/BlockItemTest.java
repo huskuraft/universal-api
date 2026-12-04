@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 class BlockItemTest {
 
-    /** A BlockItem whose abstract methods are not needed; records applyItemData if {@code override}. */
     private static BlockItem blockItem(boolean override, List<Object[]> applied) {
         return (BlockItem) Proxy.newProxyInstance(BlockItem.class.getClassLoader(), new Class<?>[]{BlockItem.class}, (proxy, method, args) -> {
             if (override && method.getName().equals("applyItemData")) {
@@ -27,16 +26,12 @@ class BlockItemTest {
         });
     }
 
-    /** An implementation that does not copy item data says so, rather than claiming success. */
     @Test
     void applyItemDataDoesNothingByDefault() {
         assertFalse(blockItem(false, new ArrayList<>()).applyItemData(null, null, new BlockPosition(0, 0, 0), null));
     }
 
-    /**
-     * The old entry point stays usable for consumers built against it, and now does the work: it
-     * forwards without a player, so op-only data (a spawner's) is refused, as vanilla does then.
-     */
+    // forwards without a player, so op-only data is refused
     @Test
     @SuppressWarnings("deprecation")
     void updateBlockEntityTagForwardsWithoutAPlayer() {

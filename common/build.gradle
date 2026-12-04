@@ -45,9 +45,7 @@ dependencies {
     compileOnly 'org.slf4j:slf4j-api:2.0.13'
 }
 
-// Unit tests that CI does not run: CI runs 'build' and 'test', which pick up src/test and
-// anything attached to 'check', so these live in a source set and task of their own.
-// Run with ./gradlew :common:localTest (or ./gradlew verify for everything local).
+// tests CI does not run: their own source set and task, not src/test
 sourceSets {
     localTest {
         compileClasspath += sourceSets.main.output
@@ -56,8 +54,7 @@ sourceSets {
 }
 
 configurations {
-    // main's compileOnly libraries (night-config, netty, jsr305) are needed to compile and run the
-    // tests against main's unrelocated classes.
+    // main's compileOnly libraries (night-config, netty, jsr305)
     localTestImplementation.extendsFrom compileOnly
     localTestRuntimeOnly.extendsFrom compileOnly
 }
@@ -94,9 +91,7 @@ shadowJar {
     mergeServiceFiles()
     relocate 'com.electronwill.nightconfig', 'dev.huskuraft.universal.api.nightconfig'
     archiveClassifier.set('')
-    // NeoForge's dev runs load a classpath jar into the game layer only if it says it is a mod or
-    // a game library; skipped, the loader modules fail with NoClassDefFoundError on the API.
-    // Consumers fuse this jar into their own, so the attribute only matters in dev runs.
+    // NeoForge dev runs load a classpath jar only if it says it is a mod or game library
     manifest {
         attributes('FMLModType': 'GAMELIBRARY')
     }

@@ -5,22 +5,13 @@ import java.util.Map;
 
 import dev.huskuraft.universal.api.renderer.Uniform;
 
-/**
- * A shader uniform addressed by name.
- *
- * <p>Since 1.21.6 shader inputs live in uniform buffers that Minecraft fills per draw, so a value
- * set here never reaches the GPU. Values are only kept while {@link #capture} runs, which is how
- * {@link MinecraftRenderLayer} reads the tint a layer's texturing state used to set on the shader.
- */
+// from 1.21.6 a uniform set here never reaches the GPU; values are only kept while capture runs
 public record MinecraftUniform(
         String refs
 ) implements Uniform {
 
     private static final ThreadLocal<Map<String, float[]>> CAPTURE = new ThreadLocal<>();
 
-    /**
-     * Runs {@code setup} and returns the last value it set on each uniform.
-     */
     static Map<String, float[]> capture(Runnable setup) {
         var values = new HashMap<String, float[]>();
         var previous = CAPTURE.get();
@@ -34,9 +25,9 @@ public record MinecraftUniform(
     }
 
     private void record(float... values) {
-        var values1 = CAPTURE.get();
-        if (values1 != null) {
-            values1.put(refs, values);
+        var captured = CAPTURE.get();
+        if (captured != null) {
+            captured.put(refs, values);
         }
     }
 

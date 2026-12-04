@@ -10,11 +10,7 @@ import dev.huskuraft.universal.api.platform.ClientManager;
 import dev.huskuraft.universal.api.platform.PlatformLoader;
 import dev.huskuraft.universal.api.renderer.Shaders;
 
-/**
- * The client entrance of the visual test harness. It does nothing unless the
- * {@code universal.visualTest} system property names a mode, which the {@code runVisualTest} run
- * configuration sets.
- */
+// does nothing unless the universal.visualTest system property names a mode
 @AutoService(ClientEntrance.class)
 public final class VisualTestClient implements ClientEntrance, ClientManager {
 
@@ -23,8 +19,7 @@ public final class VisualTestClient implements ClientEntrance, ClientManager {
 
     public VisualTestClient() {
         eventRegistry.getClientStartEvent().register(this::setRunningClient);
-        // The API's shaders only get their platform reference once a mod registers them, as
-        // effortless does; render layers built on them fail without it.
+        // the API's shaders only get their platform reference once a mod registers them
         eventRegistry.getRegisterShaderEvent().register(sink -> {
             for (var shader : Shaders.values()) {
                 shader.register(sink);

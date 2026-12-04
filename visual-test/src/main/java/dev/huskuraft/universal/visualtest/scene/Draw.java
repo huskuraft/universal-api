@@ -12,10 +12,7 @@ import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
 
-/**
- * World-space drawing helpers. Every position is absolute and made camera-relative here, the way
- * effortless's renderers do it.
- */
+// positions are absolute and made camera-relative here, as effortless's renderers do
 public final class Draw {
 
     public static final int BACKDROP_COLOR = 0xFF404850;
@@ -27,13 +24,13 @@ public final class Draw {
         return renderer.getCamera().position();
     }
 
-    /** A wall far enough behind every scene, and big enough, to fill the whole view. */
+    // fills the whole view behind every scene
     public static void backdrop(Renderer renderer) {
         var z = -20.0;
         box(renderer, VisualTestLayers.BACKDROP, new Vector3d(-60, 40, z), new Vector3d(60, 160, z), LightTexture.FULL_BRIGHT, BACKDROP_COLOR, Direction.SOUTH);
     }
 
-    /** One face; {@code min} and {@code max} must share the face's axis coordinate. */
+    // min and max must share the face's axis coordinate
     private static void box(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, int light, int color, Direction face) {
         var c = camera(renderer);
         var a = min.sub(c);
@@ -46,10 +43,7 @@ public final class Draw {
                 light, color, face);
     }
 
-    /**
-     * An axis-aligned box, every face wound counter-clockwise seen from outside, so culling layers
-     * keep the faces that point at the camera.
-     */
+    // every face wound counter-clockwise seen from outside, so culling layers keep the faces
     public static void cuboid(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, int light, int color) {
         var c = camera(renderer);
         var x0 = min.x() - c.x();
@@ -66,7 +60,6 @@ public final class Draw {
         renderer.renderQuad(layer, new Vector3d(x1, y0, z0), new Vector3d(x1, y1, z0), new Vector3d(x1, y1, z1), new Vector3d(x1, y0, z1), light, color, Direction.EAST);
     }
 
-    /** The twelve edges of a box as thin cuboids, the way effortless draws outlines. */
     public static void edges(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, double width, int light, int color) {
         var h = width / 2;
         double[] xs = {min.x(), max.x()};
@@ -89,12 +82,10 @@ public final class Draw {
         }
     }
 
-    /** A flat quad facing the camera (south), on the plane {@code z}. */
     public static void plane(Renderer renderer, RenderLayer layer, double x0, double y0, double x1, double y1, double z, int color) {
         box(renderer, layer, new Vector3d(x0, y0, z), new Vector3d(x1, y1, z), LightTexture.FULL_BRIGHT, color, Direction.SOUTH);
     }
 
-    /** A block preview, the way effortless renders the blocks an operation will place. */
     public static void block(Renderer renderer, World world, RenderLayer layer, Items item, int x, int y, int z) {
         var blockItem = (BlockItem) item.item();
         var position = BlockPosition.at(x, y, z);
@@ -104,7 +95,6 @@ public final class Draw {
         renderer.popPose();
     }
 
-    /** A camera-facing label, the way effortless renders dimension labels. */
     public static void label(Renderer renderer, String string, Vector3d position, float scale, int color, int background, boolean seeThrough) {
         var typeface = ClientEntrance.getInstance().getClient().getTypeface();
         var text = Text.text(string);

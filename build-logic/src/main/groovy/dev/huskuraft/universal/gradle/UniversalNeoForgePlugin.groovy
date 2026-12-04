@@ -41,8 +41,7 @@ class UniversalNeoForgePlugin implements Plugin<Project> {
 
         if (VisualTestSupport.isEnabled(project)) {
             def dataVersion = UniversalLibraryPlugin.getVersionCode(project)
-            // A client run under its own name and directory, so the template options.txt and world
-            // never touch run/. NeoGradle infers a run's type from its name unless told otherwise.
+            // own run directory; NeoGradle infers the run type from the name otherwise
             project.runs {
                 visualTest {
                     runType 'client'
