@@ -377,6 +377,19 @@ uncommitted `gradle.properties` change.
 - **It also narrows what `build` and `publish` produce**, so release runs need
   `-Puniversal.devVersions=` to restore the full set.
 
+### CI split (`universal.loaders`, `universal.plugins`)
+- Most of a cold build is each loader's Minecraft setup for every version (Forge's Mavenizer and
+  NeoGradle decompile, patch and recompile Minecraft; Loom remaps it), and nothing of it fits
+  GitHub's cache. So `build.yml` and `release.yml` run one job per part on its own runner:
+  `-Puniversal.loaders=none` (common and the plugins), `fabric,quilt`, `forge`, `neoforge`, the
+  loader jobs with `-Puniversal.plugins=false`. Each artifact is published by exactly one job
+  (`publish` in the first, `:<loader>:publish` in the others).
+- `universal.loaders` filters the per-loader arrays in `settings.gradle` like `universal.devVersions`;
+  a value naming no loader (`none`) includes none. `universal.plugins=false` leaves `plugins/` out.
+- Bridge classifiers (`plugins/build.gradle`) and the targets index read `gradle.universalModules`,
+  every module the arrays list, filtered or not, so the job without loader modules still publishes
+  them all.
+
 ## Local tests (`./gradlew verify`)
 Never run by CI, by request: CI runs `build` and `test`, which only pick up `src/test` and what
 `check` depends on, so every test here has a source set and task of its own. Keep it that way;
@@ -517,7 +530,8 @@ Forge's runs.json by the run's own name.
 
 ## Build & run
 - Requires JDKs 8, 17, 21, and 25 available (8 only for Forge's renamer, `renameShadowJar`, below 1.20.5); Gradle toolchains auto-select per MC version
-  (`UniversalLibraryPlugin.groovy:19-28`). CI installs them (`.github/workflows/build.yml`) and
+  (`UniversalLibraryPlugin.groovy:19-28`). CI installs them (`.github/workflows/build.yml`, split as
+  in "CI split" above) and
   passes `-Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,...`: there is no toolchain
   resolver, and Gradle ignores setup-java's variables unless told to read them.
 - `./gradlew build` — compiles every module that survives both filters (`settings.gradle` arrays

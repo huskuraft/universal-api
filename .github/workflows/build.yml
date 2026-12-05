@@ -7,15 +7,32 @@ on:
     branches: ['master']
 
 jobs:
+  # split like release.yml, so each loader's Minecraft setup runs on its own runner
   build:
-
+    name: Build (${{ matrix.part }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: common and plugins
+            args: -Puniversal.loaders=none
+          - part: fabric and quilt
+            args: -Puniversal.loaders=fabric,quilt -Puniversal.plugins=false
+          - part: forge
+            args: -Puniversal.loaders=forge -Puniversal.plugins=false
+          - part: neoforge
+            args: -Puniversal.loaders=neoforge -Puniversal.plugins=false
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: 'true'
+
+      # the Minecraft setup of every version needs more than the runner's free disk
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
       # Toolchains pick Java by Minecraft version: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1, and
       # Forge's renamer (renameShadowJar, below 1.20.5) runs on 8.
@@ -33,13 +50,8 @@ jobs:
           cache: 'gradle'
 
       # Gradle does not look at setup-java's JAVA_HOME_<n>_X64 variables unless told to, and there
-      # is no toolchain resolver to download a missing JDK.
+      # is no toolchain resolver to download a missing JDK. 'build' runs 'test' too.
       - name: Build with Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          arguments: build -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
-
-      - name: Test with Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          arguments: test -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          arguments: build ${{ matrix.args }} -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64

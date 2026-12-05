@@ -115,7 +115,7 @@ shadowJar {
 // common-api:<version>:targets@json for the universal gradle plugin, see AGENTS.md
 def generateTargets = tasks.register('generateTargets', dev.huskuraft.universal.gradle.TargetIndexTask) {
     root = rootProject.layout.projectDirectory
-    modules = provider { rootProject.subprojects.findAll { it.parent.parent == rootProject && it.parent.name in ['fabric', 'quilt', 'forge', 'neoforge'] }.collect { it.path.substring(1).replace(':', '/') } }
+    modules = gradle.universalModules
     output = layout.buildDirectory.file('targets/targets.json')
 }
 

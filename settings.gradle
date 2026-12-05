@@ -31,24 +31,27 @@ include ':common'
 // directory copy and nothing else: plugins/<integration>/plugin holds the interfaces a
 // consumer calls, plugins/<integration>/<loader>/vNNNN the @AutoService bridges. NNNN is the
 // data version of the Minecraft each variant is built against, same as the loader modules.
-file('plugins').listFiles()
-    .findAll { it.directory }
-    .sort { it.name }
-    .each { integration ->
-        include ":plugins:${integration.name}"
-        integration.listFiles()
-            .findAll { it.directory }
-            .sort { it.name }
-            .each { module ->
-                include ":plugins:${integration.name}:${module.name}"
-                module.listFiles()
-                    .findAll { it.directory && it.name ==~ /v\d+/ }
-                    .sort { it.name }
-                    .each { variant ->
-                        include ":plugins:${integration.name}:${module.name}:${variant.name}"
-                    }
-            }
-    }
+// universal.plugins=false leaves them out, so a CI job building only loader modules skips their setup.
+if (providers.gradleProperty('universal.plugins').getOrElse('true').toBoolean()) {
+    file('plugins').listFiles()
+        .findAll { it.directory }
+        .sort { it.name }
+        .each { integration ->
+            include ":plugins:${integration.name}"
+            integration.listFiles()
+                .findAll { it.directory }
+                .sort { it.name }
+                .each { module ->
+                    include ":plugins:${integration.name}:${module.name}"
+                    module.listFiles()
+                        .findAll { it.directory && it.name ==~ /v\d+/ }
+                        .sort { it.name }
+                        .each { variant ->
+                            include ":plugins:${integration.name}:${module.name}:${variant.name}"
+                        }
+                }
+        }
+}
 
 // Second filter on top of the version lists below: a comma-separated set of '<loader><dataVersion>'
 // entries, e.g. universal.devVersions=fabric4903,neoforge4903. Only listed modules are included,
@@ -59,8 +62,21 @@ def devVersions = providers.gradleProperty('universal.devVersions').getOrElse(''
     .findAll { !it.isEmpty() }
     .toSet()
 
+// A third filter for CI, which splits the build by loader: universal.loaders=forge includes only
+// the forge modules, and a value naming no loader (none) includes none. Empty means every loader.
+def loaders = providers.gradleProperty('universal.loaders').getOrElse('')
+    .split(',')
+    .collect { it.trim() }
+    .findAll { !it.isEmpty() }
+    .toSet()
+
+// every module the version lists below name, filtered or not, as fabric/v3955: bridge classifiers
+// and common-api's targets index cover all of them, whichever part of the build publishes them
+gradle.ext.universalModules = []
+
 def includeVersion = { String loader, String version ->
-    if (devVersions.isEmpty() || devVersions.contains(loader + version.replaceFirst('^v', ''))) {
+    gradle.ext.universalModules << "${loader}/${version}".toString()
+    if ((loaders.isEmpty() || loaders.contains(loader)) && (devVersions.isEmpty() || devVersions.contains(loader + version.replaceFirst('^v', '')))) {
         include ":${loader}:${version}"
     }
 }
