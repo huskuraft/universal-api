@@ -285,6 +285,14 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   (`open-pac-neoforge-api:<version>:1.21.1` is the `v3839` jar), so a mod's `targets` find bridges
   by the same Minecraft version as the loader jars. Same bytes under each classifier; never copy a
   variant to another `vNNNN` to get one.
+- `common-api` also publishes `common-api:<version>:targets@json` (`TargetIndexTask`, registered as
+  `generateTargets` in `common/build.gradle`): each loader's modules (`minecraft_version`,
+  `minecraft_version_list`) and each integration's interface and bridge artifacts with the classifiers
+  they are published under (`TargetIndexTask.getBridgeClassifiers`, which `plugins/build.gradle` uses
+  too; Quilt points at Fabric's bridges). The universal gradle plugin expands a mod's `minecraft` and
+  `loaders` from it, and adds the bridges of each `*-plugin-api` the mod depends on, so a new module or
+  bridge reaches mods with a `common-api` bump. Raise `formatVersion` only for a change older plugins
+  cannot read.
 - Official-name loaders have one more boundary: 1.21.11 (4671) renamed `ResourceLocation` to
   `Identifier`, which Open PAC's API takes, so the 1.20.6 NeoForge variant would throw
   `NoSuchMethodError` on the first claim lookup there. Hence `open-pac/neoforge/v4671` (the
