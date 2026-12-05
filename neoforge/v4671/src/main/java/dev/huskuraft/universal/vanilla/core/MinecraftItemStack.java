@@ -81,6 +81,6 @@ public record MinecraftItemStack(
 
     @Override
     public boolean isSameItemSameData(ItemStack other) {
-        return net.minecraft.world.item.ItemStack.isSameItemSameComponents(refs, other.reference());
+        return net.minecraft.world.item.ItemStack.isSameItemSameComponents(refs, (net.minecraft.world.item.ItemStack) other.reference());
     }
 }
