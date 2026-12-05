@@ -47,11 +47,12 @@ jobs:
             25
             21
           distribution: 'zulu'
-          cache: 'gradle'
 
       # Gradle does not look at setup-java's JAVA_HOME_<n>_X64 variables unless told to, and there
       # is no toolchain resolver to download a missing JDK. 'build' runs 'test' too.
       - name: Build with Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
+          # cold every run: NeoGradle's cache keeps absolute paths into the part that wrote it
+          cache-disabled: true
           arguments: build ${{ matrix.args }} -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
