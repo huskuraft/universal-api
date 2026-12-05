@@ -17,13 +17,15 @@ jobs:
         with:
           submodules: 'true'
 
-      # Toolchains pick Java by Minecraft version: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1
+      # Toolchains pick Java by Minecraft version: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1, and
+      # Forge's renamer (renameShadowJar, below 1.20.5) runs on 8.
       # (UniversalLibraryPlugin.getJavaVersion). setup-java makes the last one the default, which
       # runs Gradle itself, as JDK 21 does locally.
       - name: Setup JDKs
         uses: actions/setup-java@v4
         with:
           java-version: |
+            8
             17
             25
             21
@@ -35,9 +37,9 @@ jobs:
       - name: Build with Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          arguments: build -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          arguments: build -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
 
       - name: Test with Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          arguments: test -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          arguments: test -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64

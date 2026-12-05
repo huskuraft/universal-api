@@ -516,9 +516,9 @@ Forge's runs.json by the run's own name.
   NeoGradle answers `findByName('runSomething')` by trying to create that run.
 
 ## Build & run
-- Requires JDKs 17, 21, and 25 available; Gradle toolchains auto-select per MC version
+- Requires JDKs 8, 17, 21, and 25 available (8 only for Forge's renamer, `renameShadowJar`, below 1.20.5); Gradle toolchains auto-select per MC version
   (`UniversalLibraryPlugin.groovy:19-28`). CI installs them (`.github/workflows/build.yml`) and
-  passes `-Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,...`: there is no toolchain
+  passes `-Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,...`: there is no toolchain
   resolver, and Gradle ignores setup-java's variables unless told to read them.
 - `./gradlew build` — compiles every module that survives both filters (`settings.gradle` arrays
   and `universal.devVersions`); add `-Puniversal.devVersions= -Puniversal.devMods=` for a full,

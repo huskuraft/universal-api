@@ -14,11 +14,13 @@ jobs:
         with:
           submodules: 'true'
 
-      # same JDKs as build.yml: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1; the last one runs Gradle
+      # same JDKs as build.yml: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1, 8 for Forge's renamer below 1.20.5;
+      # the last one runs Gradle
       - name: Setup JDKs
         uses: actions/setup-java@v4
         with:
           java-version: |
+            8
             17
             25
             21
@@ -31,7 +33,7 @@ jobs:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
         with:
-          arguments: publish -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+          arguments: publish -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
 
   github-release:
     needs: gradle-publish
