@@ -193,10 +193,8 @@ subprojects {
         }
 
         // one file per loader module in minecraft_version_list, classified by that module's version like its own jar
-        def served = (project.minecraft_version_list as String).split(',').collect { it.trim() }
-        def classifiers = (rootProject.findProject(":${loader}")?.childProjects?.values() ?: [])
-            .collect { it.findProperty('minecraft_version') as String }
-            .findAll { it in served }
+        def modules = (rootProject.findProject(":${loader}")?.childProjects?.values() ?: [])*.projectDir
+        def classifiers = dev.huskuraft.universal.gradle.TargetIndexTask.getBridgeClassifiers(project.projectDir, modules)
 
         publishing {
             publications {
