@@ -99,28 +99,50 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         findings.forEach((issue, where) -> problem(issue + " — on " + String.join(", ", where)));
     }
 
+    // a bridge serves its minecraft_version_list, and every version a loader module claims needs exactly one bridge
     private Map<Variant, Map<String, String>> served(List<Variant> group, String loader) {
-        var result = new LinkedHashMap<Variant, Map<String, String>>();
+        var claimed = new TreeMap<String, File>(LoaderApiCheckTask::compareVersions);
         for (var module : modules(loader)) {
             var list = property(module, "minecraft_version_list");
-            if (list == null) {
-                continue;
-            }
-            var dataVersion = dataVersion(module);
-            var unobfuscated = dataVersion >= UNOBFUSCATED_DATA_VERSION;
-            var era = group.stream().filter(variant -> variant.unobfuscated() == unobfuscated).toList();
-            if (era.isEmpty()) {
-                note(loader + "/" + module.getName() + ": no " + group.get(0).integration() + " variant for its era");
-                continue;
-            }
-            var pick = era.get(0);
-            for (var variant : era) {
-                if (variant.dataVersion() <= dataVersion) {
-                    pick = variant;
+            if (list != null) {
+                for (var version : list.split(",")) {
+                    claimed.put(version.trim(), module);
                 }
             }
-            for (var version : list.split(",")) {
-                result.computeIfAbsent(pick, key -> new TreeMap<>(LoaderApiCheckTask::compareVersions)).put(version.trim(), loader + "/" + module.getName());
+        }
+        var result = new LinkedHashMap<Variant, Map<String, String>>();
+        var owners = new HashMap<String, Variant>();
+        for (var variant : group) {
+            var where = relative(variant.dir());
+            var list = property(variant.dir(), "minecraft_version_list");
+            if (list == null) {
+                problem(where + ": no minecraft_version_list");
+                continue;
+            }
+            var versions = new TreeMap<String, String>(LoaderApiCheckTask::compareVersions);
+            for (var entry : list.split(",")) {
+                var version = entry.trim();
+                var module = claimed.get(version);
+                if (module == null) {
+                    problem(where + ": " + version + " is in minecraft_version_list, but no " + loader + " module claims it");
+                    continue;
+                }
+                if ((dataVersion(module) >= UNOBFUSCATED_DATA_VERSION) != variant.unobfuscated()) {
+                    problem(where + ": " + version + " is " + (variant.unobfuscated() ? "obfuscated" : "unobfuscated") + ", unlike this bridge");
+                    continue;
+                }
+                var owner = owners.putIfAbsent(version, variant);
+                if (owner != null) {
+                    problem(where + ": " + version + " is also in " + relative(owner.dir()) + "'s minecraft_version_list");
+                    continue;
+                }
+                versions.put(version, loader + "/" + module.getName());
+            }
+            result.put(variant, versions);
+        }
+        for (var entry : claimed.entrySet()) {
+            if (!owners.containsKey(entry.getKey())) {
+                problem(loader + "/" + entry.getValue().getName() + ": no " + group.get(0).integration() + " bridge lists " + entry.getKey());
             }
         }
         return result;
