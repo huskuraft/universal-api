@@ -274,13 +274,17 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   `compileStubJava` depend on itself.
 - Modules are discovered from disk by `settings.gradle:30-50` — no `include` line to add.
 - `vNNNN` is the data version of the Minecraft the variant is built against, same as the loader
-  modules, and it serves every version from its own up to the next variant. The boundaries that
+  modules, and it serves the versions in its `minecraft_version_list`. The boundaries that
   forced a new variant are **not** the directory names: the FTB Chunks API moved from
   `ftbchunks.data` to `ftbchunks.api` at 3442, and Minecraft stopped being obfuscated at 4764.
-  So `fabric/v3465` serves 3465–4763 and `fabric/v4903` serves 4764+ — the 26.1 loader modules
-  (`v4790`) use the `v4903` plugin artifact, not `v3465`. `checkPluginApis` applies exactly this
-  rule: a loader module takes the newest variant at or below its data version among those with
-  its own `unobfuscated` value, else the oldest of them.
+  So `fabric/v3465` lists 1.20–1.21.11 and `fabric/v4903` 26.1+ — the 26.1 loader modules
+  (`v4790`) use the `v4903` plugin artifact, not `v3465`. `checkPluginApis` fails unless every
+  version a loader module claims is in exactly one variant's list, and each list stays on its own
+  side of 4764 (`unobfuscated`).
+- A variant is published once per loader module in its list, with that module's classifier
+  (`open-pac-neoforge-api:<version>:1.21.1` is the `v3839` jar), so a mod's `targets` find bridges
+  by the same Minecraft version as the loader jars. Same bytes under each classifier; never copy a
+  variant to another `vNNNN` to get one.
 - Official-name loaders have one more boundary: 1.21.11 (4671) renamed `ResourceLocation` to
   `Identifier`, which Open PAC's API takes, so the 1.20.6 NeoForge variant would throw
   `NoSuchMethodError` on the first claim lookup there. Hence `open-pac/neoforge/v4671` (the
@@ -299,8 +303,10 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   supports. `ftb-chunks/*/v3465` sets 2001.1.3: 2001.1.2, the first 1.20.1 release, still had
   the API in `ftbchunks.data`, so there the bridge fails to link and the plugin reads as absent.
 - To add an era: copy the newest variant to `vNNNN` (the data version it is built against), update
-  its `src/stub/java` and `gradle.properties` (`minecraft_version`, `java_version`, `unobfuscated`,
-  `plugin_version`). Nothing in `settings.gradle` or `build-logic` changes. Then run
+  its `src/stub/java` and `gradle.properties` (`minecraft_version`, `minecraft_version_list`,
+  `java_version`, `unobfuscated`, `plugin_version`), and take the versions it now serves out of the
+  older variant's list. A new loader module needs its versions added to one variant's list per
+  integration. Nothing in `settings.gradle` or `build-logic` changes. Then run
   `./gradlew checkPluginApis`: the stubs are hand-written, and only that check sees the real mods.
 - **Do not retarget a variant in place.** `da6f702` moved the ftb-chunks stub from 1.17.1 to
   26.2/Java 25 instead of branching it, which orphaned the whole 1.21.x band — every module in
@@ -399,8 +405,8 @@ checks read every module from disk regardless).
   - `checkPluginApis`: links every `plugins/` bridge jar against the **real** upstream mods, since
     the build only ever sees the stubs. Each upstream reference in the published jar (class,
     method by exact descriptor and invoke kind, field, and the constants javac inlined from the
-    stubs) must resolve in the oldest and newest release of every Minecraft version the variant
-    serves, through the loader modules that pick it (see "Plugin integrations"). FTB Chunks, FTB
+    stubs) must resolve in the oldest and newest release of every Minecraft version in the variant's
+    `minecraft_version_list`, which must cover the loader modules (see "Plugin integrations"). FTB Chunks, FTB
     Library and FTB Teams come from maven.ftb.dev, Open PAC from Modrinth; jars cache under
     `~/.gradle/caches/universal-static-check/plugins`. A variant's `plugin_min_version` skips older
     upstream releases it knowingly does not support.
