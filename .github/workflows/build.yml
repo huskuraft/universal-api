@@ -17,12 +17,44 @@ jobs:
         include:
           - part: common and plugins
             args: -Puniversal.loaders=none
+            cache: plugins
+            cache-path: |
+              ~/.gradle/caches/minecraftforge
+              .gradle/mavenizer
+              ~/.gradle/caches/fabric-loom
+              .gradle/loom-cache
+              ~/.gradle/caches/ng_execute
+              plugins/*/neoforge/*/.gradle
+            cache-hash-1: plugins/*/*/v*/gradle.properties
+            cache-hash-2: forge/*/src/main/resources/META-INF/accesstransformer.cfg
+            cache-hash-3: plugins/build.gradle
           - part: fabric and quilt
             args: -Puniversal.loaders=fabric,quilt -Puniversal.plugins=false
+            cache: fabric
+            cache-path: |
+              ~/.gradle/caches/fabric-loom
+              .gradle/loom-cache
+            cache-hash-1: fabric/*/gradle.properties
+            cache-hash-2: quilt/*/gradle.properties
+            cache-hash-3: fabric/*/src/main/resources/fabric.accesswidener
           - part: forge
             args: -Puniversal.loaders=forge -Puniversal.plugins=false
+            cache: forge
+            cache-path: |
+              ~/.gradle/caches/minecraftforge
+              .gradle/mavenizer
+            cache-hash-1: forge/*/gradle.properties
+            cache-hash-2: forge/*/src/main/resources/META-INF/accesstransformer.cfg
+            cache-hash-3: forge/build.gradle
           - part: neoforge
             args: -Puniversal.loaders=neoforge -Puniversal.plugins=false
+            cache: neoforge
+            cache-path: |
+              ~/.gradle/caches/ng_execute
+              neoforge/*/.gradle
+            cache-hash-1: neoforge/*/gradle.properties
+            cache-hash-2: neoforge/*/src/main/resources/META-INF/neoforge.accesstransformer.cfg
+            cache-hash-3: neoforge/build.gradle
 
     steps:
       - name: Checkout
@@ -48,6 +80,16 @@ jobs:
             21
           distribution: 'zulu'
 
+      # Each part's Minecraft setup (Minecraft decompiled, patched or remapped per version) in a cache of its own, redone
+      # only when a version changes. Only master pushes save one (build.yml); tags and pull requests restore master's.
+      - name: Restore Minecraft setup
+        id: minecraft-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ matrix.cache-path }}
+          key: minecraft-${{ matrix.cache }}-${{ hashFiles('build.gradle', 'gradle/wrapper/gradle-wrapper.properties', matrix.cache-hash-1, matrix.cache-hash-2, matrix.cache-hash-3) }}
+          restore-keys: minecraft-${{ matrix.cache }}-
+
       # Gradle does not look at setup-java's JAVA_HOME_<n>_X64 variables unless told to, and there
       # is no toolchain resolver to download a missing JDK. 'build' runs 'test' too.
       - name: Build with Gradle
@@ -56,3 +98,10 @@ jobs:
           # cold every run: NeoGradle's cache keeps absolute paths into the part that wrote it
           cache-disabled: true
           arguments: build ${{ matrix.args }} -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
+
+      - name: Save Minecraft setup
+        if: success() && github.event_name == 'push' && steps.minecraft-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ matrix.cache-path }}
+          key: ${{ steps.minecraft-cache.outputs.cache-primary-key }}
