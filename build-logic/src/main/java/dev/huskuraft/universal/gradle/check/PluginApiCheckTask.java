@@ -227,11 +227,11 @@ public abstract class PluginApiCheckTask extends StaticCheckTask {
         return result;
     }
 
-    // remapJar on obfuscated Fabric, shadowJar elsewhere
-    private static File productionJar(Variant variant) {
-        var files = new File(variant.dir(), "build/libs").listFiles(file -> file.getName().endsWith(".jar")
-                && !file.getName().endsWith("-sources.jar") && !file.getName().endsWith("-dev.jar") && !file.getName().endsWith("-dev-shadow.jar"));
-        return files == null || files.length != 1 ? null : files[0];
+    // remapJar on obfuscated Fabric, shadowJar elsewhere, of the version being built (build/libs keeps older ones)
+    private File productionJar(Variant variant) {
+        var name = variant.integration() + "-" + variant.loader() + "-api-" + property(variant.dir(), "minecraft_version") + "-" + property(root(), "version") + ".jar";
+        var jar = new File(variant.dir(), "build/libs/" + name);
+        return jar.isFile() ? jar : null;
     }
 
     // <bridge class>:<upstream class>, the bridge loads the class only when upstream has it
