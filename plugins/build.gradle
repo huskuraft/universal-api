@@ -192,18 +192,46 @@ subprojects {
             tasks.named('remapJar') { enabled = false }
         }
 
-        // one file per loader module in minecraft_version_list, classified by that module's version like its own jar
+        // published by the loader group below, under the minecraft_version of each loader module in minecraft_version_list
         def modules = gradle.universalModules.findAll { it.startsWith("${loader}/") }.collect { rootProject.file(it) }
-        def classifiers = dev.huskuraft.universal.gradle.TargetIndexTask.getBridgeClassifiers(project.projectDir, modules)
+        ext.bridgeJar = needsRemap ? tasks.remapJar : tasks.shadowJar
+        ext.bridgeClassifiers = dev.huskuraft.universal.gradle.TargetIndexTask.getBridgeClassifiers(project.projectDir, modules)
+    }
 
-        publishing {
-            publications {
-                if (!classifiers.isEmpty()) {
-                    register('maven', MavenPublication) {
-                        groupId = 'dev.huskuraft.universal'
-                        artifactId = "${integration}-${project.parent.name}-api"
-                        classifiers.each { minecraftVersion ->
-                            artifact(needsRemap ? tasks.remapJar : tasks.shadowJar) {
+    publishing {
+        repositories {
+            maven {
+                name = "Huskuraft"
+                url = "https://repo.huskuraft.dev/releases"
+                credentials {
+                    username = System.getenv("MAVEN_USERNAME")
+                    password = System.getenv("MAVEN_PASSWORD")
+                }
+            }
+        }
+    }
+}
+
+// A bridge artifact (ftb-chunks-fabric-api) is published once, by its loader group, with every variant's jar under the
+// classifiers it serves: the release repository takes each file once, so a publication (and POM) per variant conflicts.
+subprojects {
+    if (parent.parent != project(':plugins') || !(name in ['fabric', 'forge', 'neoforge'])) {
+        return
+    }
+
+    apply plugin: 'maven-publish'
+
+    def bridgeGroup = project
+    publishing {
+        publications {
+            register('maven', MavenPublication) {
+                groupId = 'dev.huskuraft.universal'
+                artifactId = "${bridgeGroup.parent.name}-${bridgeGroup.name}-api"
+                version = rootProject.version
+                bridgeGroup.childProjects.values().each { variant ->
+                    variant.afterEvaluate {
+                        variant.bridgeClassifiers.each { minecraftVersion ->
+                            artifact(variant.bridgeJar) {
                                 classifier minecraftVersion
                             }
                         }
@@ -211,9 +239,6 @@ subprojects {
                 }
             }
         }
-    }
-
-    publishing {
         repositories {
             maven {
                 name = "Huskuraft"

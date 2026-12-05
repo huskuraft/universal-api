@@ -281,10 +281,16 @@ Two layers, so the loader modules stay free of FTB Chunks / Open PAC entirely:
   (`v4790`) use the `v4903` plugin artifact, not `v3465`. `checkPluginApis` fails unless every
   version a loader module claims is in exactly one variant's list, and each list stays on its own
   side of 4764 (`unobfuscated`).
-- A variant is published once per loader module in its list, with that module's classifier
+- A variant's jar is published once per loader module in its list, with that module's classifier
   (`open-pac-neoforge-api:<version>:1.21.1` is the `v3839` jar), so a mod's `targets` find bridges
   by the same Minecraft version as the loader jars. Same bytes under each classifier; never copy a
   variant to another `vNNNN` to get one.
+- **Each bridge artifact has exactly one publication**, on its loader group
+  (`:plugins:open-pac:neoforge`), collecting every variant's jar; the variants only set
+  `bridgeJar` and `bridgeClassifiers`. Nebula's release repository is create-only, so a publication
+  per variant uploaded the shared POM twice and the release failed with `409` (Maven local overwrites,
+  so only a create-only server shows it). Check a release change with `--dry-run`: every artifact
+  must have one `publish*PublicationToHuskuraftRepository` task across all CI parts.
 - `common-api` also publishes `common-api:<version>:targets@json` (`TargetIndexTask`, registered as
   `generateTargets` in `common/build.gradle`): each loader's modules (`minecraft_version`,
   `minecraft_version_list`) and each integration's interface and bridge artifacts with the classifiers
