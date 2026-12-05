@@ -5,8 +5,8 @@
 //
 // The loader modules at the repo root never reference any of this: the dependency runs impl ->
 // api, never the reverse. vNNNN is the data version of the Minecraft each variant is built
-// against, same as the loader modules, and a variant serves every version from its own up to the
-// next one. Far fewer variants are needed than there are Minecraft versions, because the impls
+// against, same as the loader modules, and a variant serves the Minecraft versions in its
+// minecraft_version_list. Far fewer variants are needed than there are Minecraft versions, because the impls
 // only ever *name* Minecraft types and call no Minecraft method, so intermediary ids and official
 // class names stay valid across a whole era.
 subprojects {
@@ -192,13 +192,23 @@ subprojects {
             tasks.named('remapJar') { enabled = false }
         }
 
+        // one file per loader module in minecraft_version_list, classified by that module's version like its own jar
+        def served = (project.minecraft_version_list as String).split(',').collect { it.trim() }
+        def classifiers = (rootProject.findProject(":${loader}")?.childProjects?.values() ?: [])
+            .collect { it.findProperty('minecraft_version') as String }
+            .findAll { it in served }
+
         publishing {
             publications {
-                register('maven', MavenPublication) {
-                    groupId = 'dev.huskuraft.universal'
-                    artifactId = "${integration}-${project.parent.name}-api"
-                    artifact(needsRemap ? tasks.remapJar : tasks.shadowJar) {
-                        classifier "${project.minecraft_version}"
+                if (!classifiers.isEmpty()) {
+                    register('maven', MavenPublication) {
+                        groupId = 'dev.huskuraft.universal'
+                        artifactId = "${integration}-${project.parent.name}-api"
+                        classifiers.each { minecraftVersion ->
+                            artifact(needsRemap ? tasks.remapJar : tasks.shadowJar) {
+                                classifier minecraftVersion
+                            }
+                        }
                     }
                 }
             }
