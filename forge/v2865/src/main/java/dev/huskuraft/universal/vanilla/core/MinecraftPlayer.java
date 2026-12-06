@@ -19,6 +19,7 @@ import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.ForgeMod;
 
 public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) implements Player {
 
@@ -163,6 +164,7 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
 
     @Override
     public double getBlockReach() {
-        return refs.getReachDistance();
+        var reach = refs.getAttributeValue(ForgeMod.REACH_DISTANCE.get());
+        return reach == 0 ? 0 : reach + (refs.isCreative() ? 0.5 : 0);
     }
 }
