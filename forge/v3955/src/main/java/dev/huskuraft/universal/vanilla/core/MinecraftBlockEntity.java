@@ -33,11 +33,15 @@ public record MinecraftBlockEntity(net.minecraft.world.level.block.entity.BlockE
 
     @Override
     public RecordTag getTag() {
-        return MinecraftRecordTag.ofNullable(refs.saveWithoutMetadata(net.minecraft.core.RegistryAccess.EMPTY));
+        return MinecraftRecordTag.ofNullable(refs.saveWithoutMetadata(getRegistries()));
     }
 
     @Override
     public void setTag(RecordTag recordTag) {
-        refs.loadWithComponents(recordTag.reference(), net.minecraft.core.RegistryAccess.EMPTY);
+        refs.loadWithComponents(recordTag.reference(), getRegistries());
+    }
+
+    private net.minecraft.core.RegistryAccess getRegistries() {
+        return refs.getLevel() == null ? net.minecraft.core.RegistryAccess.EMPTY : refs.getLevel().registryAccess();
     }
 }
