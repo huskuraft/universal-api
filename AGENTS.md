@@ -395,6 +395,10 @@ uncommitted `gradle.properties` change.
 - Bridge classifiers (`plugins/build.gradle`) and the targets index read `gradle.universalModules`,
   every module the arrays list, filtered or not, so the job without loader modules still publishes
   them all.
+- The part jobs run on `ubuntu-latest-l`, the organization's GitHub-hosted 4-core runner (150 GB
+  disk, billed per minute even for public repositories). `build.yml` runs by hand only; it is also
+  the only workflow that saves the part caches (on `master`), since a tag run's cache can't be
+  restored by the next tag. Run it once after changing a part's versions so releases start warm.
 
 ## Local tests (`./gradlew verify`)
 Never run by CI, by request: CI runs `build` and `test`, which only pick up `src/test` and what

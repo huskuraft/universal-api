@@ -10,7 +10,7 @@ jobs:
   # side instead of one after another. Each artifact is published by exactly one job.
   gradle-publish:
     name: Publish (${{ matrix.part }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest-l
     strategy:
       fail-fast: false
       matrix:
@@ -60,10 +60,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: 'true'
-
-      # the Minecraft setup of every version needs more than the runner's free disk
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
       # same JDKs as build.yml: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1, 8 for Forge's renamer below 1.20.5;
       # the last one runs Gradle
