@@ -161,4 +161,9 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
         refs.resetStat(stat.reference());
     }
 
+    // vanilla's reach: Fabric has no reach attribute before 1.20.5
+    @Override
+    public double getBlockReach() {
+        return refs.isCreative() ? 5.0 : 4.5;
+    }
 }

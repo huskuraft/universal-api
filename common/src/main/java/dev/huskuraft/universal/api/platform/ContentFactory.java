@@ -65,6 +65,10 @@ public interface ContentFactory {
 
     <T extends PlatformReference> StatType<T> getStatType(StatTypes statTypes);
 
+    default boolean isItemInTag(Item item, ResourceLocation tag) {
+        throw new UnsupportedOperationException("isItemInTag is not implemented for " + getClass().getName());
+    }
+
     // the data version this game saves in, as vanilla stamps its saves (3465 for 1.20.1)
     default int getDataVersion() {
         throw new UnsupportedOperationException("getDataVersion is not implemented for " + getClass().getName());

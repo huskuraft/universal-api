@@ -41,6 +41,10 @@ public interface Item extends PlatformReference {
         return getName(getDefaultStack());
     }
 
+    default boolean isIn(ResourceLocation tag) {
+        return ContentFactory.getInstance().isItemInTag(this, tag);
+    }
+
     default boolean isCorrectToolForDropsNoThrows(BlockState blockState) {
         try {
             return isCorrectToolForDrops(blockState);

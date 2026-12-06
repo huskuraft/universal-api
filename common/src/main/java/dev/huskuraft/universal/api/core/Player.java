@@ -64,5 +64,10 @@ public interface Player extends Entity {
 
     void resetStat(Stat<?> stat);
 
+    // the player's own block reach, modded reach included where the loader has an attribute for it
+    default double getBlockReach() {
+        throw new UnsupportedOperationException("getBlockReach is not implemented for " + getClass().getName());
+    }
+
 
 }

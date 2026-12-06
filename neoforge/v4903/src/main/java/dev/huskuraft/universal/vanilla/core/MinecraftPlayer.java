@@ -166,4 +166,8 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
         refs.resetStat(stat.reference());
     }
 
+    @Override
+    public double getBlockReach() {
+        return refs.blockInteractionRange();
+    }
 }

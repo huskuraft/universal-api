@@ -45,6 +45,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.level.block.EntityBlock;
@@ -215,5 +216,10 @@ public class MinecraftContentFactory implements ContentFactory {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    @Override
+    public boolean isItemInTag(Item item, ResourceLocation tag) {
+        return item.<net.minecraft.world.item.Item>reference().builtInRegistryHolder().is(TagKey.create(Registry.ITEM_REGISTRY, tag.reference()));
     }
 }

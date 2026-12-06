@@ -36,6 +36,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -45,6 +46,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.level.block.EntityBlock;
@@ -215,5 +217,10 @@ public class MinecraftContentFactory implements ContentFactory {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    @Override
+    public boolean isItemInTag(Item item, ResourceLocation tag) {
+        return item.<net.minecraft.world.item.Item>reference().builtInRegistryHolder().is(TagKey.create(Registries.ITEM, tag.reference()));
     }
 }
