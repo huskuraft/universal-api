@@ -585,11 +585,28 @@ Forge's runs.json by the run's own name.
   plenty, since the detail belongs in the body.
 - Don't ration the context window: read whole files and full command output rather than
   narrow slices, and never trade correctness for token savings.
-- New code must look like its neighbours (here and in `effortless/`): copy the shape of the
-  nearest existing class (`EffortlessClientTagConfigStorage`, `ClientConfigTagSerializer`), use
-  `TAG_*` constants, the `RecordTag` helpers (`putTag(key, value, serializer)`, `getTag(key, serializer)`)
-  and `FileType` adapters instead of hand-rolled IO or private records. Comments are rare one-line
-  `//` comments, only for a non-obvious reason: no `/** */` Javadoc, no section-divider comments.
+- Follow the existing codebase's style and patterns (here and in `effortless/`), and change only
+  what the task needs. Extend what exists, in its own shape: add a field to the existing record, a
+  row to the existing screen, a key to the existing serializer. Never replace, rename or
+  restructure existing classes, screens, settings, file formats or user-facing names unless asked.
+  The limits overhaul that swapped `ConstraintConfig` and the General Settings screens for new
+  classes and a new "Building Limits" screen was reverted for exactly this reason.
+- New code must look like its neighbours: copy the shape of the nearest existing class
+  (`EffortlessClientTagConfigStorage`, `ClientConfigTagSerializer`), use `TAG_*` constants, the
+  `RecordTag` helpers (`putTag(key, value, serializer)`, `getTag(key, serializer)`) and `FileType`
+  adapters instead of hand-rolled IO or private records. Keep it plain and easy to read: no clever
+  generic machinery, long chained expressions or abstractions the codebase doesn't already use.
+- Don't add comments unless they're necessary: only a rare one-line `//` comment for a reason the
+  code can't show. No `/** */` Javadoc, no section-divider comments, no comments restating the code.
+- User-facing text follows the existing copy's tone; never invent a new one. Reuse an existing
+  sentence when one fits, keep labels in the existing style (`Allow Break Blocks`, `Max Reach Distance`,
+  `Whitelisted Items`), and draft new text as a before/after list for review first.
+- A settings row gets its description with `setDescription(Text.translate("<label key>.tooltip"))`;
+  `SettingOptionsList` shows it with the existing `Hold [Shift] for Summary` tooltip, like the
+  buttons in `EffortlessSettingsScreen`. Write one or two plain sentences ending with a period: server
+  rules as "Whether players can …" (like `effortless.settings.far_reach.tooltip`), client options as
+  "Show …" / "Start …" (like the passive mode tooltip), limits as "The maximum number of blocks
+  players can … at once."
 - Effortless saves data as gzipped NBT files under the game folder, `effortless/<kind>/<uuid>.effortless`
   (`transformers/`, `history/`; `library/` later), never in the TOML: a root `Version` (the file
   format, like Litematica's; skip files with a newer one, never delete them) plus the content in a
