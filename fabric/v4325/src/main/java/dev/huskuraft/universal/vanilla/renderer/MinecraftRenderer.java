@@ -2,6 +2,7 @@ package dev.huskuraft.universal.vanilla.renderer;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import org.joml.Matrix4f;
 
@@ -16,6 +17,7 @@ import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.gui.Typeface;
 import dev.huskuraft.universal.api.renderer.BufferSource;
 import dev.huskuraft.universal.api.renderer.MatrixStack;
+import dev.huskuraft.universal.api.renderer.Mesh;
 import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
@@ -45,9 +47,14 @@ public class MinecraftRenderer extends Renderer {
 
     // world: text there is flipped, see textPose()
     public MinecraftRenderer(PoseStack minecraftMatrixStack, boolean world) {
+        this(minecraftMatrixStack, world, Minecraft.getInstance().renderBuffers().bufferSource());
+    }
+
+    // minecraftBufferSource: a mesh's buffer while baking
+    private MinecraftRenderer(PoseStack minecraftMatrixStack, boolean world, MultiBufferSource.BufferSource minecraftBufferSource) {
         this.minecraftClient = Minecraft.getInstance();
         this.minecraftMatrixStack = minecraftMatrixStack;
-        this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        this.minecraftBufferSource = minecraftBufferSource;
         this.minecraftRendererProvider = new GuiGraphics(Minecraft.getInstance(), this.minecraftMatrixStack, minecraftBufferSource);
         this.world = world;
     }
@@ -130,6 +137,8 @@ public class MinecraftRenderer extends Renderer {
         var minecraftRenderLayer = (RenderType) renderLayer.reference();
         var minecraftBlockState = (net.minecraft.world.level.block.state.BlockState) blockState.reference();
         var minecraftBlockPosition = MinecraftConvertor.toPlatformBlockPosition(blockPosition);
+        // seeded per position as vanilla does, or random variants (grass tops) turn on every frame
+        RAND.setSeed(minecraftBlockState.getSeed(minecraftBlockPosition));
 
         minecraftBlockRenderer.getModelRenderer().tesselateBlock(
                 minecraftWorld,
@@ -155,5 +164,19 @@ public class MinecraftRenderer extends Renderer {
 
     }
 
+    @Override
+    public Mesh bakeMesh(RenderLayer renderLayer, Consumer<Renderer> drawer) {
+        return MinecraftMesh.bake(renderLayer.reference(), bufferSource -> drawer.accept(new MinecraftRenderer(new PoseStack(), false, bufferSource)));
+    }
+
+    @Override
+    public void renderMesh(Mesh mesh) {
+        if (mesh instanceof MinecraftMesh minecraftMesh) {
+            flush();
+            minecraftMesh.render(minecraftMatrixStack.last().pose());
+        } else {
+            super.renderMesh(mesh);
+        }
+    }
 
 }

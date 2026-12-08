@@ -42,4 +42,14 @@ public record MinecraftRecordTag(CompoundTag refs) implements RecordTag {
     public void remove(String key) {
         refs.remove(key);
     }
+
+    @Override
+    public long[] getLongArray(String key) {
+        return refs.getLongArray(key);
+    }
+
+    @Override
+    public void putLongArray(String key, long[] value) {
+        refs.putLongArray(key, value);
+    }
 }

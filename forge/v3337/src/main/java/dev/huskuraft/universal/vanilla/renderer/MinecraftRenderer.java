@@ -2,6 +2,7 @@ package dev.huskuraft.universal.vanilla.renderer;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,6 +15,7 @@ import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.gui.Typeface;
 import dev.huskuraft.universal.api.renderer.BufferSource;
 import dev.huskuraft.universal.api.renderer.MatrixStack;
+import dev.huskuraft.universal.api.renderer.Mesh;
 import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
@@ -37,9 +39,14 @@ public class MinecraftRenderer extends Renderer {
     private final Screen minecraftRendererProvider;
 
     public MinecraftRenderer(PoseStack minecraftMatrixStack) {
+        this(minecraftMatrixStack, Minecraft.getInstance().renderBuffers().bufferSource());
+    }
+
+    // minecraftBufferSource: a mesh's buffer while baking
+    private MinecraftRenderer(PoseStack minecraftMatrixStack, MultiBufferSource.BufferSource minecraftBufferSource) {
         this.minecraftClient = Minecraft.getInstance();
         this.minecraftMatrixStack = minecraftMatrixStack;
-        this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        this.minecraftBufferSource = minecraftBufferSource;
         // sized like a real screen: vanilla keeps tooltips inside it
         this.minecraftRendererProvider = new Screen(Component.empty()) {{ init(Minecraft.getInstance(), Minecraft.getInstance().getWindow().getGuiScaledWidth(), Minecraft.getInstance().getWindow().getGuiScaledHeight()); }};
     }
@@ -135,5 +142,19 @@ public class MinecraftRenderer extends Renderer {
 
     }
 
+    @Override
+    public Mesh bakeMesh(RenderLayer renderLayer, Consumer<Renderer> drawer) {
+        return MinecraftMesh.bake(renderLayer.reference(), bufferSource -> drawer.accept(new MinecraftRenderer(new PoseStack(), bufferSource)));
+    }
+
+    @Override
+    public void renderMesh(Mesh mesh) {
+        if (mesh instanceof MinecraftMesh minecraftMesh) {
+            flush();
+            minecraftMesh.render(minecraftMatrixStack.last().pose());
+        } else {
+            super.renderMesh(mesh);
+        }
+    }
 
 }

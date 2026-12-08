@@ -44,6 +44,10 @@ public final class MinecraftGuiBufferSource implements BufferSource {
         );
     }
 
+    public ScreenRectangle getScissorArea() {
+        return scissorArea;
+    }
+
     public void setScissorArea(ScreenRectangle scissorArea) {
         this.scissorArea = scissorArea;
     }

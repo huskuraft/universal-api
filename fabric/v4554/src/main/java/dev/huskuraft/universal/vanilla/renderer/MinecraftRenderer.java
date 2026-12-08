@@ -1,9 +1,11 @@
 package dev.huskuraft.universal.vanilla.renderer;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import dev.huskuraft.universal.api.core.BlockEntity;
@@ -14,6 +16,7 @@ import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.gui.Typeface;
 import dev.huskuraft.universal.api.renderer.BufferSource;
 import dev.huskuraft.universal.api.renderer.MatrixStack;
+import dev.huskuraft.universal.api.renderer.Mesh;
 import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
@@ -26,6 +29,7 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -42,11 +46,18 @@ public class MinecraftRenderer extends Renderer {
     private final MatrixStack matrixStack;
     private final BufferSource bufferSource;
     private final MinecraftGuiBufferSource minecraftGuiBufferSource;
+    // where 3D goes in a screen, until something 2D is drawn over it
+    private MinecraftGuiPicture picture;
 
     public MinecraftRenderer(PoseStack minecraftMatrixStack) {
+        this(minecraftMatrixStack, Minecraft.getInstance().renderBuffers().bufferSource());
+    }
+
+    // minecraftBufferSource: a mesh's buffer while baking
+    private MinecraftRenderer(PoseStack minecraftMatrixStack, MultiBufferSource.BufferSource minecraftBufferSource) {
         this.minecraftClient = Minecraft.getInstance();
         this.minecraftMatrixStack = minecraftMatrixStack;
-        this.minecraftBufferSource = minecraftClient.renderBuffers().bufferSource();
+        this.minecraftBufferSource = minecraftBufferSource;
         this.minecraftRendererProvider = null;
         this.matrixStack = new MinecraftMatrixStack(minecraftMatrixStack);
         this.bufferSource = new MinecraftBufferSource(minecraftBufferSource);
@@ -70,6 +81,7 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     protected void enableScissor(int x, int y, int width, int height) {
+        picture = null;
         if (minecraftRendererProvider != null) {
             var scissorArea = toGuiScissorArea(x, y, width, height);
             minecraftRendererProvider.enableScissor(scissorArea.left(), scissorArea.top(), scissorArea.right(), scissorArea.bottom());
@@ -79,6 +91,7 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     protected void restoreScissor(int x, int y, int width, int height) {
+        picture = null;
         if (minecraftRendererProvider != null) {
             minecraftRendererProvider.disableScissor();
             minecraftGuiBufferSource.setScissorArea(toGuiScissorArea(x, y, width, height));
@@ -87,6 +100,7 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     protected void disableScissor() {
+        picture = null;
         if (minecraftRendererProvider != null) {
             minecraftRendererProvider.disableScissor();
             minecraftGuiBufferSource.setScissorArea(null);
@@ -111,6 +125,7 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public BufferSource bufferSource() {
+        picture = null;
         return bufferSource;
     }
 
@@ -136,6 +151,7 @@ public class MinecraftRenderer extends Renderer {
         var minecraftTypeface = (Font) typeface.reference();
         var minecraftText = (Component) text.reference();
         if (minecraftRendererProvider != null) {
+            picture = null;
             color = ARGB.multiply(color, minecraftGuiBufferSource.getShaderColor());
             minecraftRendererProvider.drawString(minecraftTypeface, minecraftText, x, y, color, shadow);
             return endX(minecraftTypeface, minecraftText, x, shadow);
@@ -155,6 +171,7 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void renderItem(ItemStack stack, int x, int y) {
+        picture = null;
 ////        RenderSystem.getModelViewStack().pushPose();
 ////        RenderSystem.getModelViewStack().mulPoseMatrix(minecraftMatrixStack.last().pose());
 ////        RenderSystem.applyModelViewMatrix();
@@ -165,6 +182,7 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void renderTooltip(Typeface typeface, List<Text> list, int x, int y) {
+        picture = null;
         minecraftRendererProvider.renderTooltip(
                 typeface.reference(),
                 list.stream()
@@ -179,22 +197,36 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public void renderBlockState(RenderLayer renderLayer, World world, BlockPosition blockPosition, BlockState blockState) {
+        if (minecraftRendererProvider != null) {
+            var picture = picture();
+            if (picture != null) {
+                picture.draw(() -> {
+                    tesselateBlock(picture.poseStack(minecraftMatrixStack.last().pose()), renderLayer, world, blockPosition, blockState);
+                    minecraftBufferSource.endBatch();
+                });
+            }
+            return;
+        }
+        tesselateBlock(minecraftMatrixStack, renderLayer, world, blockPosition, blockState);
+    }
+
+    private void tesselateBlock(PoseStack poseStack, RenderLayer renderLayer, World world, BlockPosition blockPosition, BlockState blockState) {
         var minecraftBlockRenderer = minecraftClient.getBlockRenderer();
         var minecraftWorld = (Level) world.reference();
         var minecraftRenderLayer = (RenderType) renderLayer.reference();
         var minecraftBlockState = (net.minecraft.world.level.block.state.BlockState) blockState.reference();
         var minecraftBlockPosition = MinecraftConvertor.toPlatformBlockPosition(blockPosition);
+        // seeded per position as vanilla does, or random variants (grass tops) turn on every frame
+        RAND.setSeed(minecraftBlockState.getSeed(minecraftBlockPosition));
 
         minecraftBlockRenderer.getModelRenderer().tesselateBlock(
                 minecraftWorld,
                 minecraftBlockRenderer.getBlockModel(minecraftBlockState).collectParts(RAND),
                 minecraftBlockState,
                 minecraftBlockPosition,
-                minecraftMatrixStack,
+                poseStack,
                 MinecraftRenderLayer.tint(renderLayer, minecraftBufferSource.getBuffer(minecraftRenderLayer)),
                 false,
-//                RAND,
-//                minecraftBlockState.getSeed(minecraftBlockPosition),
                 OverlayTexture.NO_OVERLAY);
     }
 
@@ -208,6 +240,19 @@ public class MinecraftRenderer extends Renderer {
         if (renderState == null) {
             return;
         }
+        if (minecraftRendererProvider != null) {
+            var picture = picture();
+            if (picture != null) {
+                // submitted and drawn right away, as vanilla's GuiEntityRenderer does
+                picture.draw(() -> {
+                    minecraftClient.gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
+                    var featureRenderDispatcher = minecraftClient.gameRenderer.getFeatureRenderDispatcher();
+                    minecraftBlockEntityRenderDispatcher.submit(renderState, picture.poseStack(minecraftMatrixStack.last().pose()), featureRenderDispatcher.getSubmitNodeStorage(), new CameraRenderState());
+                    featureRenderDispatcher.renderAllFeatures();
+                });
+            }
+            return;
+        }
         minecraftBlockEntityRenderDispatcher.submit(
                 renderState,
                 minecraftMatrixStack,
@@ -218,5 +263,36 @@ public class MinecraftRenderer extends Renderer {
 
     }
 
+    @Override
+    public Mesh bakeMesh(RenderLayer renderLayer, Consumer<Renderer> drawer) {
+        return MinecraftMesh.bake(renderLayer.reference(), bufferSource -> drawer.accept(new MinecraftRenderer(new PoseStack(), bufferSource)));
+    }
+
+    @Override
+    public void renderMesh(Mesh mesh) {
+        if (!(mesh instanceof MinecraftMesh minecraftMesh)) {
+            super.renderMesh(mesh);
+            return;
+        }
+        if (minecraftRendererProvider != null) {
+            var picture = picture();
+            if (picture != null) {
+                picture.draw(() -> minecraftMesh.render(picture.poseStack(minecraftMatrixStack.last().pose()).last().pose()));
+            }
+            return;
+        }
+        flush();
+        minecraftMesh.render(minecraftMatrixStack.last().pose());
+    }
+
+    // the scissor area, or the whole screen
+    private MinecraftGuiPicture picture() {
+        if (picture == null) {
+            var scissorArea = minecraftGuiBufferSource.getScissorArea();
+            var area = scissorArea != null ? scissorArea : new ScreenRectangle(0, 0, minecraftRendererProvider.guiWidth(), minecraftRendererProvider.guiHeight());
+            picture = MinecraftGuiPicture.begin(minecraftRendererProvider.guiRenderState, area, scissorArea);
+        }
+        return picture;
+    }
 
 }

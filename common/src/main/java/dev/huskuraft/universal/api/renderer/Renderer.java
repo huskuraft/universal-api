@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 
@@ -478,6 +479,24 @@ public abstract class Renderer {
     public abstract void renderBlockState(RenderLayer renderLayer, World world, BlockPosition blockPosition, BlockState blockState);
 
     public abstract void renderBlockEntity(RenderLayer renderLayer, World world, BlockPosition blockPosition, BlockEntity blockEntity);
+
+    // the drawer draws in renderLayer only, relative to an identity pose; a version without GPU meshes runs it on every render
+    public Mesh bakeMesh(RenderLayer renderLayer, Consumer<Renderer> drawer) {
+        return new DrawerMesh(drawer);
+    }
+
+    public void renderMesh(Mesh mesh) {
+        if (mesh instanceof DrawerMesh drawerMesh) {
+            drawerMesh.drawer().accept(this);
+        }
+    }
+
+    private record DrawerMesh(Consumer<Renderer> drawer) implements Mesh {
+
+        @Override
+        public void close() {
+        }
+    }
 
     private static class ScissorStack {
 

@@ -2,7 +2,10 @@ package dev.huskuraft.universal.visualtest.scene;
 
 import java.util.List;
 
+import dev.huskuraft.universal.api.core.BlockItem;
+import dev.huskuraft.universal.api.core.BlockPosition;
 import dev.huskuraft.universal.api.core.Items;
+import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.gui.AbstractPanelScreen;
 import dev.huskuraft.universal.api.gui.AbstractScreen;
 import dev.huskuraft.universal.api.gui.Screen;
@@ -10,7 +13,10 @@ import dev.huskuraft.universal.api.gui.button.Button;
 import dev.huskuraft.universal.api.gui.button.Checkbox;
 import dev.huskuraft.universal.api.gui.input.EditBox;
 import dev.huskuraft.universal.api.gui.text.TextWidget;
+import dev.huskuraft.universal.api.math.Vector3f;
 import dev.huskuraft.universal.api.platform.Entrance;
+import dev.huskuraft.universal.api.renderer.Mesh;
+import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import dev.huskuraft.universal.api.text.Text;
 
@@ -24,7 +30,7 @@ public final class GuiScenes {
     }
 
     public static List<GuiScene> all() {
-        return List.of(new Widgets(), new Panel());
+        return List.of(new Widgets(), new Panel(), new Blocks());
     }
 
     static final class Widgets implements GuiScene {
@@ -50,6 +56,20 @@ public final class GuiScenes {
         @Override
         public Screen createScreen(Entrance entrance, boolean content) {
             return new PanelScreen(entrance, content);
+        }
+    }
+
+    // the snapshot preview's view of blocks: drawn directly on the left, through a baked mesh on the right
+    static final class Blocks implements GuiScene {
+
+        @Override
+        public String name() {
+            return "gui_blocks";
+        }
+
+        @Override
+        public Screen createScreen(Entrance entrance, boolean content) {
+            return new BlocksScreen(entrance, content);
         }
     }
 
@@ -134,6 +154,75 @@ public final class GuiScenes {
             renderer.renderRect(0, 0, getScreenWidth(), getScreenHeight(), BACKGROUND);
             if (content) {
                 super.render(renderer, NO_MOUSE, NO_MOUSE, deltaTick);
+            }
+        }
+    }
+
+    private static final class BlocksScreen extends AbstractScreen {
+
+        private static final Items[] ITEMS = {Items.STONE, Items.GLASS, Items.GRASS_BLOCK, Items.OAK_LEAVES, Items.TORCH, Items.POPPY};
+
+        private final boolean content;
+        private Mesh mesh;
+
+        BlocksScreen(Entrance entrance, boolean content) {
+            super(entrance, Text.text("Blocks"));
+            this.content = content;
+        }
+
+        @Override
+        public void render(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
+            renderer.renderRect(0, 0, getScreenWidth(), getScreenHeight(), BACKGROUND);
+            super.render(renderer, NO_MOUSE, NO_MOUSE, deltaTick);
+        }
+
+        @Override
+        public void renderWidget(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
+            super.renderWidget(renderer, mouseX, mouseY, deltaTick);
+            if (!content) {
+                return;
+            }
+            var world = getEntrance().getClient().getWorld();
+            var layer = VisualTestLayers.tinted(WorldScenes.WHITE);
+            if (mesh == null) {
+                mesh = renderer.bakeMesh(layer, meshRenderer -> drawBlocks(meshRenderer, world, layer));
+            }
+            beginView(renderer, getScreenWidth() / 4);
+            drawBlocks(renderer, world, layer);
+            renderer.popPose();
+            renderer.flush();
+            beginView(renderer, getScreenWidth() * 3 / 4);
+            renderer.renderMesh(mesh);
+            renderer.popPose();
+        }
+
+        @Override
+        public void onDestroy() {
+            super.onDestroy();
+            if (mesh != null) {
+                mesh.close();
+                mesh = null;
+            }
+        }
+
+        private void beginView(Renderer renderer, int x) {
+            renderer.pushPose();
+            renderer.translate(x, getScreenHeight() / 2f, 100);
+            renderer.scale(-16);
+            renderer.rotate(Vector3f.XP.rotationDegrees(-30));
+            renderer.rotate(Vector3f.YP.rotationDegrees(45));
+            renderer.translate(-ITEMS.length / 2f, -0.5f, -1f);
+        }
+
+        private static void drawBlocks(Renderer renderer, World world, RenderLayer layer) {
+            for (var row = 0; row < 2; row++) {
+                for (var column = 0; column < ITEMS.length; column++) {
+                    var item = row == 0 ? ITEMS[column] : Items.STONE;
+                    renderer.pushPose();
+                    renderer.translate(column, 0, row);
+                    renderer.renderBlockState(layer, world, BlockPosition.at(column, 100, row - 7), ((BlockItem) item.item()).getBlock().getDefaultBlockState());
+                    renderer.popPose();
+                }
             }
         }
     }
