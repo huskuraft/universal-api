@@ -585,8 +585,8 @@ Forge's runs.json by the run's own name.
   with no `.gitmodules`.
 - Commit subjects follow Conventional Commits with the types already in use here (`feat`,
   `fix`, `build`, `docs`, `chore`, `release`), then a Sentence-case summary and no trailing
-  period, e.g. `feat: Support dev mod`. They generally stay short — a handful of words is
-  plenty, since the detail belongs in the body.
+  period, e.g. `feat: Support dev mod`. Keep them to a handful of words, **subject only, no body**,
+  one commit per change. Commit only when asked; never push or tag unless asked.
 - Don't ration the context window: read whole files and full command output rather than
   narrow slices, and never trade correctness for token savings.
 - Follow the existing codebase's style and patterns (here and in `effortless/`), and change only
@@ -614,9 +614,63 @@ Forge's runs.json by the run's own name.
 - Never draw plain text straight on a panel screen: only the title (`TITLE_COLOR`) sits on the panel.
   Every other text goes inside a dark container (an entry list, a settings row, a preview box), whose
   text colours are made for that background; gray `ChatFormatting` text on the light panel is wrong.
+- Translations: every new or changed English string goes into all 20 language files the same day, in
+  `en_us.json`'s key order, one language at a time, using that file's own words and vanilla's terms
+  (item, block, creative mode). Never pass a vanilla key (`narrator.select`) or a raw sentence to
+  `Text.translate`; give it an `effortless.*` key. Check every file has `en_us`'s keys in its order
+  and the same `%s`. Write translations yourself; don't take a community PR's text.
+- Option icons are 16×16 in the existing style (`#292929` outline, the existing greens). Build new ones
+  from existing icons' pixels (mirror, recolour, combine) rather than drawing a new style.
 - Effortless saves data as gzipped NBT files under the game folder, `effortless/<kind>/<uuid>.effortless`
   (`transformers/`, `history/`; `library/` later), never in the TOML: a root `Version` (the file
   format, like Litematica's; skip files with a newer one, never delete them) plus the content in a
   wrapper (`Transformer: {…}`, `Snapshot: {…}`), through `EffortlessFiles`. Keys are PascalCase
   except vanilla's `id` (type) and `UUID` (identity); Minecraft data inside keeps its own keys and a
   `DataVersion` (`World#saveItemStack`, `ContentFactory#saveBlockState`).
+
+## Working in this workspace
+- Make all the changes first, then test once, scoped to the modules touched. Don't start builds,
+  launches or long test runs unasked; when the user is iterating on UI, relaunch their dev client
+  after each change. Ask few questions: when the request is clear, do it.
+- Dev clients: close the previous one by PID first, then launch detached (`setsid`/`nohup`, output
+  to a log): a foreground client dies with the next message. `run/options.txt` uses
+  `overrideWidth:320`/`overrideHeight:240`. Never run `visualTest`, or a build with other
+  `universal.devMods`, on a module whose dev client is open: it replaces the module's classes and
+  the client dies with `NoClassDefFoundError` on the next class it loads.
+- Other agents work in these checkouts too. Check `git status` first, and never commit, revert or
+  rewrite their uncommitted work unless asked.
+- GitHub writes (issues, PRs, releases, pushes) go as `huskcasaca`, not `gh`'s active account:
+  `GH_TOKEN=$(gh auth token -u huskcasaca) gh …`. Issue comments are one line.
+- Never revoke tokens or change proxy settings unless asked.
+- effortless's Gradle 8.11 can't run on the machine's default Java (25 early access): build it with
+  `JAVA_HOME=$(/usr/libexec/java_home -v 21)`. Its unit tests run from here: `./gradlew :dev-mods:localTest`.
+- Production checks use Prism Launcher (`~/Applications`), with instances built only from Modrinth
+  files; set `checkForUpdates = false` in their `effortless-client.toml` so tests don't count in the
+  update stats.
+
+## Releasing
+- **Universal API:** a `release: X.Y.Z` commit changing only `version` in `gradle.properties`
+  (keep local dev values out), push `master`, then tag `vX.Y.Z`. `release.yml` publishes to
+  `repo.huskuraft.dev` (~8 min when the caches are warm) and makes the GitHub release; check every
+  artifact's `maven-metadata.xml` says `latest = X.Y.Z`.
+- **effortless**, as for 4.0.0-alpha.1 to beta.1:
+  1. Release Universal API first if needed, then bump `common-api` and both `*-plugin-api` in
+     `build.gradle`. Build all 21 jars and run the unit tests.
+  2. One pull request per change, the dependency bump first, each merged right away (merge commit)
+     without waiting for checks; `Fixes #n` closes issues.
+  3. A `## <version> (<date>)` section in `CHANGELOG.md`, bullets ordered Ported, Added, Revamped,
+     Changed, Fixed, each ending with its PR; commit `chore: Update CHANGELOG`, then
+     `release: <version>` (only `version` in `gradle.properties`). Bullets are short and plain: no
+     quotes, apostrophes, commas or notes in brackets, lowercase except names, no list of every
+     Minecraft version ("Ported to 1.21.5 through 26.3"), and nothing without a PR.
+  4. Push `master`, then tag `v<version>`; `release.yml` attaches the 21 jars with the changelog
+     section as notes.
+  5. Modrinth: token in `~/.config/huskuraft/modrinth-token`; one version per jar, with the previous
+     release's game versions and loaders, type from the version suffix. Upload one first, and keep
+     your own record of uploads: Modrinth's version list lags minutes, so trusting it uploads duplicates.
+  6. CurseForge project **676885** (685018 in old config is a deleted project). Its API is behind a
+     Cloudflare check from this machine, so upload from a Chrome tab on `minecraft.curseforge.com`,
+     each jar fetched from Modrinth's CDN with its SHA-1 checked; the client and server environment
+     tags are required.
+  7. `mods.huskuraft.dev` mirrors Modrinth every 30 minutes, which is where the in-game update hint
+     looks.
