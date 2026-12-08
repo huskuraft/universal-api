@@ -611,6 +611,9 @@ Forge's runs.json by the run's own name.
   rules as "Whether players can …" (like `effortless.settings.far_reach.tooltip`), client options as
   "Show …" / "Start …" (like the passive mode tooltip), limits as "The maximum number of blocks
   players can … at once."
+- Never draw plain text straight on a panel screen: only the title (`TITLE_COLOR`) sits on the panel.
+  Every other text goes inside a dark container (an entry list, a settings row, a preview box), whose
+  text colours are made for that background; gray `ChatFormatting` text on the light panel is wrong.
 - Effortless saves data as gzipped NBT files under the game folder, `effortless/<kind>/<uuid>.effortless`
   (`transformers/`, `history/`; `library/` later), never in the TOML: a root `Version` (the file
   format, like Litematica's; skip files with a newer one, never delete them) plus the content in a
