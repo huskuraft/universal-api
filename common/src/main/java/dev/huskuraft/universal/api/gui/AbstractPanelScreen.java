@@ -43,6 +43,11 @@ public abstract class AbstractPanelScreen extends AbstractScreen {
     public static final TextureSprite DEMO_BACKGROUND_SPRITE = TextureFactory.getInstance().getDemoBackgroundTextureSprite();
     public static final int MAX_ANIMATION_TICKS = 4;
     protected float animationTicks = 0;
+    private float resizeTicks = MAX_ANIMATION_TICKS;
+    private float resizeFromWidth;
+    private float resizeFromHeight;
+    private int lastWidth = UNSPECIFIC_SIZE;
+    private int lastHeight = UNSPECIFIC_SIZE;
     private boolean detached = false;
     private boolean detachedAll = false;
 
@@ -63,6 +68,7 @@ public abstract class AbstractPanelScreen extends AbstractScreen {
     @Override
     public void onAnimateTick(float partialTick) {
         this.animationTicks = Math.min(Math.max(animationTicks + (detached ? -1 : 1) * partialTick, 0), MAX_ANIMATION_TICKS);
+        this.resizeTicks = Math.min(resizeTicks + partialTick, MAX_ANIMATION_TICKS);
         if (detached && animationTicks == 0) {
             if (detachedAll) {
                 super.detachAll();
@@ -88,6 +94,49 @@ public abstract class AbstractPanelScreen extends AbstractScreen {
             return 1 - MathUtils.lerp((1 - fac) * (1 - fac), 1f, 0f);
         }
         return 1 - MathUtils.lerp(fac * fac, 0f, 1f);
+    }
+
+    private float getResizeFactor() {
+        var fac = 1f - resizeTicks / MAX_ANIMATION_TICKS;
+        return 1 - fac * fac;
+    }
+
+    private void updateResizeAnimation() {
+        if (lastWidth != UNSPECIFIC_SIZE && (lastWidth != getWidth() || lastHeight != getHeight())) {
+            this.resizeFromWidth = MathUtils.lerp(getResizeFactor(), resizeFromWidth, lastWidth);
+            this.resizeFromHeight = MathUtils.lerp(getResizeFactor(), resizeFromHeight, lastHeight);
+            this.resizeTicks = 0;
+        }
+        this.lastWidth = getWidth();
+        this.lastHeight = getHeight();
+    }
+
+    // small children follow the nearest panel edge, wide or tall ones stretch with it
+    private void renderResizingChildren(Renderer renderer, int mouseX, int mouseY, float deltaTick, float deltaWidth, float deltaHeight) {
+        var panelCenterX = getX() + getWidth() / 2f;
+        var panelCenterY = getY() + getHeight() / 2f;
+        for (var child : children()) {
+            var centerX = child.getX() + child.getWidth() / 2f;
+            var centerY = child.getY() + child.getHeight() / 2f;
+            var offsetX = Math.abs(centerX - panelCenterX) < 2 ? 0 : (centerX < panelCenterX ? -deltaWidth : deltaWidth) / 2;
+            var offsetY = Math.abs(centerY - panelCenterY) < 2 ? 0 : (centerY < panelCenterY ? -deltaHeight : deltaHeight) / 2;
+            var scaleX = 1f;
+            var scaleY = 1f;
+            if (child.getWidth() > getWidth() / 2) {
+                offsetX = 0;
+                scaleX = (child.getWidth() + deltaWidth) / child.getWidth();
+            }
+            if (child.getHeight() > getHeight() / 2) {
+                offsetY = 0;
+                scaleY = (child.getHeight() + deltaHeight) / child.getHeight();
+            }
+            renderer.pushPose();
+            renderer.translate(centerX + offsetX, centerY + offsetY, 0);
+            renderer.scale(scaleX, scaleY, 1f);
+            renderer.translate(-centerX, -centerY, 0);
+            child.render(renderer, mouseX, mouseY, deltaTick);
+            renderer.popPose();
+        }
     }
 
     @Override
@@ -119,13 +168,21 @@ public abstract class AbstractPanelScreen extends AbstractScreen {
 
     @Override
     public void renderWidget(Renderer renderer, int mouseX, int mouseY, float deltaTick) {
+        updateResizeAnimation();
+        var panelWidth = Math.round(MathUtils.lerp(getResizeFactor(), resizeFromWidth, getWidth()));
+        var panelHeight = Math.round(MathUtils.lerp(getResizeFactor(), resizeFromHeight, getHeight()));
         renderer.pushPose();
         renderer.translate(getX() + getWidth() / 2f, getY() + getHeight() / 2f, 0);
         renderer.scale(MathUtils.lerp(getAnimationFactor(), 0.92, 1));
         renderer.translate(-getX() - getWidth() / 2f, -getY() - getHeight() / 2f, 0);
         renderer.setRsShaderColor(1.0F, 1.0F, 1.0F, getAnimationFactor());
-        renderer.renderSprite(DEMO_BACKGROUND_SPRITE, getLeft(), getTop(), getWidth(), getHeight());
-        super.renderWidget(renderer, mouseX, mouseY, deltaTick);
+        renderer.renderSprite(DEMO_BACKGROUND_SPRITE, getLeft() + (getWidth() - panelWidth) / 2, getTop() + (getHeight() - panelHeight) / 2, panelWidth, panelHeight);
+        renderer.setRsShaderColor(1.0F, 1.0F, 1.0F, getAnimationFactor() * getResizeFactor());
+        if (getResizeFactor() < 1) {
+            renderResizingChildren(renderer, mouseX, mouseY, deltaTick, panelWidth - getWidth(), panelHeight - getHeight());
+        } else {
+            super.renderWidget(renderer, mouseX, mouseY, deltaTick);
+        }
         renderer.setRsShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         renderer.popPose();
     }
