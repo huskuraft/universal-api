@@ -8,7 +8,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -19,13 +18,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.Spliterators;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S>> {
 
     private static final String PREFIX = "META-INF/services/";
-    private static final Map<Class<?>, Object> INSTANCES = Collections.synchronizedMap((new HashMap<>()));
+    private static final Map<Class<?>, Optional<?>> INSTANCES = new ConcurrentHashMap<>();
     private final Class<S> service;
     private final ClassLoader loader;
 
@@ -58,10 +58,13 @@ public final class PlatformLoader<S> implements Iterable<PlatformLoader.Loader<S
      * path do not rescan the classpath on every lookup.
      */
     public static <S> Optional<S> findSingleton(Class<S> service) {
-        if (!INSTANCES.containsKey(service)) {
-            INSTANCES.put(service, load(service).find().map(Loader::get).orElse(null));
+        var instance = INSTANCES.get(service);
+        if (instance == null) {
+            // not computeIfAbsent: loading one service may look up another
+            instance = load(service).find().map(Loader::get);
+            INSTANCES.put(service, instance);
         }
-        return Optional.ofNullable(service.cast(INSTANCES.get(service)));
+        return instance.map(service::cast);
     }
 
     public static <S> S getSingleton(Class<S> service) {
