@@ -82,7 +82,7 @@ public class MinecraftRenderer extends Renderer {
         this.minecraftRendererProvider = null;
         this.matrixStack = new MinecraftMatrixStack(minecraftMatrixStack);
         this.minecraftBufferSource = null;
-        this.bufferSource = null;
+        this.bufferSource = new MinecraftBakeBufferSource(bakeConsumer);
         this.minecraftGuiBufferSource = null;
         this.bakeConsumer = bakeConsumer;
     }
@@ -310,7 +310,11 @@ public class MinecraftRenderer extends Renderer {
 
     @Override
     public Mesh bakeMesh(RenderLayer renderLayer, Consumer<Renderer> drawer) {
-        return MinecraftMesh.bake(renderLayer.reference(), drawer, consumer -> drawer.accept(new MinecraftRenderer(consumer)));
+        return MinecraftMesh.bake(renderLayer.reference(), drawer, consumer -> {
+            var renderer = new MinecraftRenderer(consumer);
+            drawer.accept(renderer);
+            renderer.bufferSource.end();
+        });
     }
 
     @Override
