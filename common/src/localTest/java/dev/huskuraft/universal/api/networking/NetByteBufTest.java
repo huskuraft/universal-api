@@ -4,10 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.GZIPOutputStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -144,6 +147,27 @@ class NetByteBufTest {
         assertEquals("Hello, world", read.getString());
         assertEquals(1, read.getSiblings().size());
         assertEquals(text.getSiblings().iterator().next().getStyle(), read.getSiblings().iterator().next().getStyle());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {Integer.MAX_VALUE, 5, -1})
+    void recordTagLongerThanTheBufferIsRejected(int length) {
+        var buf = NetByteBuf.newBuffer();
+        buf.writeVarInt(length);
+        buf.writeBytes(new byte[4]);
+        assertThrows(DecoderException.class, buf::readRecordTag);
+    }
+
+    @Test
+    void recordTagInflatingPastTheLimitIsRejected() throws IOException {
+        var compressed = new ByteArrayOutputStream();
+        try (var output = new GZIPOutputStream(compressed)) {
+            output.write(new byte[3 * 1024 * 1024]);
+        }
+        var buf = NetByteBuf.newBuffer();
+        buf.writeVarInt(compressed.size());
+        buf.writeBytes(compressed.toByteArray());
+        assertThrows(DecoderException.class, buf::readRecordTag);
     }
 
 }

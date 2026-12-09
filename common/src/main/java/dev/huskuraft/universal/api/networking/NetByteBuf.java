@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.GZIPInputStream;
 
 import dev.huskuraft.universal.api.core.BlockState;
 import dev.huskuraft.universal.api.core.Item;
@@ -34,6 +35,9 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 
 public final class NetByteBuf extends WrappedByteBuf {
+
+    // per packet (one buffer each): the tag readers have no limit, so a few compressed bytes could inflate to gigabytes
+    private int recordTagBytesLeft = 2 * 1024 * 1024;
 
     public NetByteBuf(ByteBuf source) {
         super(source);
@@ -249,9 +253,19 @@ public final class NetByteBuf extends WrappedByteBuf {
 
     // as Minecraft's NBT: the codec below has no array tags, which item data uses (effortless #250)
     public RecordTag readRecordTag() {
-        var bytes = new byte[readVarInt()];
+        var length = readVarInt();
+        if (length < 0 || length > readableBytes()) {
+            throw new DecoderException("Invalid record tag length " + length);
+        }
+        var bytes = new byte[length];
         readBytes(bytes);
         try {
+            try (var input = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
+                recordTagBytesLeft -= input.readNBytes(recordTagBytesLeft + 1).length;
+            }
+            if (recordTagBytesLeft < 0) {
+                throw new DecoderException("Record tags in one packet are too large");
+            }
             return ContentFactory.getInstance().getInputStreamTagReader().readCompressed(new ByteArrayInputStream(bytes));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read a record tag", e);
