@@ -74,5 +74,9 @@ public interface Player extends Entity {
         throw new UnsupportedOperationException("pickUpItems is not implemented for " + getClass().getName());
     }
 
+    default boolean canUseGameMasterBlocks() {
+        throw new UnsupportedOperationException("canUseGameMasterBlocks is not implemented for " + getClass().getName());
+    }
+
 
 }

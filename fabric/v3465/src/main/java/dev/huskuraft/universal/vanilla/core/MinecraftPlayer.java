@@ -177,4 +177,9 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
             itemEntity.playerTouch(refs);
         }
     }
+
+    @Override
+    public boolean canUseGameMasterBlocks() {
+        return refs.canUseGameMasterBlocks();
+    }
 }

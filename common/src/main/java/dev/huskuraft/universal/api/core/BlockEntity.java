@@ -15,6 +15,11 @@ public interface BlockEntity extends PlatformReference {
 
     void setTag(RecordTag recordTag);
 
+    // command blocks, spawners and the like take their data from operators only
+    default boolean onlyOpCanSetTag() {
+        throw new UnsupportedOperationException("onlyOpCanSetTag is not implemented for " + getClass().getName());
+    }
+
     default BlockEntity copy() {
         var tag = getTag();
         var newBlockEntity = getBlockState().getEntity(getBlockPosition());

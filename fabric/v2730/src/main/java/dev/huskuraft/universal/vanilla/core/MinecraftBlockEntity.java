@@ -40,4 +40,9 @@ public record MinecraftBlockEntity(net.minecraft.world.level.block.entity.BlockE
     public void setTag(RecordTag recordTag) {
         refs.load(recordTag.reference());
     }
+
+    @Override
+    public boolean onlyOpCanSetTag() {
+        return refs.onlyOpCanSetNbt();
+    }
 }

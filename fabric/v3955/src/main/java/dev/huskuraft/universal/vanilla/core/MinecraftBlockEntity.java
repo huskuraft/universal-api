@@ -44,4 +44,9 @@ public record MinecraftBlockEntity(net.minecraft.world.level.block.entity.BlockE
     private net.minecraft.core.RegistryAccess getRegistries() {
         return refs.getLevel() == null ? net.minecraft.core.RegistryAccess.EMPTY : refs.getLevel().registryAccess();
     }
+
+    @Override
+    public boolean onlyOpCanSetTag() {
+        return refs.onlyOpCanSetNbt();
+    }
 }

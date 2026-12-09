@@ -48,4 +48,9 @@ public record MinecraftContainerBlockEntity(net.minecraft.world.level.block.enti
     public void setTag(RecordTag recordTag) {
         new MinecraftBlockEntity(refs).setTag(recordTag);
     }
+
+    @Override
+    public boolean onlyOpCanSetTag() {
+        return new MinecraftBlockEntity(refs).onlyOpCanSetTag();
+    }
 }
