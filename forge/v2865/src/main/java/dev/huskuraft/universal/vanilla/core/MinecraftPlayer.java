@@ -167,4 +167,15 @@ public record MinecraftPlayer(net.minecraft.world.entity.player.Player refs) imp
         var reach = refs.getAttributeValue(ForgeMod.REACH_DISTANCE.get());
         return reach == 0 ? 0 : reach + (refs.isCreative() ? 0.5 : 0);
     }
+
+    @Override
+    public void pickUpItems(double distance) {
+        if (getWorld().isClient() || refs.isSpectator() || refs.isDeadOrDying()) {
+            return;
+        }
+        var level = (net.minecraft.world.level.Level) getWorld().reference();
+        for (var itemEntity : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, refs.getBoundingBox().inflate(distance, distance / 2, distance))) {
+            itemEntity.playerTouch(refs);
+        }
+    }
 }

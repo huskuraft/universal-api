@@ -69,5 +69,10 @@ public interface Player extends Entity {
         throw new UnsupportedOperationException("getBlockReach is not implemented for " + getClass().getName());
     }
 
+    // picks up items within distance blocks through vanilla's pickup; vanilla's own distance is 1
+    default void pickUpItems(double distance) {
+        throw new UnsupportedOperationException("pickUpItems is not implemented for " + getClass().getName());
+    }
+
 
 }
