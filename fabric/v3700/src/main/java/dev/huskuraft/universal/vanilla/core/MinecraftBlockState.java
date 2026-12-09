@@ -114,12 +114,18 @@ public record MinecraftBlockState(net.minecraft.world.level.block.state.BlockSta
     @Override
     public boolean canBeReplaced(Player player, BlockInteraction interaction) {
         ItemStack itemStack = player.getItemStack(interaction.getHand());
-        return refs.canBeReplaced(new net.minecraft.world.item.context.BlockPlaceContext(
+        var hitResult = MinecraftConvertor.toPlatformBlockInteraction(interaction);
+        var context = new net.minecraft.world.item.context.BlockPlaceContext(
                 player.reference(),
                 MinecraftConvertor.toPlatformInteractionHand(interaction.getHand()),
                 itemStack.reference(),
-                MinecraftConvertor.toPlatformBlockInteraction(interaction)
-        ));
+                hitResult
+        );
+        // the context already asked the clicked block; asking again sees replaceClicked false, which slabs take as replaceable
+        if (context.getLevel().getBlockState(hitResult.getBlockPos()) == refs) {
+            return context.replacingClickedOnBlock();
+        }
+        return refs.canBeReplaced(context);
     }
 
     @Override
