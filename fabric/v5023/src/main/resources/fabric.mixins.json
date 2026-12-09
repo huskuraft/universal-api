@@ -12,6 +12,7 @@
   "client": [
     "ShaderManagerMixin",
     "HudMixin",
+    "LevelRendererMixin",
     "KeyboardMixin",
     "MinecraftMixin"
   ]

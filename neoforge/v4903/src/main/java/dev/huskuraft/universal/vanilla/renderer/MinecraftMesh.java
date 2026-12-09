@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -13,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import dev.huskuraft.universal.api.renderer.Mesh;
 import dev.huskuraft.universal.api.renderer.Renderer;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 // tesselated once into a GPU buffer, then drawn with the layer's prepared state, as the feature renderers draw theirs;
@@ -52,8 +54,16 @@ public final class MinecraftMesh implements Mesh {
 
     // into RenderSystem's output override when one is set, as PreparedRenderType#drawFromBuffer does
     public void render(Matrix4f pose) {
+        var prepared = prepare(pose);
+        if (prepared != null) {
+            prepared.draw();
+        }
+    }
+
+    // uploads the transforms, so it runs while no render pass is open, as the feature renderers prepare theirs
+    public Prepared prepare(Matrix4f pose) {
         if (vertexBuffer == null) {
-            return;
+            return null;
         }
         var modelViewStack = RenderSystem.getModelViewStack();
         modelViewStack.pushMatrix();
@@ -61,7 +71,7 @@ public final class MinecraftMesh implements Mesh {
         var prepared = renderType.prepare();
         modelViewStack.popMatrix();
         var indices = RenderSystem.getSequentialBuffer(primitiveTopology);
-        prepared.drawFromBuffer(vertexBuffer, indices.getBuffer(indexCount), indices.type(), 0, 0, indexCount);
+        return new Prepared(prepared, vertexBuffer, indices.getBuffer(indexCount), indices.type(), indexCount);
     }
 
     public void replay(Renderer renderer) {
@@ -72,6 +82,13 @@ public final class MinecraftMesh implements Mesh {
     public void close() {
         if (vertexBuffer != null) {
             vertexBuffer.close();
+        }
+    }
+
+    public record Prepared(PreparedRenderType renderType, GpuBuffer vertexBuffer, GpuBuffer indexBuffer, IndexType indexType, int indexCount) {
+
+        public void draw() {
+            renderType.drawFromBuffer(vertexBuffer, indexBuffer, indexType, 0, 0, indexCount);
         }
     }
 

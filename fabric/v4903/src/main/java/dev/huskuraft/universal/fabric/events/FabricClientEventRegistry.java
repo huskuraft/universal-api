@@ -15,6 +15,7 @@ import dev.huskuraft.universal.fabric.events.common.PlatformLifecycleEvents;
 import dev.huskuraft.universal.fabric.networking.FabricNetworking;
 import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
 import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
+import dev.huskuraft.universal.vanilla.renderer.MinecraftLevelMeshes;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -50,8 +51,13 @@ public class FabricClientEventRegistry extends ClientEventRegistry {
         });
 
         LevelRenderEvents.COLLECT_SUBMITS.register(context -> {
+            MinecraftLevelMeshes.beginFrame();
             var renderer = new MinecraftRenderer(context.poseStack(), context.submitNodeCollector());
             getRenderWorldEvent().invoker().onRenderWorld(renderer, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        });
+
+        LevelRenderEvents.AFTER_TRANSLUCENT_FEATURES.register(context -> {
+            MinecraftLevelMeshes.draw();
         });
 
         ClientRenderEvents.GUI.register((guiGraphics, f) -> {

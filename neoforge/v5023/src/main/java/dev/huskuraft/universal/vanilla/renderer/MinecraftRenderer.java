@@ -324,6 +324,9 @@ public class MinecraftRenderer extends Renderer {
             }
             return;
         }
+        if (minecraftBufferSource != null && MinecraftLevelMeshes.queue(minecraftMesh, minecraftMatrixStack.last().pose())) {
+            return;
+        }
         minecraftMesh.replay(this);
     }
 

@@ -16,6 +16,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.huskuraft.universal.api.renderer.Mesh;
 import dev.huskuraft.universal.api.renderer.Renderer;
 import net.minecraft.client.renderer.StagedVertexBuffer;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 // tesselated once into a GPU buffer, then drawn with the layer's prepared state, as the feature renderers draw theirs;
@@ -55,8 +56,19 @@ public final class MinecraftMesh implements Mesh {
 
     // in a render pass of the caller's, as the feature renderers draw into theirs
     public void render(Matrix4f pose, Supplier<RenderPass> renderPassSupplier) {
-        if (vertexBuffer == null) {
+        var prepared = prepare(pose);
+        if (prepared == null) {
             return;
+        }
+        try (var renderPass = renderPassSupplier.get()) {
+            prepared.draw(renderPass);
+        }
+    }
+
+    // uploads the transforms, so it runs before the render pass it is drawn in opens, as the feature renderers prepare theirs
+    public Prepared prepare(Matrix4f pose) {
+        if (vertexBuffer == null) {
+            return null;
         }
         var modelViewStack = RenderSystem.getModelViewStack();
         modelViewStack.pushMatrix();
@@ -64,10 +76,7 @@ public final class MinecraftMesh implements Mesh {
         var prepared = renderType.prepare();
         modelViewStack.popMatrix();
         var indices = RenderSystem.getSequentialBuffer(primitiveTopology);
-        var info = new StagedVertexBuffer.ExecuteInfo(vertexBuffer, indices.getBuffer(indexCount), indices.type(), 0, 0, indexCount, primitiveTopology);
-        try (var renderPass = renderPassSupplier.get()) {
-            prepared.drawFromBuffer(info, renderPass);
-        }
+        return new Prepared(prepared, new StagedVertexBuffer.ExecuteInfo(vertexBuffer, indices.getBuffer(indexCount), indices.type(), 0, 0, indexCount, primitiveTopology));
     }
 
     public void replay(Renderer renderer) {
@@ -78,6 +87,13 @@ public final class MinecraftMesh implements Mesh {
     public void close() {
         if (vertexBuffer != null) {
             vertexBuffer.close();
+        }
+    }
+
+    public record Prepared(PreparedRenderType renderType, StagedVertexBuffer.ExecuteInfo info) {
+
+        public void draw(RenderPass renderPass) {
+            renderType.drawFromBuffer(info, renderPass);
         }
     }
 

@@ -9,6 +9,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -56,8 +57,16 @@ public final class MinecraftMesh implements Mesh {
     // into RenderSystem's output override when one is set, as RenderType#draw does;
     // the layer's layering and texture transforms are left out: block layers have neither
     public void render(Matrix4f pose) {
+        var prepared = prepare(pose);
+        if (prepared != null) {
+            prepared.draw();
+        }
+    }
+
+    // uploads the transforms, so it runs while no render pass is open, as the feature renderers prepare theirs
+    public Prepared prepare(Matrix4f pose) {
         if (vertexBuffer == null) {
-            return;
+            return null;
         }
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(
                 new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose),
@@ -65,6 +74,10 @@ public final class MinecraftMesh implements Mesh {
                 new Vector3f(),
                 new Matrix4f());
         var indices = RenderSystem.getSequentialBuffer(mode);
+        return new Prepared(this, transforms, indices.getBuffer(indexCount), indices.type());
+    }
+
+    private void draw(GpuBufferSlice transforms, GpuBuffer indexBuffer, VertexFormat.IndexType indexType) {
         var renderTarget = Minecraft.getInstance().getMainRenderTarget();
         var colorTexture = RenderSystem.outputColorTextureOverride != null ? RenderSystem.outputColorTextureOverride : renderTarget.getColorTextureView();
         var depthTexture = RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : renderTarget.getDepthTextureView();
@@ -82,7 +95,7 @@ public final class MinecraftMesh implements Mesh {
             for (var texture : renderType.state.getTextures().entrySet()) {
                 renderPass.bindTexture(texture.getKey(), texture.getValue().textureView(), texture.getValue().sampler());
             }
-            renderPass.setIndexBuffer(indices.getBuffer(indexCount), indices.type());
+            renderPass.setIndexBuffer(indexBuffer, indexType);
             renderPass.drawIndexed(0, 0, indexCount, 1);
         }
     }
@@ -95,6 +108,13 @@ public final class MinecraftMesh implements Mesh {
     public void close() {
         if (vertexBuffer != null) {
             vertexBuffer.close();
+        }
+    }
+
+    public record Prepared(MinecraftMesh mesh, GpuBufferSlice transforms, GpuBuffer indexBuffer, VertexFormat.IndexType indexType) {
+
+        public void draw() {
+            mesh.draw(transforms, indexBuffer, indexType);
         }
     }
 

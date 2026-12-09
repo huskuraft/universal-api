@@ -11,6 +11,7 @@ import dev.huskuraft.universal.neoforge.platform.NeoForgeInitializer;
 import dev.huskuraft.universal.vanilla.core.MinecraftConvertor;
 import dev.huskuraft.universal.vanilla.input.MinecraftInputConvertor;
 import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
+import dev.huskuraft.universal.vanilla.renderer.MinecraftLevelMeshes;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.minecraft.client.Minecraft;
@@ -21,6 +22,7 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -75,10 +77,16 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
     // immediately, so this replaces the old RenderLevelStageEvent hook.
     @SubscribeEvent
     public void onSubmitCustomGeometry(SubmitCustomGeometryEvent event) {
+        MinecraftLevelMeshes.beginFrame();
         var renderer = new MinecraftRenderer(event.getPoseStack(), event.getSubmitNodeCollector());
         getRenderWorldEvent().invoker().onRenderWorld(
                 renderer,
                 Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
+    @SubscribeEvent
+    public void onAfterTranslucentFeatures(RenderLevelStageEvent.AfterTranslucentFeatures event) {
+        MinecraftLevelMeshes.draw(event.getRenderPass());
     }
 
     @SubscribeEvent
