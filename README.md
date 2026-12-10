@@ -14,7 +14,7 @@ plugins {
 }
 
 dependencies {
-    implementation 'dev.huskuraft.universal:common-api:0.3.0'
+    implementation 'dev.huskuraft.universal:common-api:0.4.0'
 }
 ```
 
@@ -69,8 +69,8 @@ inactive when the integrated mod is not installed.
 
 ```groovy
 dependencies {
-    implementation 'dev.huskuraft.universal:open-pac-plugin-api:0.3.0'
-    implementation 'dev.huskuraft.universal:ftb-chunks-plugin-api:0.3.0'
+    implementation 'dev.huskuraft.universal:open-pac-plugin-api:0.4.0'
+    implementation 'dev.huskuraft.universal:ftb-chunks-plugin-api:0.4.0'
 }
 ```
 
