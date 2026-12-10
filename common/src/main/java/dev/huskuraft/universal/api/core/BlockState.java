@@ -22,6 +22,11 @@ public interface BlockState extends StateHolder {
 
     SoundSet getSoundSet();
 
+    // from 26.4 block sounds come from the world's registries, and a sound may be missing (null)
+    default SoundSet getSoundSet(World world) {
+        return getSoundSet();
+    }
+
     Block getBlock();
 
     boolean canBeReplaced(Fluid fluid);
