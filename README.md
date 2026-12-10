@@ -31,6 +31,7 @@ universal {
 
 | Minecraft <br/>`version` | Minecraft Compatibility    | Fabric <br/> `fabric-api` | Quilt <br/> `quilt-api` | Forge <br/> `forge-api` | NeoForge <br/> `neoforge-api` |
 |--------------------------|----------------------------|:-------------------------:|:-----------------------:|:-----------------------:|:-----------------------------:|
+| `26.4`                   | `26.4`                     |          &check;          |         &check;         |                         |            &check;            |
 | `26.3`                   | `26.3`                     |          &check;          |         &check;         |                         |            &check;            |
 | `26.2`                   | `26.2`                     |          &check;          |         &check;         |                         |            &check;            |
 | `26.1.2`                 | `26.1.2` `26.1.1` `26.1`   |          &check;          |         &check;         |                         |            &check;            |
