@@ -63,15 +63,15 @@ jobs:
       # Toolchains pick Java by Minecraft version: 17 up to 1.20.4, 21 up to 1.21.11, 25 from 26.1, and
       # Forge's renamer (renameShadowJar, below 1.20.5) runs on 8.
       # (UniversalLibraryPlugin.getJavaVersion). setup-java makes the last one the default, which
-      # runs Gradle itself, as JDK 21 does locally.
+      # runs Gradle itself: Loom 1.19 needs Java 25.
       - name: Setup JDKs
         uses: actions/setup-java@v4
         with:
           java-version: |
             8
             17
-            25
             21
+            25
           distribution: 'zulu'
 
       # Each part's Minecraft setup (Minecraft decompiled, patched or remapped per version) in a cache of its own, redone

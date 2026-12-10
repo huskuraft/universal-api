@@ -69,8 +69,8 @@ jobs:
           java-version: |
             8
             17
-            25
             21
+            25
           distribution: 'zulu'
 
       # Each part's Minecraft setup (Minecraft decompiled, patched or remapped per version) in a cache of its own, redone
