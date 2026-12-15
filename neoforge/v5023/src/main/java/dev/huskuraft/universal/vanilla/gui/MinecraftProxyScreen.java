@@ -151,13 +151,4 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         return proxy.getScreenTitle().reference();
     }
 
-    @Override
-    public boolean equals(Object obj) {
-        return obj instanceof MinecraftProxyScreen keyBinding && proxy.equals(keyBinding.proxy);
-    }
-
-    @Override
-    public int hashCode() {
-        return proxy.hashCode();
-    }
 }
