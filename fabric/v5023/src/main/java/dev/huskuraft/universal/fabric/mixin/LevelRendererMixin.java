@@ -12,12 +12,13 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 
-// the translucent features draw into this pass, and no other pass may open while it is
+// the solid features draw into this pass, as every other API layer submitted to the level does; drawn in the
+// translucent pass instead, shader packs took the meshes for translucent geometry or refused block pipelines
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
 
-    @Inject(method = "executeClassicTransparency", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeTranslucent(Lcom/mojang/renderpearl/api/commands/RenderPass;)V", shift = At.Shift.AFTER))
-    private void onAfterTranslucentFeatures(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame preparedFrame, RenderPass renderPass, CallbackInfo ci) {
+    @Inject(method = "executeSolid", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;executeSolid(Lcom/mojang/renderpearl/api/commands/RenderPass;)V", shift = At.Shift.AFTER))
+    private void onAfterSolidFeatures(ChunkSectionsToRender chunkSectionsToRender, FeatureRenderDispatcher.PreparedFrame preparedFrame, RenderPass renderPass, CallbackInfo ci) {
         MinecraftLevelMeshes.draw(renderPass);
     }
 }
