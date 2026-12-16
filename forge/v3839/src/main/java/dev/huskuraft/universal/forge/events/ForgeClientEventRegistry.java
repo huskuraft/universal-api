@@ -14,6 +14,8 @@ import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -51,7 +53,18 @@ public class ForgeClientEventRegistry extends ClientEventRegistry {
 
     @SubscribeEvent
     public void onReloadShader(RegisterShadersEvent event) {
-        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> consumer.accept(new MinecraftShader(shader)));
+        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> event.registerShader(new ShaderInstance((ResourceProvider) resourceLocation -> {
+            if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".json")) {
+                return event.getResourceProvider().getResource(shader.getResourceFilePath().reference());
+            }
+            if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".vsh")) {
+                return event.getResourceProvider().getResource(shader.getVertexShaderFilePath().reference());
+            }
+            if (resourceLocation.getPath().equals("shaders/core/" + shader.getId().getPath() + ".fsh")) {
+                return event.getResourceProvider().getResource(shader.getFragmentShaderFilePath().reference());
+            }
+            return event.getResourceProvider().getResource(resourceLocation);
+        }, shader.getId().getPath(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat())), shaderInstance -> consumer.accept(new MinecraftShader(shaderInstance))));
     }
 
     @SubscribeEvent

@@ -79,7 +79,7 @@ public abstract class RenderLayers {
     public static final RenderLayer GUI_TEXT_HIGHLIGHT = RenderLayer.createComposite("gui_text_highlight", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_TEXT_HIGHLIGHT_SHADER_STATE).setTransparencyState(ADDITIVE_TRANSPARENCY).setDepthTestState(ALWAYS_DEPTH_TEST).create(false));
 
     public static RenderLayer texture(ResourceLocation location, boolean blur, boolean mipmap) {
-        return RenderLayer.createComposite("texture", VertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setTextureState(RenderState.TextureState.create("texture", location, blur, mipmap)).setShaderState(POSITION_TEX_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
+        return RenderLayer.createComposite("texture", VertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS, 256, RenderState.builder().setTextureState(RenderState.TextureState.create("texture", location, blur, mipmap)).setShaderState(POSITION_TEX_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
     }
 
 //    public static RenderLayer colorTexture(ResourceLocation location, boolean blur, boolean mipmap) {

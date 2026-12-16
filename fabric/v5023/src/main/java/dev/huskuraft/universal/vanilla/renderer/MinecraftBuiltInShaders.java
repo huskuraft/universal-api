@@ -5,21 +5,26 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.huskuraft.universal.api.renderer.BlendFunction;
 import dev.huskuraft.universal.api.renderer.DepthTestFunction;
 import dev.huskuraft.universal.api.renderer.Shader;
+import dev.huskuraft.universal.api.renderer.ShaderPacks;
 import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.api.renderer.programs.CompositeRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
 
-// the GUI layers draw with vanilla's GUI pipelines, and the world layers with vanilla's pipeline where one has their
-// depth and blend state, so shader packs replace them like vanilla's own; block previews take cutout, which neither
-// blends nor draws back faces; the rest, like edges drawn through terrain, keep the API's pipeline
+// with -Duniversal.builtInShaders=true the GUI layers draw with vanilla's GUI pipelines, and the world layers with
+// vanilla's pipeline where one has their depth and blend state; every other pipeline is the API's, and a shader pack is
+// told which of its programs draws it
 final class MinecraftBuiltInShaders {
 
     private MinecraftBuiltInShaders() {
     }
 
     static RenderPipeline getPipeline(Shader shader, CompositeRenderState state, RenderPipeline pipeline) {
-        var vanilla = getVanillaPipeline(shader, state);
-        return vanilla != null ? vanilla : pipeline;
+        var vanilla = Shaders.isBuiltIn() ? getVanillaPipeline(shader, state) : null;
+        if (vanilla != null) {
+            return vanilla;
+        }
+        ShaderPacks.assignPipeline(pipeline, shader);
+        return pipeline;
     }
 
     private static RenderPipeline getVanillaPipeline(Shader shader, CompositeRenderState state) {
