@@ -78,7 +78,8 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - **Tooltips are placed inside the window.** Up to 1.19.4 they go through a vanilla `Screen`, which
   keeps them inside its own size: it must be `init` with the GUI-scaled window size, not 0x0.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
-  is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
+  is since 1.21.6, except on 1.21.5, whose vanilla GUI pipeline it now uses and which inverts; never a
+  colour logic op otherwise: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from
   pipelines), so the same `EditBox` looked inverted on some versions and plain on the rest.
 - **Block previews draw with vanilla's cutout** on every version, which discards texels below
@@ -94,6 +95,9 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   faces and planes entity translucent emissive, all of which Iris maps. The pipeline carries depth
   and blend there, so a layer no vanilla pipeline matches, like the edges drawn through terrain,
   keeps the API's; effortless draws its edges depth-tested as well, so shader packs still show them.
+  The GUI layers take vanilla's GUI pipelines, so those modules ship only `core/block`. No module
+  registers the API's shaders with Minecraft any more: a pipeline compiles when a layer first draws
+  with it, and `checkShaders` skips a shader whose program a module does not ship.
   Vanilla's see-through text is no stand-in for those edges: it ignores vertex colour and draws over
   the preview blocks.
 

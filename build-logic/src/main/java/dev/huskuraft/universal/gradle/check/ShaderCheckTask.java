@@ -97,6 +97,10 @@ public abstract class ShaderCheckTask extends StaticCheckTask {
         var vertex = new File(core, name + ".vsh");
         var fragment = new File(core, name + ".fsh");
         var label = relative(module) + " Shaders." + definition.name();
+        // a module without the program draws that shader's layers with vanilla's pipelines
+        if (!vertex.isFile() && !fragment.isFile()) {
+            return;
+        }
         if (!vertex.isFile() || !fragment.isFile()) {
             problem(label + ": " + definition.shader() + " has no .vsh/.fsh in " + relative(core));
             return;

@@ -2,7 +2,6 @@ package dev.huskuraft.universal.fabric.mixin;
 
 import java.io.IOException;
 
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.ShaderManager;
 
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -21,7 +20,6 @@ public abstract class ShaderManagerMixin {
     @Inject(method = "apply(Lnet/minecraft/client/renderer/ShaderManager$Configs;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V", at = @At(value = "HEAD"))
     public void onRegisterShaders(ShaderManager.Configs configs, ResourceManager resourceManager, ProfilerFiller profilerFiller, CallbackInfo ci) throws IOException {
         ClientShadersEvents.REGISTER.invoker().onRegisterShader(resourceManager, (shader, callback) -> {
-            RenderPipelines.register(shader);
             callback.accept(shader);
         });
     }

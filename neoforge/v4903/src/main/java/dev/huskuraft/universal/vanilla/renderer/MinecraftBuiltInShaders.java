@@ -9,9 +9,9 @@ import dev.huskuraft.universal.api.renderer.Shaders;
 import dev.huskuraft.universal.api.renderer.programs.CompositeRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
 
-// the world layers draw with vanilla's pipeline where one has their depth and blend state, so shader packs replace them
-// like vanilla's own; block previews take cutout, which neither blends nor draws back faces; the rest, like edges drawn
-// through terrain, keep the API's pipeline
+// the GUI layers draw with vanilla's GUI pipelines, and the world layers with vanilla's pipeline where one has their
+// depth and blend state, so shader packs replace them like vanilla's own; block previews take cutout, which neither
+// blends nor draws back faces; the rest, like edges drawn through terrain, keep the API's pipeline
 final class MinecraftBuiltInShaders {
 
     private MinecraftBuiltInShaders() {
@@ -26,6 +26,12 @@ final class MinecraftBuiltInShaders {
         var depthTested = state.depthTestState().function() == DepthTestFunction.GL_LEQUAL;
         var blend = state.transparencyState().type();
         var writesDepth = state.writeMaskState().writeDepth();
+        if (shader == Shaders.GUI || shader == Shaders.GUI_OVERLAY) {
+            return RenderPipelines.GUI;
+        }
+        if (shader == Shaders.GUI_TEXT_HIGHLIGHT) {
+            return RenderPipelines.GUI_TEXT_HIGHLIGHT;
+        }
         if (shader == Shaders.TINTED_OUTLINE) {
             return RenderPipelines.CUTOUT_BLOCK;
         }
