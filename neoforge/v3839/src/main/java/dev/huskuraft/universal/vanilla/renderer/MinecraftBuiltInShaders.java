@@ -13,7 +13,7 @@ final class MinecraftBuiltInShaders {
 
     static ShaderInstance getShader(Shader shader) {
         if (shader == Shaders.POSITION_TEX) {
-            return GameRenderer.getPositionTexShader();
+            return GameRenderer.getPositionTexColorShader();
         }
         if (shader == Shaders.POSITION_COLOR || shader == Shaders.GUI || shader == Shaders.GUI_OVERLAY || shader == Shaders.GUI_TEXT_HIGHLIGHT) {
             return GameRenderer.getPositionColorShader();

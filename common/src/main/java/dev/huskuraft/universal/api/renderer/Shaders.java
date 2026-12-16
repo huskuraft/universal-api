@@ -10,7 +10,7 @@ public class Shaders {
                     .withUniform("ProjMat", UniformType.MATRIX4X4)
                     .withUniform("ColorModulator", UniformType.VEC4)
                     .withSampler("Sampler0")
-                    .withVertexFormat(VertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
+                    .withVertexFormat(VertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withId(ResourceLocation.universal("position_texture"))
                     .withShader(ResourceLocation.universal("core/position_texture"))
