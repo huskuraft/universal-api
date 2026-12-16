@@ -16,17 +16,20 @@ public abstract class VisualTestLayers extends RenderLayers {
     public static final ResourceLocation BLANK_TEXTURE = ResourceLocation.universal("textures/visual_test/blank.png");
     public static final ResourceLocation CHECKERBOARD_TEXTURE = ResourceLocation.universal("textures/visual_test/checkerboard.png");
 
-    // stands in for terrain, which vanilla draws before everything else: on the GUI shader, which built-in shaders
-    // leave alone, since as vanilla's DEBUG_QUADS it would write no depth (26.1+) and could draw after the scene
+    // stands in for terrain, which vanilla draws first: opaque and depth-tested on a vanilla world pipeline, as the GUI
+    // pipelines vanilla draws the GUI with are no world layer
     public static final RenderLayer BACKDROP = RenderLayer.createComposite("visual_test_backdrop",
-            VertexFormat.POSITION_COLOR,
+            VertexFormat.NEW_ENTITY,
             VertexFormat.Mode.QUADS,
             256,
+            false,
+            false,
             RenderState.builder()
-                    .setShaderState(RenderLayers.GUI_SHADER_STATE)
-                    .setTransparencyState(RenderLayers.NO_TRANSPARENCY)
-                    .setWriteMaskState(RenderLayers.COLOR_DEPTH_WRITE)
+                    .setShaderState(RenderLayers.ENTITY_SOLID_SHADER_STATE)
+                    .setTextureState(RenderState.TextureState.create("visual_test_blank", BLANK_TEXTURE, false, false))
                     .setCullState(RenderLayers.NO_CULL)
+                    .setLightmapState(RenderLayers.LIGHTMAP)
+                    .setOverlayState(RenderLayers.OVERLAY)
                     .create(false));
 
     // effortless BlockRenderLayers.EF_PLANES
