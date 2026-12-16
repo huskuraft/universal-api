@@ -24,7 +24,6 @@ public abstract class RenderLayers {
     protected static final RenderState.ShaderState SOLID_SHADER_STATE = RenderState.ShaderState.create("solid", Shaders.SOLID);
     protected static final RenderState.ShaderState ENTITY_SOLID_SHADER_STATE = RenderState.ShaderState.create("entity_solid", Shaders.ENTITY_SOLID);
     protected static final RenderState.ShaderState ENTITY_TRANSLUCENT_SHADER_STATE = RenderState.ShaderState.create("entity_translucent", Shaders.ENTITY_TRANSLUCENT);
-    protected static final RenderState.ShaderState LINES_SHADER_STATE = RenderState.ShaderState.create("lines", Shaders.LINES);
     public static final RenderState.ShaderState GUI_SHADER_STATE = RenderState.ShaderState.create("gui", Shaders.GUI);
     public static final RenderState.ShaderState GUI_OVERLAY_SHADER_STATE = RenderState.ShaderState.create("gui_overlay", Shaders.GUI_OVERLAY);
     public static final RenderState.ShaderState GUI_TEXT_HIGHLIGHT_SHADER_STATE = RenderState.ShaderState.create("gui_text_highlight", Shaders.GUI_TEXT_HIGHLIGHT);
