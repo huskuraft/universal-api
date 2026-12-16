@@ -27,7 +27,7 @@ public final class Draw {
     // fills the whole view behind every scene
     public static void backdrop(Renderer renderer) {
         var z = -20.0;
-        box(renderer, VisualTestLayers.BACKDROP, new Vector3d(-60, 40, z), new Vector3d(60, 160, z), LightTexture.FULL_BRIGHT, BACKDROP_COLOR, Direction.SOUTH);
+        box(renderer, VisualTestLayers.BACKDROP, new Vector3d(-60, 40, z), new Vector3d(60, 160, z), LightTexture.FULL_BRIGHT, BACKDROP_COLOR, Direction.UP);
     }
 
     // min and max must share the face's axis coordinate
@@ -45,6 +45,11 @@ public final class Draw {
 
     // every face wound counter-clockwise seen from outside, so culling layers keep the faces
     public static void cuboid(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, int light, int color) {
+        cuboid(renderer, layer, min, max, light, color, null);
+    }
+
+    // a null normal gives each face its own; effortless's outlines use up for every face (disableNormals)
+    public static void cuboid(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, int light, int color, Direction normal) {
         var c = camera(renderer);
         var x0 = min.x() - c.x();
         var y0 = min.y() - c.y();
@@ -52,32 +57,36 @@ public final class Draw {
         var x1 = max.x() - c.x();
         var y1 = max.y() - c.y();
         var z1 = max.z() - c.z();
-        renderer.renderQuad(layer, new Vector3d(x0, y1, z0), new Vector3d(x0, y1, z1), new Vector3d(x1, y1, z1), new Vector3d(x1, y1, z0), light, color, Direction.UP);
-        renderer.renderQuad(layer, new Vector3d(x0, y0, z0), new Vector3d(x1, y0, z0), new Vector3d(x1, y0, z1), new Vector3d(x0, y0, z1), light, color, Direction.DOWN);
-        renderer.renderQuad(layer, new Vector3d(x0, y0, z0), new Vector3d(x0, y1, z0), new Vector3d(x1, y1, z0), new Vector3d(x1, y0, z0), light, color, Direction.NORTH);
-        renderer.renderQuad(layer, new Vector3d(x0, y0, z1), new Vector3d(x1, y0, z1), new Vector3d(x1, y1, z1), new Vector3d(x0, y1, z1), light, color, Direction.SOUTH);
-        renderer.renderQuad(layer, new Vector3d(x0, y0, z0), new Vector3d(x0, y0, z1), new Vector3d(x0, y1, z1), new Vector3d(x0, y1, z0), light, color, Direction.WEST);
-        renderer.renderQuad(layer, new Vector3d(x1, y0, z0), new Vector3d(x1, y1, z0), new Vector3d(x1, y1, z1), new Vector3d(x1, y0, z1), light, color, Direction.EAST);
+        renderer.renderQuad(layer, new Vector3d(x0, y1, z0), new Vector3d(x0, y1, z1), new Vector3d(x1, y1, z1), new Vector3d(x1, y1, z0), light, color, normal != null ? normal : Direction.UP);
+        renderer.renderQuad(layer, new Vector3d(x0, y0, z0), new Vector3d(x1, y0, z0), new Vector3d(x1, y0, z1), new Vector3d(x0, y0, z1), light, color, normal != null ? normal : Direction.DOWN);
+        renderer.renderQuad(layer, new Vector3d(x0, y0, z0), new Vector3d(x0, y1, z0), new Vector3d(x1, y1, z0), new Vector3d(x1, y0, z0), light, color, normal != null ? normal : Direction.NORTH);
+        renderer.renderQuad(layer, new Vector3d(x0, y0, z1), new Vector3d(x1, y0, z1), new Vector3d(x1, y1, z1), new Vector3d(x0, y1, z1), light, color, normal != null ? normal : Direction.SOUTH);
+        renderer.renderQuad(layer, new Vector3d(x0, y0, z0), new Vector3d(x0, y0, z1), new Vector3d(x0, y1, z1), new Vector3d(x0, y1, z0), light, color, normal != null ? normal : Direction.WEST);
+        renderer.renderQuad(layer, new Vector3d(x1, y0, z0), new Vector3d(x1, y1, z0), new Vector3d(x1, y1, z1), new Vector3d(x1, y0, z1), light, color, normal != null ? normal : Direction.EAST);
     }
 
     public static void edges(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, double width, int light, int color) {
+        edges(renderer, layer, min, max, width, light, color, null);
+    }
+
+    public static void edges(Renderer renderer, RenderLayer layer, Vector3d min, Vector3d max, double width, int light, int color, Direction normal) {
         var h = width / 2;
         double[] xs = {min.x(), max.x()};
         double[] ys = {min.y(), max.y()};
         double[] zs = {min.z(), max.z()};
         for (var y : ys) {
             for (var z : zs) {
-                cuboid(renderer, layer, new Vector3d(min.x() - h, y - h, z - h), new Vector3d(max.x() + h, y + h, z + h), light, color);
+                cuboid(renderer, layer, new Vector3d(min.x() - h, y - h, z - h), new Vector3d(max.x() + h, y + h, z + h), light, color, normal);
             }
         }
         for (var x : xs) {
             for (var z : zs) {
-                cuboid(renderer, layer, new Vector3d(x - h, min.y() + h, z - h), new Vector3d(x + h, max.y() - h, z + h), light, color);
+                cuboid(renderer, layer, new Vector3d(x - h, min.y() + h, z - h), new Vector3d(x + h, max.y() - h, z + h), light, color, normal);
             }
         }
         for (var x : xs) {
             for (var y : ys) {
-                cuboid(renderer, layer, new Vector3d(x - h, y - h, min.z() + h), new Vector3d(x + h, y + h, max.z() - h), light, color);
+                cuboid(renderer, layer, new Vector3d(x - h, y - h, min.z() + h), new Vector3d(x + h, y + h, max.z() - h), light, color, normal);
             }
         }
     }
@@ -92,6 +101,19 @@ public final class Draw {
         var position = BlockPosition.at(x, y, z);
         renderer.pushPose();
         renderer.translate(position.toVector3d().sub(camera(renderer)));
+        renderer.renderBlockState(layer, world, position, blockItem.getBlock().getDefaultBlockState());
+        renderer.popPose();
+    }
+
+    // effortless's BatchOperationRenderer scales its previews by 129/128 around their centre
+    public static void previewBlock(Renderer renderer, World world, RenderLayer layer, Items item, int x, int y, int z) {
+        var blockItem = (BlockItem) item.item();
+        var position = BlockPosition.at(x, y, z);
+        var scale = 129f / 128f;
+        renderer.pushPose();
+        renderer.translate(position.toVector3d().sub(camera(renderer)));
+        renderer.translate((scale - 1) / -2f, (scale - 1) / -2f, (scale - 1) / -2f);
+        renderer.scale(scale, scale, scale);
         renderer.renderBlockState(layer, world, position, blockItem.getBlock().getDefaultBlockState());
         renderer.popPose();
     }

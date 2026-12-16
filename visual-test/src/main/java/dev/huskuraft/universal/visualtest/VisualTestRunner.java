@@ -131,6 +131,9 @@ final class VisualTestRunner {
     private void shootScene(Scene scene) {
         var off = scene.name() + "_off.png";
         var on = scene.name() + "_on.png";
+        if (scene instanceof WorldScene worldScene) {
+            runCommands(worldScene.setupCommands());
+        }
         run(() -> show(scene, false));
         waitTicks(scene.settleTicks());
         steps.add(new ScreenshotStep(off));
@@ -138,6 +141,9 @@ final class VisualTestRunner {
         waitTicks(scene.settleTicks());
         steps.add(new ScreenshotStep(on));
         run(() -> show(null, false));
+        if (scene instanceof WorldScene worldScene) {
+            runCommands(worldScene.cleanupCommands());
+        }
         run(() -> shots.add(new Shot(scene.name(), off, on)));
     }
 

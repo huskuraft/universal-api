@@ -3,11 +3,13 @@ package dev.huskuraft.universal.visualtest.scene;
 import java.util.ArrayList;
 import java.util.List;
 
+import dev.huskuraft.universal.api.core.Direction;
 import dev.huskuraft.universal.api.core.Items;
 import dev.huskuraft.universal.api.core.World;
 import dev.huskuraft.universal.api.math.Vector3d;
 import dev.huskuraft.universal.api.renderer.LightTexture;
 import dev.huskuraft.universal.api.renderer.Mesh;
+import dev.huskuraft.universal.api.renderer.RenderLayer;
 import dev.huskuraft.universal.api.renderer.Renderer;
 
 public final class WorldScenes {
@@ -20,7 +22,7 @@ public final class WorldScenes {
     }
 
     public static List<WorldScene> all() {
-        return List.of(new Blocks(), new Shapes(), new Labels(), new Meshes());
+        return List.of(new Blocks(), new Shapes(), new Labels(), new Meshes(), new Previews(false), new Previews(true));
     }
 
     // the poppy (and the torch up to 1.21.1) only renders whole if transparent texels write no depth
@@ -131,6 +133,81 @@ public final class WorldScenes {
                 Draw.cuboid(meshRenderer, VisualTestLayers.OUTLINE_TRANSLUCENT, new Vector3d(2, 97, -7), new Vector3d(4, 99, -5), LightTexture.FULL_BRIGHT, 0x99FFFFFF);
             }));
             return result;
+        }
+    }
+
+    // effortless's preview of a build, as showContext draws it: the cluster outline in the result's colour (edges
+    // depth-tested, then through terrain, then the checker faces), then the tinted blocks; placing on the left, breaking
+    // on the right, each behind a real block of terrain
+    static final class Previews implements WorldScene {
+
+        private static final int[] COLORS = {WHITE, RED};
+        private static final int[] LEFT = {-4, 1};
+
+        private final boolean meshes;
+        private List<Mesh> baked;
+
+        Previews(boolean meshes) {
+            this.meshes = meshes;
+        }
+
+        @Override
+        public String name() {
+            return meshes ? "world_preview_meshes" : "world_previews";
+        }
+
+        @Override
+        public List<String> setupCommands() {
+            return List.of("setblock -3 100 -5 minecraft:stone", "setblock 2 100 -5 minecraft:stone");
+        }
+
+        @Override
+        public List<String> cleanupCommands() {
+            return List.of("setblock -3 100 -5 minecraft:air", "setblock 2 100 -5 minecraft:air");
+        }
+
+        @Override
+        public void render(Renderer renderer, World world) {
+            if (!meshes) {
+                edges(renderer, VisualTestLayers.OUTLINE_SOLID);
+                edges(renderer, VisualTestLayers.OUTLINE_SOLID_OVERLAP);
+                faces(renderer);
+                for (var i = 0; i < COLORS.length; i++) {
+                    blocks(renderer, world, i);
+                }
+                return;
+            }
+            if (baked == null) {
+                baked = new ArrayList<>();
+                baked.add(renderer.bakeMesh(VisualTestLayers.OUTLINE_SOLID, meshRenderer -> edges(meshRenderer, VisualTestLayers.OUTLINE_SOLID)));
+                baked.add(renderer.bakeMesh(VisualTestLayers.OUTLINE_SOLID_OVERLAP, meshRenderer -> edges(meshRenderer, VisualTestLayers.OUTLINE_SOLID_OVERLAP)));
+                baked.add(renderer.bakeMesh(VisualTestLayers.OUTLINE_TRANSLUCENT, this::faces));
+                for (var i = 0; i < COLORS.length; i++) {
+                    var index = i;
+                    baked.add(renderer.bakeMesh(VisualTestLayers.tinted(COLORS[i]), meshRenderer -> blocks(meshRenderer, world, index)));
+                }
+            }
+            baked.forEach(renderer::renderMesh);
+        }
+
+        private void edges(Renderer renderer, RenderLayer layer) {
+            for (var i = 0; i < COLORS.length; i++) {
+                Draw.edges(renderer, layer, new Vector3d(LEFT[i], 100, -7), new Vector3d(LEFT[i] + 2, 101, -6), 1 / 32.0, LightTexture.FULL_BLOCK, COLORS[i], Direction.UP);
+            }
+        }
+
+        private void faces(Renderer renderer) {
+            var offset = 1 / 128.0;
+            for (var i = 0; i < COLORS.length; i++) {
+                Draw.cuboid(renderer, VisualTestLayers.OUTLINE_TRANSLUCENT, new Vector3d(LEFT[i] - offset, 100 - offset, -7 - offset), new Vector3d(LEFT[i] + 2 + offset, 101 + offset, -6 + offset), LightTexture.FULL_BLOCK, COLORS[i], Direction.UP);
+            }
+        }
+
+        private void blocks(Renderer renderer, World world, int index) {
+            var layer = VisualTestLayers.tinted(COLORS[index]);
+            for (var dx = 0; dx < 2; dx++) {
+                Draw.previewBlock(renderer, world, layer, Items.STONE, LEFT[index] + dx, 100, -7);
+            }
         }
     }
 
