@@ -125,13 +125,13 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - Check mixin `INVOKE` owners, not only method names: 1.21.8's `pickBlock` calls
   `Screen.hasControlDown()`, 1.21.9+ `Minecraft.hasControlDown()`. Loom no longer runs the mixin
   AP, so nothing catches a wrong target before `runClient` crashes at class load.
-- **From 1.21.6 a `Uniform#set` never reaches the GPU.** Uniforms are buffers Minecraft fills per
-  draw, with a fixed white `ColorModulator`, and from 1.21.11 `TexturingState` callbacks are not run
-  at all. The one uniform anything sets, `TintColor` on `Shaders.TINTED_OUTLINE` (effortless's
-  operation-coloured block previews), is therefore read once when the layer is created:
-  `MinecraftRenderLayer.captureTint` runs the texturing setup while `MinecraftUniform` records, and
-  `MinecraftRenderLayer.tint` multiplies it into vertex colour in `renderBlockState` and
-  `MinecraftBufferSource#getBuffer`. `block_tinted.fsh` no longer reads `TintColor` there.
+- **A layer's tint is its `TintState`, multiplied into vertex colour on every version**, never a
+  uniform: from 1.21.6 a `Uniform#set` never reaches the GPU (uniforms are buffers Minecraft fills per
+  draw, and from 1.21.11 `TexturingState` callbacks are not run at all), and up to 1.21.4 the layers
+  draw with vanilla's shaders, which have none of ours. `MinecraftRenderLayer` keeps the colour and
+  `MinecraftRenderLayer.tint` wraps the consumer (`MinecraftTintedVertexConsumer`, one per
+  `VertexConsumer` API: `vertex`/`color` up to 1.20.6, `addVertex`/`setColor` from 1.21) in
+  `renderBlockState` and `MinecraftBufferSource#getBuffer`, which mesh baking goes through too.
   **Known limitation:** block-entity previews (chests, signs…) have never been tinted on any
   version, because `renderBlockEntity` ignores its layer and draws with vanilla's render types.
   Fixing it means a tinting `MultiBufferSource` up to 1.21.8 (two `VertexConsumer` APIs before

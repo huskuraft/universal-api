@@ -62,7 +62,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                         .setLineState(new RenderType.LineStateShard(state.lineState().width() == null ? OptionalDouble.empty() : OptionalDouble.of(state.lineState().width())))
                         .createCompositeState(state.affectOutline())
         );
-        return new MinecraftRenderLayer(layer, state.textureState().location(), MinecraftRenderLayer.captureTint(shader, state));
+        return new MinecraftRenderLayer(layer, state.textureState().location(), state.tintState().color());
     }
 
 }
