@@ -88,6 +88,11 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   packs replace them like vanilla's own, and those modules ship no shader files. The shader is only
   one shard of the `RenderType` there, so the API's depth, blend and cull states still apply. The
   API's shaders are registered as `MinecraftShader`s that look their twin up when drawn.
+- **From 1.21.5 a world layer takes vanilla's pipeline where one has its depth and blend state**
+  (`MinecraftBuiltInShaders`): block previews cutout, outlines entity solid, effortless's checker
+  faces and planes entity translucent emissive, all of which Iris maps. The pipeline carries depth
+  and blend there, so a layer no vanilla pipeline matches, like the edges drawn through terrain,
+  keeps the API's; effortless draws its edges depth-tested as well, so shader packs still show them.
 
 ## Version modules
 - Directory name `vNNNN` = Minecraft's data/world version (e.g. `v4556` → 1.21.10). Each
