@@ -84,6 +84,10 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - **`block_tinted` discards texels below alpha 0.1**, like vanilla's cutout shaders: the layer
   writes depth, and transparent planes (flowers, rails, torches up to 1.21.1) otherwise hide the
   rest of their own model.
+- **Up to 1.21.4 every layer draws with vanilla's shaders** (`MinecraftBuiltInShaders`), so shader
+  packs replace them like vanilla's own, and those modules ship no shader files. The shader is only
+  one shard of the `RenderType` there, so the API's depth, blend and cull states still apply. The
+  API's shaders are registered as `MinecraftShader`s that look their twin up when drawn.
 
 ## Version modules
 - Directory name `vNNNN` = Minecraft's data/world version (e.g. `v4556` → 1.21.10). Each

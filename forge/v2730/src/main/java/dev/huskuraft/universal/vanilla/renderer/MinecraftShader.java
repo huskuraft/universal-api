@@ -17,8 +17,14 @@ import dev.huskuraft.universal.api.renderer.VertexFormat;
 import java.util.List;
 
 public record MinecraftShader(
-        net.minecraft.client.renderer.ShaderInstance refs
+        Shader shader
 ) implements Shader {
+
+    // vanilla's twin, looked up when drawn, since a resource reload replaces vanilla's shaders
+    @Override
+    public net.minecraft.client.renderer.ShaderInstance refs() {
+        return MinecraftBuiltInShaders.getShader(shader);
+    }
 
     @Override
     public ResourceLocation getId() {
@@ -100,6 +106,6 @@ public record MinecraftShader(
     }
 
     public Uniform getUniform(String param) {
-        return new MinecraftUniform(refs.getUniform(param));
+        return new MinecraftUniform(param);
     }
 }
