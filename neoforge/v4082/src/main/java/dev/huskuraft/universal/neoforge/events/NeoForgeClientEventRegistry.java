@@ -14,8 +14,6 @@ import dev.huskuraft.universal.vanilla.platform.MinecraftClient;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftRenderer;
 import dev.huskuraft.universal.vanilla.renderer.MinecraftShader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderDefines;
-import net.minecraft.client.renderer.ShaderProgram;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -55,11 +53,7 @@ public class NeoForgeClientEventRegistry extends ClientEventRegistry {
     }
 
     public void onReloadShader(RegisterShadersEvent event) {
-        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> {
-            var minecraftShader = new ShaderProgram(shader.getShader().reference(), MinecraftConvertor.toPlatformVertexFormat(shader.getVertexFormat()), new ShaderDefines(shader.getShaderDefines().values(), shader.getShaderDefines().flags()));
-            event.registerShader(minecraftShader);
-            consumer.accept(new MinecraftShader(minecraftShader));
-        });
+        getRegisterShaderEvent().invoker().onRegisterShader((shader, consumer) -> consumer.accept(new MinecraftShader(shader)));
     }
 
     @SubscribeEvent
