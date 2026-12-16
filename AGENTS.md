@@ -81,9 +81,10 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from
   pipelines), so the same `EditBox` looked inverted on some versions and plain on the rest.
-- **`block_tinted` discards texels below alpha 0.1**, like vanilla's cutout shaders: the layer
-  writes depth, and transparent planes (flowers, rails, torches up to 1.21.1) otherwise hide the
-  rest of their own model.
+- **Block previews draw with vanilla's cutout** on every version, which discards texels below
+  alpha 0.1: the layer writes depth, and transparent planes (flowers, rails, torches up to 1.21.1)
+  otherwise hide the rest of their own model. `Shaders.TINTED_OUTLINE` only names their layers'
+  shader, on `core/block`, so no version ships a program of its own for it.
 - **Up to 1.21.4 every layer draws with vanilla's shaders** (`MinecraftBuiltInShaders`), so shader
   packs replace them like vanilla's own, and those modules ship no shader files. The shader is only
   one shard of the `RenderType` there, so the API's depth, blend and cull states still apply. The
@@ -93,6 +94,8 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   faces and planes entity translucent emissive, all of which Iris maps. The pipeline carries depth
   and blend there, so a layer no vanilla pipeline matches, like the edges drawn through terrain,
   keeps the API's; effortless draws its edges depth-tested as well, so shader packs still show them.
+  Vanilla's see-through text is no stand-in for those edges: it ignores vertex colour and draws over
+  the preview blocks.
 
 ## Version modules
 - Directory name `vNNNN` = Minecraft's data/world version (e.g. `v4556` → 1.21.10). Each
@@ -168,9 +171,9 @@ consequences that a straight copy of `v4903` does not survive:
   so the fabric `ShaderManagerMixin` hooks the head of `reload` instead.
 - **Pipelines are validated against the shader.** Every sampler or uniform block the GLSL uses must
   be in a bind group layout, and every vertex input must be in the vertex format, or compilation
-  fails. A failing *required* pipeline aborts the whole resource reload. The API's `Shaders` don't
-  satisfy this: `LINES` declares `POSITION_COLOR` but reads `Normal` (`ENTITY_TRANSLUCENT` used to
-  sample an unlisted `Sampler2` too, fixed in common). So `v5023` no longer registers the per-shader pipelines
+  fails. A failing *required* pipeline aborts the whole resource reload. The API's `Shaders` didn't
+  satisfy this: `LINES`, since removed, declared `POSITION_COLOR` but read `Normal` (`ENTITY_TRANSLUCENT`
+  used to sample an unlisted `Sampler2` too, fixed in common). So `v5023` no longer registers the per-shader pipelines
   (nothing draws with them), and `MinecraftConvertor` also declares whatever samplers a layer's
   `RenderSetup` binds. Compile every layer pipeline at the title screen via
   `RenderSystem.getCompiledPipelineNullable(renderType.pipeline())` to check a change; that covers

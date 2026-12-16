@@ -30,9 +30,6 @@ final class MinecraftBuiltInShaders {
         if (shader == Shaders.TINTED_OUTLINE) {
             return GameRenderer.getRendertypeCutoutShader();
         }
-        if (shader == Shaders.LINES) {
-            return GameRenderer.getRendertypeLinesShader();
-        }
         return null;
     }
 

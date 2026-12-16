@@ -94,29 +94,6 @@ public class Shaders {
                     .withShader(ResourceLocation.universal("core/block"))
                     .build();
 
-    public static final Shader LINES =
-            Shader.builder()
-                    .withUniform("ModelViewMat", UniformType.MATRIX4X4)
-                    .withUniform("ProjMat", UniformType.MATRIX4X4)
-                    .withUniform("ModelOffset", UniformType.VEC3)
-                    .withUniform("ColorModulator", UniformType.VEC4)
-                    .withUniform("FogStart", UniformType.FLOAT)
-                    .withUniform("FogEnd", UniformType.FLOAT)
-                    .withUniform("FogShape", UniformType.INT)
-                    .withUniform("FogColor", UniformType.VEC4)
-
-                    .withUniform("LineWidth", UniformType.FLOAT)
-                    .withUniform("ScreenSize", UniformType.VEC2)
-
-                    .withBlend(BlendFunction.TRANSLUCENT)
-                    .withCull(false)
-
-                    // core/lines reads Normal, as every lines.json declares
-                    .withVertexFormat(VertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES)
-                    .withId(ResourceLocation.universal("lines"))
-                    .withShader(ResourceLocation.universal("core/lines"))
-                    .build();
-
     public static final Shader GUI =
             Shader.builder()
                     .withUniform("ModelViewMat", UniformType.MATRIX4X4)
@@ -163,15 +140,15 @@ public class Shaders {
                     .build();
 
 
+    // block previews: every version draws them with vanilla's cutout, so this only names their layers' shader
     public static Shader TINTED_OUTLINE = Shader.builder()
             .withUniform("ModelViewMat", UniformType.MATRIX4X4)
             .withUniform("ProjMat", UniformType.MATRIX4X4)
+            .withUniform("ModelOffset", UniformType.VEC3)
             .withUniform("ColorModulator", UniformType.VEC4)
             .withUniform("FogStart", UniformType.FLOAT)
             .withUniform("FogEnd", UniformType.FLOAT)
             .withUniform("FogColor", UniformType.VEC4)
-            .withUniform("FogShape", UniformType.INT)
-            .withUniform("GameTime", UniformType.FLOAT)
             .withSampler("Sampler0")
             .withSampler("Sampler2")
 
@@ -180,7 +157,7 @@ public class Shaders {
             .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
             .withCull(false)
             .withId(ResourceLocation.universal("block_tinted"))
-            .withShader(ResourceLocation.universal("core/block_tinted"))
+            .withShader(ResourceLocation.universal("core/block"))
             .build();
 
     public static Shader[] values() {
@@ -190,7 +167,6 @@ public class Shaders {
                 SOLID,
                 ENTITY_SOLID,
                 ENTITY_TRANSLUCENT,
-                LINES,
                 GUI,
                 GUI_OVERLAY,
                 GUI_TEXT_HIGHLIGHT,
