@@ -16,12 +16,14 @@ public abstract class VisualTestLayers extends RenderLayers {
     public static final ResourceLocation BLANK_TEXTURE = ResourceLocation.universal("textures/visual_test/blank.png");
     public static final ResourceLocation CHECKERBOARD_TEXTURE = ResourceLocation.universal("textures/visual_test/checkerboard.png");
 
+    // stands in for terrain, which vanilla draws before everything else: on the GUI shader, which built-in shaders
+    // leave alone, since as vanilla's DEBUG_QUADS it would write no depth (26.1+) and could draw after the scene
     public static final RenderLayer BACKDROP = RenderLayer.createComposite("visual_test_backdrop",
             VertexFormat.POSITION_COLOR,
             VertexFormat.Mode.QUADS,
             256,
             RenderState.builder()
-                    .setShaderState(RenderLayers.POSITION_COLOR_SHADER_STATE)
+                    .setShaderState(RenderLayers.GUI_SHADER_STATE)
                     .setTransparencyState(RenderLayers.NO_TRANSPARENCY)
                     .setWriteMaskState(RenderLayers.COLOR_DEPTH_WRITE)
                     .setCullState(RenderLayers.NO_CULL)
@@ -29,16 +31,18 @@ public abstract class VisualTestLayers extends RenderLayers {
 
     // effortless BlockRenderLayers.EF_PLANES
     public static final RenderLayer PLANES = RenderLayer.createComposite("visual_test_planes",
-            VertexFormat.POSITION_COLOR,
+            VertexFormat.NEW_ENTITY,
             VertexFormat.Mode.QUADS,
             256,
             RenderState.builder()
-                    .setLineState(RenderLayers.NO_WIDTH)
-                    .setShaderState(RenderLayers.POSITION_COLOR_SHADER_STATE)
+                    .setShaderState(RenderLayers.ENTITY_TRANSLUCENT_SHADER_STATE)
+                    .setTextureState(RenderState.TextureState.create("visual_test_blank", BLANK_TEXTURE, false, false))
                     .setLayeringState(RenderLayers.VIEW_OFFSET_Z_LAYERING)
                     .setTransparencyState(RenderLayers.TRANSLUCENT_TRANSPARENCY)
                     .setWriteMaskState(RenderLayers.COLOR_WRITE)
                     .setCullState(RenderLayers.NO_CULL)
+                    .setLightmapState(RenderLayers.LIGHTMAP)
+                    .setOverlayState(RenderLayers.OVERLAY)
                     .create(false));
 
     // effortless OutlineRenderLayers.OUTLINE_SOLID
@@ -50,6 +54,24 @@ public abstract class VisualTestLayers extends RenderLayers {
             false,
             RenderState.builder()
                     .setShaderState(RenderLayers.ENTITY_SOLID_SHADER_STATE)
+                    .setTextureState(RenderState.TextureState.create("visual_test_blank", BLANK_TEXTURE, false, false))
+                    .setCullState(RenderLayers.CULL)
+                    .setLightmapState(RenderLayers.LIGHTMAP)
+                    .setOverlayState(RenderLayers.OVERLAY)
+                    .create(true));
+
+    // effortless OutlineRenderLayers.OUTLINE_SOLID_OVERLAP
+    public static final RenderLayer OUTLINE_SOLID_OVERLAP = RenderLayer.createComposite("visual_test_outline_solid_overlap",
+            VertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.QUADS,
+            256,
+            false,
+            false,
+            RenderState.builder()
+                    .setShaderState(RenderLayers.ENTITY_SOLID_SHADER_STATE)
+                    .setTransparencyState(RenderLayers.NO_TRANSPARENCY)
+                    .setDepthTestState(RenderLayers.ALWAYS_DEPTH_TEST)
+                    .setWriteMaskState(RenderLayers.COLOR_WRITE)
                     .setTextureState(RenderState.TextureState.create("visual_test_blank", BLANK_TEXTURE, false, false))
                     .setCullState(RenderLayers.CULL)
                     .setLightmapState(RenderLayers.LIGHTMAP)
