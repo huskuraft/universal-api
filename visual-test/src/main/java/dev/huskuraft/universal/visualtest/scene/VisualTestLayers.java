@@ -79,13 +79,6 @@ public abstract class VisualTestLayers extends RenderLayers {
     // effortless BlockRenderLayers.block(color)
     public static RenderLayer tinted(int color) {
         return TINTED.computeIfAbsent(color, key -> {
-            var texturing = RenderState.TexturingState.create("visual_test_tint_" + Integer.toHexString(color), () -> {
-                var uniform = Shaders.TINTED_OUTLINE.getUniform("TintColor");
-                if (uniform != null) {
-                    uniform.set((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, (color >>> 24) / 255f);
-                }
-            }, () -> {
-            });
             return RenderLayer.createComposite("visual_test_tinted_" + Integer.toHexString(color),
                     VertexFormat.BLOCK,
                     VertexFormat.Mode.QUADS,
@@ -94,7 +87,7 @@ public abstract class VisualTestLayers extends RenderLayers {
                     false,
                     RenderState.builder()
                             .setShaderState(TINTED_SHADER)
-                            .setTexturingState(texturing)
+                            .setTintState(RenderState.TintState.create("visual_test_tint_" + Integer.toHexString(color), color))
                             .setTransparencyState(RenderLayers.TRANSLUCENT_TRANSPARENCY)
                             .setTextureState(RenderLayers.BLOCK_SHEET_MIPPED_TEXTURE)
                             .setLightmapState(RenderLayers.LIGHTMAP)

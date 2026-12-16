@@ -74,7 +74,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
 
         var layer = RenderType.create(name, setup.createRenderSetup());
 
-        return new MinecraftRenderLayer(layer, state.textureState().location(), MinecraftRenderLayer.captureTint(shader, state));
+        return new MinecraftRenderLayer(layer, state.textureState().location(), state.tintState().color());
     }
 
 }

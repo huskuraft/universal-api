@@ -172,7 +172,6 @@ public class Shaders {
             .withUniform("FogColor", UniformType.VEC4)
             .withUniform("FogShape", UniformType.INT)
             .withUniform("GameTime", UniformType.FLOAT)
-            .withUniform("TintColor", UniformType.VEC4)
             .withSampler("Sampler0")
             .withSampler("Sampler2")
 

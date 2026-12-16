@@ -80,7 +80,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
 //                        })
                         .createCompositeState(state.affectOutline())
         );
-        return () -> layer;
+        return new MinecraftRenderLayer(layer, state.tintState().color());
     }
 
 }
