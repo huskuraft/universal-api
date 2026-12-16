@@ -54,8 +54,10 @@ public final class ShaderPacks {
         if (shader == Shaders.SOLID || shader == Shaders.ENTITY_SOLID || shader == Shaders.TINTED_OUTLINE) {
             return "BLOCK";
         }
+        // an entity program: Iris only takes its terrain translucent program in the translucent terrain pass, and level
+        // meshes draw after the solid features
         if (shader == Shaders.ENTITY_TRANSLUCENT) {
-            return "TRANSLUCENT";
+            return "ENTITIES_TRANSLUCENT";
         }
         if (shader == Shaders.POSITION_COLOR) {
             return "BASIC";
