@@ -129,7 +129,7 @@ public final class UpdateChecker {
         return value == null ? "" : URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
-    private static String getLoaderName(LoaderType loaderType) {
+    static String getLoaderName(LoaderType loaderType) {
         return switch (loaderType) {
             case FABRIC -> "fabric";
             case QUILT -> "quilt";
