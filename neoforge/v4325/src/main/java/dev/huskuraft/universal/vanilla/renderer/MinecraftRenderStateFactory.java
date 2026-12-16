@@ -36,7 +36,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                 bufferSize,
                 affectsCrumbling,
                 sortOnUpload,
-                state.shaderState().shader().reference(),
+                MinecraftBuiltInShaders.getPipeline(state.shaderState().shader(), state, state.shaderState().shader().reference()),
                 RenderType.CompositeState.builder()
                         .setTextureState(state.textureState().location() == null
                                 ? RenderType.NO_TEXTURE

@@ -55,7 +55,7 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
         }
         var pipeline = shader == Shaders.POSITION_TEX
                 ? GuiPipeline.TEXTURED.pipeline()
-                : MinecraftConvertor.toPlatformRenderPipeline(name, shader, vertexFormat, vertexFormatMode, state);
+                : MinecraftBuiltInShaders.getPipeline(shader, state, MinecraftConvertor.toPlatformRenderPipeline(name, shader, vertexFormat, vertexFormatMode, state));
         var guiPipeline = shader == Shaders.POSITION_TEX ? GuiPipeline.TEXTURED : GuiPipeline.of(() -> pipeline);
 
         var setup = RenderSetup.nonOitBuilder(pipeline)
