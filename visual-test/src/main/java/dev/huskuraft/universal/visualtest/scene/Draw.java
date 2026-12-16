@@ -82,8 +82,9 @@ public final class Draw {
         }
     }
 
+    // effortless draws its planes with an up normal, so they are lit evenly
     public static void plane(Renderer renderer, RenderLayer layer, double x0, double y0, double x1, double y1, double z, int color) {
-        box(renderer, layer, new Vector3d(x0, y0, z), new Vector3d(x1, y1, z), LightTexture.FULL_BRIGHT, color, Direction.SOUTH);
+        box(renderer, layer, new Vector3d(x0, y0, z), new Vector3d(x1, y1, z), LightTexture.FULL_BRIGHT, color, Direction.UP);
     }
 
     public static void block(Renderer renderer, World world, RenderLayer layer, Items item, int x, int y, int z) {
