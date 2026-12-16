@@ -367,10 +367,10 @@ public abstract class Renderer {
     private void renderTexture(ResourceLocation location, int x1, int x2, int y1, int y2, int blitOffset, float minU, float maxU, float minV, float maxV) {
         var buffer = vertexBuffer(RenderLayers.texture(location, false, false));
         var pose = lastMatrixPose();
-        buffer.vertex(pose, x1, y1, blitOffset).uv(minU, minV).color(0xFFFFFFFF).endVertex();
-        buffer.vertex(pose, x1, y2, blitOffset).uv(minU, maxV).color(0xFFFFFFFF).endVertex();
-        buffer.vertex(pose, x2, y2, blitOffset).uv(maxU, maxV).color(0xFFFFFFFF).endVertex();
-        buffer.vertex(pose, x2, y1, blitOffset).uv(maxU, minV).color(0xFFFFFFFF).endVertex();
+        buffer.vertex(pose, x1, y1, blitOffset).uv(minU, minV).endVertex();
+        buffer.vertex(pose, x1, y2, blitOffset).uv(minU, maxV).endVertex();
+        buffer.vertex(pose, x2, y2, blitOffset).uv(maxU, maxV).endVertex();
+        buffer.vertex(pose, x2, y1, blitOffset).uv(maxU, minV).endVertex();
     }
 
 //    private void renderTexture(ResourceLocation location, int x1, int x2, int y1, int y2, int blitOffset, float minU, float maxU, float minV, float maxV, float red, float green, float blue, float alpha) {

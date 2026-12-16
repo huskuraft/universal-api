@@ -78,28 +78,23 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - **Tooltips are placed inside the window.** Up to 1.19.4 they go through a vanilla `Screen`, which
   keeps them inside its own size: it must be `init` with the GUI-scaled window size, not 0x0.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
-  is since 1.21.6, except on 1.21.5, whose vanilla GUI pipeline it now uses and which inverts; never a
-  colour logic op otherwise: OR_REVERSE only ever applied on 1.21.2-1.21.11
+  is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from
   pipelines), so the same `EditBox` looked inverted on some versions and plain on the rest.
-- **Block previews draw with vanilla's cutout** on every version, which discards texels below
-  alpha 0.1: the layer writes depth, and transparent planes (flowers, rails, torches up to 1.21.1)
-  otherwise hide the rest of their own model. `Shaders.TINTED_OUTLINE` only names their layers'
-  shader, on `core/block`, so no version ships a program of its own for it.
-- **Up to 1.21.4 every layer draws with vanilla's shaders** (`MinecraftBuiltInShaders`), so shader
-  packs replace them like vanilla's own, and those modules ship no shader files. The shader is only
-  one shard of the `RenderType` there, so the API's depth, blend and cull states still apply. The
-  API's shaders are registered as `MinecraftShader`s that look their twin up when drawn.
-- **From 1.21.5 a world layer takes vanilla's pipeline where one has its depth and blend state**
-  (`MinecraftBuiltInShaders`): block previews cutout, outlines entity solid, effortless's checker
-  faces and planes entity translucent emissive, all of which Iris maps. The pipeline carries depth
-  and blend there, so a layer no vanilla pipeline matches, like the edges drawn through terrain,
-  keeps the API's; effortless draws its edges depth-tested as well, so shader packs still show them.
-  The GUI layers take vanilla's GUI pipelines, so those modules ship only `core/block`. No module
-  registers the API's shaders with Minecraft any more: a pipeline compiles when a layer first draws
-  with it, and `checkShaders` skips a shader whose program a module does not ship.
-  Vanilla's see-through text is no stand-in for those edges: it ignores vertex colour and draws over
-  the preview blocks.
+- **`block_tinted` discards texels below alpha 0.1**, like vanilla's cutout shaders: the layer
+  writes depth, and transparent planes (flowers, rails, torches up to 1.21.1) otherwise hide the
+  rest of their own model.
+- **Every layer draws with the API's own shaders and pipelines; shader packs are handed them.** Iris
+  (and Oculus) only shows what it draws with the pack's programs. Up to 1.21.4 it swaps vanilla's
+  shaders for them, so while a pack is in use (`ShaderPacks.isInUse()`) the layers give way to
+  their vanilla twins (`MinecraftBuiltInShaders`), with the API's depth, blend and cull states kept.
+  From 1.21.5 each pipeline is assigned a pack program once (`ShaderPacks.assignPipeline`).
+  Both go through Iris's public API by reflection, so nothing depends on Iris. The tint rides in the
+  vertex colour, which the pack's programs keep.
+- **`-Duniversal.builtInShaders=true` draws with vanilla's shaders instead** (`Shaders.isBuiltIn()`,
+  off by default): the twins on every frame up to 1.21.4, and from 1.21.5 vanilla's pipeline wherever
+  one has the layer's depth and blend state (cutout for block previews, which neither blends nor draws
+  back faces). Layers no vanilla pipeline matches, like edges drawn through terrain, keep the API's.
 
 ## Version modules
 - Directory name `vNNNN` = Minecraft's data/world version (e.g. `v4556` → 1.21.10). Each
@@ -143,8 +138,8 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   AP, so nothing catches a wrong target before `runClient` crashes at class load.
 - **A layer's tint is its `TintState`, multiplied into vertex colour on every version**, never a
   uniform: from 1.21.6 a `Uniform#set` never reaches the GPU (uniforms are buffers Minecraft fills per
-  draw, and from 1.21.11 `TexturingState` callbacks are not run at all), and up to 1.21.4 the layers
-  draw with vanilla's shaders, which have none of ours. `MinecraftRenderLayer` keeps the colour and
+  draw, and from 1.21.11 `TexturingState` callbacks are not run at all), and vanilla's shaders and
+  a pack's programs, which layers can draw with, have none of ours. `MinecraftRenderLayer` keeps the colour and
   `MinecraftRenderLayer.tint` wraps the consumer (`MinecraftTintedVertexConsumer`, one per
   `VertexConsumer` API: `vertex`/`color` up to 1.20.6, `addVertex`/`setColor` from 1.21) in
   `renderBlockState` and `MinecraftBufferSource#getBuffer`, which mesh baking goes through too.

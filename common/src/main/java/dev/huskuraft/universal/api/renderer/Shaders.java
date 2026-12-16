@@ -10,7 +10,7 @@ public class Shaders {
                     .withUniform("ProjMat", UniformType.MATRIX4X4)
                     .withUniform("ColorModulator", UniformType.VEC4)
                     .withSampler("Sampler0")
-                    .withVertexFormat(VertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+                    .withVertexFormat(VertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
                     .withBlend(BlendFunction.TRANSLUCENT)
                     .withId(ResourceLocation.universal("position_texture"))
                     .withShader(ResourceLocation.universal("core/position_texture"))
@@ -140,15 +140,15 @@ public class Shaders {
                     .build();
 
 
-    // block previews: every version draws them with vanilla's cutout, so this only names their layers' shader
     public static Shader TINTED_OUTLINE = Shader.builder()
             .withUniform("ModelViewMat", UniformType.MATRIX4X4)
             .withUniform("ProjMat", UniformType.MATRIX4X4)
-            .withUniform("ModelOffset", UniformType.VEC3)
             .withUniform("ColorModulator", UniformType.VEC4)
             .withUniform("FogStart", UniformType.FLOAT)
             .withUniform("FogEnd", UniformType.FLOAT)
             .withUniform("FogColor", UniformType.VEC4)
+            .withUniform("FogShape", UniformType.INT)
+            .withUniform("GameTime", UniformType.FLOAT)
             .withSampler("Sampler0")
             .withSampler("Sampler2")
 
@@ -157,8 +157,15 @@ public class Shaders {
             .withVertexFormat(VertexFormat.BLOCK, VertexFormat.Mode.QUADS)
             .withCull(false)
             .withId(ResourceLocation.universal("block_tinted"))
-            .withShader(ResourceLocation.universal("core/block"))
+            .withShader(ResourceLocation.universal("core/block_tinted"))
             .build();
+
+    private static final boolean BUILT_IN = Boolean.getBoolean("universal.builtInShaders");
+
+    // -Duniversal.builtInShaders=true: the layers draw with vanilla's shaders and pipelines where one matches
+    public static boolean isBuiltIn() {
+        return BUILT_IN;
+    }
 
     public static Shader[] values() {
         return new Shader[]{

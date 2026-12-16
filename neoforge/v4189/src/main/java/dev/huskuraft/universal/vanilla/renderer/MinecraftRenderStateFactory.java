@@ -3,6 +3,7 @@ package dev.huskuraft.universal.vanilla.renderer;
 import java.util.OptionalDouble;
 
 import com.google.auto.service.AutoService;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 //import com.mojang.blaze3d.pipeline.RenderPipeline;
 //
@@ -45,7 +46,12 @@ public final class MinecraftRenderStateFactory implements RenderStateFactory {
                                 state.textureState().blur() ? net.minecraft.util.TriState.TRUE : TriState.DEFAULT,
                                 state.textureState().mipmap()
                         ))
-                        .setShaderState(new RenderStateShard.ShaderStateShard(MinecraftBuiltInShaders.getShader(state.shaderState().shader())))
+                        .setShaderState(new RenderStateShard.ShaderStateShard(state.shaderState().shader().reference()) {
+                            @Override
+                            public void setupRenderState() {
+                                RenderSystem.setShader(MinecraftBuiltInShaders.getShader(state.shaderState().shader()));
+                            }
+                        })
                         .setTransparencyState(switch (state.transparencyState().type()) {
                             case NO -> RenderType.NO_TRANSPARENCY;
                             case ADDITIVE -> RenderType.ADDITIVE_TRANSPARENCY;
