@@ -14,6 +14,7 @@ public record CompositeRenderState(
         RenderState.WriteMaskState writeMaskState,
         RenderState.LineState lineState,
         RenderState.ColorLogicState colorLogicState,
+        RenderState.TintState tintState,
         boolean affectOutline
 ) implements RenderState {
 

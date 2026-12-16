@@ -45,6 +45,8 @@ public interface RenderState {
 
         public abstract CompositeBuilder setColorLogicState(ColorLogicState state);
 
+        public abstract CompositeBuilder setTintState(TintState state);
+
         public abstract CompositeRenderState create(boolean affectOutline);
 
 
@@ -63,6 +65,7 @@ public interface RenderState {
             private WriteMaskState writeMaskState = RenderLayers.COLOR_DEPTH_WRITE;
             private LineState lineState = RenderLayers.DEFAULT_WIDTH; // RenderStateShard.DEFAULT_LINE;
             private ColorLogicState colorLogicState = RenderLayers.NO_COLOR_LOGIC; // RenderStateShard.NO_COLOR_LOGIC;
+            private TintState tintState = RenderLayers.NO_TINT;
 
 
             @Override
@@ -144,8 +147,14 @@ public interface RenderState {
             }
 
             @Override
+            public CompositeBuilder setTintState(TintState state) {
+                this.tintState = state;
+                return this;
+            }
+
+            @Override
             public CompositeRenderState create(boolean affectOutline) {
-                return new CompositeRenderState(textureState, shaderState, transparencyState, depthTestState, cullState, lightmapState, overlayState, layeringState, outputState, texturingState, writeMaskState, lineState, colorLogicState, affectOutline);
+                return new CompositeRenderState(textureState, shaderState, transparencyState, depthTestState, cullState, lightmapState, overlayState, layeringState, outputState, texturingState, writeMaskState, lineState, colorLogicState, tintState, affectOutline);
             }
         }
     }
@@ -247,6 +256,14 @@ public interface RenderState {
 
         public static ColorLogicState create(String name, LogicOp op) {
             return new ColorLogicState(name, op);
+        }
+    }
+
+    // an ARGB colour every vertex colour of the layer is multiplied by
+    record TintState(String name, int color) implements RenderState {
+
+        public static TintState create(String name, int color) {
+            return new TintState(name, color);
         }
     }
 

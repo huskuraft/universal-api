@@ -72,6 +72,8 @@ public abstract class RenderLayers {
     protected static final RenderState.ColorLogicState NO_COLOR_LOGIC = RenderState.ColorLogicState.create("none", LogicOp.NO_LOGIC);
     protected static final RenderState.ColorLogicState OR_REVERSE_COLOR_LOGIC = RenderState.ColorLogicState.create("or_reverse", LogicOp.OR_REVERSE_LOGIC);
 
+    protected static final RenderState.TintState NO_TINT = RenderState.TintState.create("no_tint", 0xFFFFFFFF);
+
     public static final RenderLayer GUI = RenderLayer.createComposite("gui", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).create(false));
     public static final RenderLayer GUI_OVERLAY = RenderLayer.createComposite("gui_overlay", VertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, RenderState.builder().setShaderState(GUI_OVERLAY_SHADER_STATE).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setDepthTestState(ALWAYS_DEPTH_TEST).setWriteMaskState(COLOR_WRITE).create(false));
     // additive blue, as vanilla since 1.21.6; OR_REVERSE only worked on some versions
