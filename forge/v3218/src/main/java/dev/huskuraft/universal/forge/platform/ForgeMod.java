@@ -1,5 +1,8 @@
 package dev.huskuraft.universal.forge.platform;
 
+import java.nio.file.Path;
+import java.util.Optional;
+
 import dev.huskuraft.universal.api.platform.Mod;
 import net.minecraftforge.fml.loading.moddiscovery.ModInfo;
 
@@ -25,4 +28,8 @@ record ForgeMod(ModInfo modInfo) implements Mod {
         return modInfo().getDisplayName();
     }
 
+    @Override
+    public Optional<Path> getPath() {
+        return Optional.of(modInfo().getOwningFile().getFile().getFilePath());
+    }
 }

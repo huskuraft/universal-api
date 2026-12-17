@@ -1,5 +1,8 @@
 package dev.huskuraft.universal.quilt.platform;
 
+import java.nio.file.Path;
+import java.util.Optional;
+
 import org.quiltmc.loader.api.ModContainer;
 
 import dev.huskuraft.universal.api.platform.Mod;
@@ -26,4 +29,16 @@ record QuiltMod(ModContainer modContainer) implements Mod {
         return modContainer().metadata().name();
     }
 
+    @Override
+    public Optional<Path> getPath() {
+        try {
+            var sourcePaths = modContainer().getSourcePaths();
+            if (sourcePaths.size() != 1 || sourcePaths.get(0).size() != 1) {
+                return Optional.empty();
+            }
+            return Optional.of(sourcePaths.get(0).get(0));
+        } catch (LinkageError e) {
+            return Optional.empty();
+        }
+    }
 }
