@@ -54,4 +54,7 @@ public interface Client extends PlatformReference {
 
     boolean hasSinglePlayerServer();
 
+    // like the window's close button: the world is saved before the game exits
+    void stop();
+
 }

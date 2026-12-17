@@ -178,4 +178,9 @@ public record MinecraftClient(
     public boolean hasSinglePlayerServer() {
         return refs.hasSingleplayerServer();
     }
+
+    @Override
+    public void stop() {
+        refs.stop();
+    }
 }
