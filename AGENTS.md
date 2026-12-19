@@ -77,6 +77,10 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   `bufferSource().endBatch()`; without it the last layer a consumer drew was lost.
 - **Tooltips are placed inside the window.** Up to 1.19.4 they go through a vanilla `Screen`, which
   keeps them inside its own size: it must be `init` with the GUI-scaled window size, not 0x0.
+- **Screens get no vanilla blur or menu background.** Up to 1.21.5 vanilla draws them inside
+  `Screen#render`, which `MinecraftProxyScreen` overrides; 1.21.6 moved them before it, so the radial
+  menu came out blurred. From there the proxy overrides `renderBlurredBackground` and
+  `renderMenuBackground` (`extract*` from 26.1) to do nothing, which keeps the panorama and subtitles.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
   is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from

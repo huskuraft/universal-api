@@ -49,6 +49,15 @@ public final class MinecraftProxyScreen extends net.minecraft.client.gui.screens
         proxy.renderOverlay(renderer, i, j, f);
     }
 
+    // vanilla draws its blurred menu background outside render; the proxied screen draws its own
+    @Override
+    protected void renderBlurredBackground(GuiGraphics minecraftRenderer) {
+    }
+
+    @Override
+    protected void renderMenuBackground(GuiGraphics minecraftRenderer) {
+    }
+
     @Override
     public boolean isPauseScreen() {
         return proxy.isPauseGame();
