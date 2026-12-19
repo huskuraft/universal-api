@@ -56,14 +56,14 @@ public record MinecraftClient(
     @Override
     public void setPanel(Screen screen) {
         if (screen == null) {
-            refs.setScreenAndShow(null);
+            refs.gui.setScreen(null);
             return;
         }
         if (screen instanceof MinecraftScreen minecraftScreen) {
-            refs.setScreenAndShow(minecraftScreen.refs());
+            refs.gui.setScreen(minecraftScreen.refs());
             return;
         }
-        refs.setScreenAndShow(new MinecraftProxyScreen(screen));
+        refs.gui.setScreen(new MinecraftProxyScreen(screen));
 
     }
 

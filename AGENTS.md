@@ -81,6 +81,9 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
   `Screen#render`, which `MinecraftProxyScreen` overrides; 1.21.6 moved them before it, so the radial
   menu came out blurred. From there the proxy overrides `renderBlurredBackground` and
   `renderMenuBackground` (`extract*` from 26.1) to do nothing, which keeps the panorama and subtitles.
+- **Screens open over the world.** 26.2 moved `Minecraft#setScreen` to `Gui#setScreen`, and
+  `Minecraft#setScreenAndShow` is no stand-in for it: it also renders a frame without the level or HUD,
+  so every API screen opened on a black frame. `MinecraftClient#setPanel` calls `gui.setScreen`.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
   is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from
