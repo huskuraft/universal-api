@@ -84,6 +84,9 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - **Screens open over the world.** 26.2 moved `Minecraft#setScreen` to `Gui#setScreen`, and
   `Minecraft#setScreenAndShow` is no stand-in for it: it also renders a frame without the level or HUD,
   so every API screen opened on a black frame. `MinecraftClient#setPanel` calls `gui.setScreen`.
+- **A mesh looks its textures up before it opens a render pass**, as `RenderType#draw` does.
+  `RenderSetup#getTextures` loads a texture the first time, and from 1.21.11 an upload while a pass is open
+  throws, so the first outline effortless drew with an unloaded texture crashed 1.21.11-26.1.2.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
   is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from

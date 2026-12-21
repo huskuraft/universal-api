@@ -81,6 +81,8 @@ public final class MinecraftMesh implements Mesh {
         var renderTarget = Minecraft.getInstance().getMainRenderTarget();
         var colorTexture = RenderSystem.outputColorTextureOverride != null ? RenderSystem.outputColorTextureOverride : renderTarget.getColorTextureView();
         var depthTexture = RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : renderTarget.getDepthTextureView();
+        // looking a texture up loads it the first time, which a render pass does not allow, so before it as RenderType#draw
+        var textures = renderType.state.getTextures();
         try (var renderPass = RenderSystem.getDevice()
                 .createCommandEncoder()
                 .createRenderPass(() -> "Universal mesh", colorTexture, OptionalInt.empty(), depthTexture, OptionalDouble.empty())) {
@@ -92,7 +94,7 @@ public final class MinecraftMesh implements Mesh {
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", transforms);
             renderPass.setVertexBuffer(0, vertexBuffer);
-            for (var texture : renderType.state.getTextures().entrySet()) {
+            for (var texture : textures.entrySet()) {
                 renderPass.bindTexture(texture.getKey(), texture.getValue().textureView(), texture.getValue().sampler());
             }
             renderPass.setIndexBuffer(indexBuffer, indexType);
