@@ -15,10 +15,12 @@ import dev.huskuraft.universal.api.networking.Side;
 import dev.huskuraft.universal.api.platform.Entrance;
 import dev.huskuraft.universal.vanilla.core.MinecraftPlayer;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -43,7 +45,8 @@ public class NeoForgeNetworking implements Networking {
             };
             var listeners = new ArrayList<IPayloadHandler<Payload>>();
             var version = String.valueOf(Entrance.PROTOCOL_VERSION);
-            new PayloadRegistrar(version).playBidirectional(type, codec, (payload, context) -> {
+            // optional, so NeoForge lets a player with the mod join a server without it, and the other way round
+            new PayloadRegistrar(version).optional().playBidirectional(type, codec, (payload, context) -> {
                 for (var listener1 : listeners) {
                     listener1.handle(payload, context);
                 }
@@ -75,10 +78,20 @@ public class NeoForgeNetworking implements Networking {
                 }
             });
         }
+        // NeoForge throws when sending on a channel the other side does not have, so a side without the mod is sent nothing
         return switch (side) {
-            case CLIENT -> (byteBuf, player) -> PacketDistributor.sendToServer(new Payload(type, byteBuf));
-            case SERVER ->
-                    (byteBuf, player) -> PacketDistributor.sendToPlayer(player.reference(), new Payload(type, byteBuf));
+            case CLIENT -> (byteBuf, player) -> {
+                var connection = Minecraft.getInstance().getConnection();
+                if (connection != null && connection.hasChannel(type)) {
+                    PacketDistributor.sendToServer(new Payload(type, byteBuf));
+                }
+            };
+            case SERVER -> (byteBuf, player) -> {
+                ServerPlayer serverPlayer = player.reference();
+                if (serverPlayer.connection.hasChannel(type)) {
+                    PacketDistributor.sendToPlayer(serverPlayer, new Payload(type, byteBuf));
+                }
+            };
         };
     }
 

@@ -87,6 +87,10 @@ consumer sees the same thing everywhere. The visual test (`visual-test/`) is how
 - **A mesh looks its textures up before it opens a render pass**, as `RenderType#draw` does.
   `RenderSetup#getTextures` loads a texture the first time, and from 1.21.11 an upload while a pass is open
   throws, so the first outline effortless drew with an unloaded texture crashed 1.21.11-26.1.2.
+- **A player with a mod joins a server without it, and the other way round, on every loader.** NeoForge
+  refuses a connection missing a required channel and throws when sending on one the other side lacks, so
+  `NeoForgeNetworking` registers its payloads `optional()` and sends only where `hasChannel` is true. Forge's
+  channels accept any version and Fabric never checks. The mod then sees no session and stays off.
 - **Text selection is additive blue** (`RenderLayers.GUI_TEXT_HIGHLIGHT`), as vanilla's own highlight
   is since 1.21.6, never a colour logic op: OR_REVERSE only ever applied on 1.21.2-1.21.11
   (1.17.1-1.19.4 have no colour logic state, 1.20-1.21.1 never wired it up, 26.1 removed it from
